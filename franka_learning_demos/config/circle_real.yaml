@@ -1,0 +1,49 @@
+# 真机画圆参数。修改后通过 --params-file 加载此文件即可生效。
+# 未指定文件时，circle_real 使用安装目录中的本文件作为默认值。
+# 适用单臂、无夹爪、无附加工具的 Panda，连接已经启动的真机 MoveIt。
+panda_circle_demo:
+  ros__parameters:
+    # true 只规划并预览“当前姿态 → 准备姿态 → 圆”，可以保持控制器 inactive。
+    # false 在交互终端依次等待 PREPARE（准备运动）和 EXECUTE（画圆）确认。
+    plan_only: true
+    keep_alive: false  # true 在结束后继续发布路径，Ctrl+C 退出。
+
+    # 准备姿态，单位 rad，严格按 panda_joint1 到 panda_joint7 排列。
+    # 默认沿用仓库 Panda 初始配置，角度依次为 0、-45、0、-135、0、90、45 度。
+    # 这是可调整的实验起点，须结合现场净空审核准备运动和整圈轨迹。
+    # 规划或圆轨迹预检查失败时终止。实际到位后重新读取关节角并规划圆。
+    ready_joint_positions:
+      - 0.0          # joint1，基座旋转
+      - -0.7853981634 # joint2
+      - 0.0          # joint3
+      - -2.3561944902 # joint4
+      - 0.0          # joint5
+      - 1.5707963268  # joint6
+      - 0.7853981634  # joint7
+
+    # 准备运动的关节速度/加速度缩放，取值 0.01–0.05，独立于画圆速度。
+    ready_velocity_scale: 0.03
+    ready_acceleration_scale: 0.03
+    ready_planning_time: 5.0  # OMPL 规划时间预算，单位 s，取值 1–30。
+    # 各关节相对准备目标的最大到位误差，单位 rad，取值 0.0001–0.02。
+    # 0.02 rad 约为 1.15°，用于验收准备姿态附近的位置。
+    # 力矩控制可能存在小的静态残差，画圆会从实际到位关节角重新规划。
+    # 起始姿态已在此范围内时跳过准备运动，仍验证整圈可行性。
+    ready_joint_tolerance: 0.02
+
+    # 在 panda_link0 的 XY 平面画圆，以 panda_link8 法兰为观察点。
+    # 保持实际到位时的法兰朝向，圆从该位置向负 X 展开，最大 X 位移为 2*radius。
+    radius: 0.005          # 半径 m，取值 0.005–0.03。
+    waypoints: 80         # 圆周分段数，取值 20–720。
+    eef_step: 0.003        # 笛卡尔插值最大步长 m，取值 0.0005–0.005。
+    velocity_scale: 0.03   # 画圆关节速度缩放，取值 0.01–0.05。
+    acceleration_scale: 0.03 # 画圆关节加速度缩放，取值 0.01–0.05。
+
+    # 每段运动发送前允许的起点漂移，单位 rad，取值 0.0001–0.01。
+    # 超出即停止本次实验，需重新运行并规划。
+    start_joint_tolerance: 0.003
+    execution_timeout: 120.0 # 每段执行的墙钟超时 s，取值 10–600。
+
+    # 默认结果目录为 log/panda-circle-real/日期-时间/，自动生成。
+    # 指定 output_dir 时使用尚不存在的目录，例如下面这一行。
+    # output_dir: /home/developer/multipanda_ws/src/log/circle-real-001

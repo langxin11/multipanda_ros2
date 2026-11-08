@@ -52,6 +52,7 @@ ros2 launch franka_learning_demos circle.launch.py
 此入口在独立 ROS 域中启动单臂 MuJoCo，自动画圆，并显示目标与实际轨迹，保存 CSV、
 误差指标及 PNG/SVG 图表。它仅支持仿真。无界面批处理加 `gui:=false keep_alive:=false`。
 操作步骤、结果解读和三个学习实验见[学习任务 1](franka_learning_demos/README.md)。
+已跑通单臂无夹爪 Panda 的 MoveIt 后，可用独立的[真机画圆入口](franka_learning_demos/README.md#真机画圆)。
 
 ## 无界面运行与自动验证
 

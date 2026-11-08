@@ -1,11 +1,10 @@
 # 学习任务 1：Panda 空中画圆与轨迹分析
 
 目标：独立完成“读取当前状态 → 生成笛卡尔路径 → 规划 → 执行 → 记录 → 分析”。
-本例使用单臂 MuJoCo 和 ROS 2 Jazzy，自动生成可展示的 RViz 轨迹和实验图表。
-实测结果与展示图见[验证记录](../docs/panda-circle-validation.zh-CN.md)。
-当前仅支持仿真；它会核对硬件类型、机器人描述和仿真时间，不提供真机执行开关。
+本例使用 ROS 2 Jazzy，提供单臂 MuJoCo 启动和连接既有真机 MoveIt 会话的入口。
+仿真结果与展示图见[验证记录](../docs/panda-circle-validation.zh-CN.md)。
 
-## 运行
+## 仿真运行
 
 按[中文安装指南](../README.zh-CN.md)进入已完成全工作区构建的容器。
 以下命令在容器 `~/multipanda_ws` 中执行：
@@ -46,6 +45,63 @@ ros2 launch franka_learning_demos circle.launch.py plan_only:=true
 若希望从宿主机查看文件，可把输出放在挂载的源码目录中，例如
 `output_dir:=/home/developer/multipanda_ws/src/log/circle-study-01`。
 
+## 真机画圆
+
+真机入口面向单臂无夹爪 Panda，沿用[真机 MoveIt 会话](../README.zh-CN.md#控制入口)。
+模型和现场都应为无夹爪、无工具配置。它通过 FCI 会话已有的 ROS 接口工作。
+
+在容器工作区构建并加载包。如果真机 MoveIt 已启动，从另一个终端进入同一个容器，
+使用同样的 ROS 域和发现范围。以下以仓库示例的域 172 为例。
+实验参数集中在 [config/circle_real.yaml](config/circle_real.yaml)，每项包含中文注释、单位和范围。
+
+```bash
+./src/tools/build_jazzy --packages-select franka_learning_demos
+source install/setup.bash
+export ROS_DOMAIN_ID=172
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ros2 run franka_learning_demos circle_real --ros-args \
+  --params-file src/franka_learning_demos/config/circle_real.yaml
+```
+
+默认只规划，允许 `panda_arm_controller` 保持 inactive。程序读取真实关节角，规划到 YAML 中的
+`ready_joint_positions`，再从预计到位姿态预检查完整圆轨迹，在 RViz 连续显示这两段运动。
+默认准备关节角为 `[0, -π/4, 0, -3π/4, 0, π/2, π/4]` rad，沿用仓库的 Panda 初始配置。
+请结合工作台净空调整，并检查整条准备路径。当前关节角已经在准备目标的到位容差内时会跳过准备运动。
+默认准备姿态到位容差为 0.02 rad（约 1.15°），圆轨迹使用实际到位关节角重新规划。
+每段执行前还会按 `start_joint_tolerance`（默认 0.003 rad）检查相对规划起点的漂移。
+圆半径为 5 mm，两段运动的速度和加速度缩放均为 0.03，可在 YAML 中分别调整。
+
+检查 `log/panda-circle-real/日期-时间/summary.json` 中的 `status: planned_only` 和 `fraction: 1.0`。
+直接运行 `circle_real` 会加载安装目录中的默认 YAML。使用上述源码路径可立即使用文件修改，
+重新构建会更新安装目录中的副本。
+
+现场核对模型、实际负载和机械臂各连杆的运动范围，清空工作区并确保物理停止装置可用。
+确认后手动激活控制器，再在交互终端运行以下命令。两段规划预检查通过后，输入 `PREPARE` 执行准备运动。
+程序等待机械臂稳定，重新读取实际关节角并检查到位误差，然后从实际到位姿态重新规划圆。
+审核本次圆轨迹后输入 `EXECUTE` 执行一圈。已在准备姿态容差内时直接进入画圆确认。
+准备规划失败、圆预检查失败或到位超差都会终止本次流程。
+
+```bash
+ros2 control set_controller_state panda_arm_controller active
+ros2 run franka_learning_demos circle_real --ros-args \
+  --params-file src/franka_learning_demos/config/circle_real.yaml -p plan_only:=false
+```
+
+执行期间仅保留一个运动命令来源。Ctrl+C 请求取消，现场仍应使用物理停止装置处理紧急情况。
+结束后手动停用控制器。
+
+```bash
+ros2 control set_controller_state panda_arm_controller inactive
+```
+
+真机结果沿用下面的文件格式，`tracking.csv` 记录画圆阶段的数据，时间单位为秒。
+额外的 `ready_planned.csv` 保存准备运动规划，关节列顺序见摘要的 `ready.planned_joint_names`。
+`summary.json` 的 `ready` 保存准备起点、目标、实际到位关节角、执行结果、各关节到位误差及最大误差关节，
+`stage` 指示最后运行到的阶段。`circle_start_source` 区分预计到位姿态与实际到位姿态。
+确认基线有 `status: completed` 后，可通过 `-p radius:=0.01` 或 `-p velocity_scale:=0.02`
+每次改变一个变量并重新规划、审核。真机允许的半径为 5–30 mm，速度和加速度缩放为 0.01–0.05。
+位置误差是控制器参考和真机关节反馈经 URDF 正运动学得到的差值。
+
 ## 展示什么
 
 RViz 默认配置展示三个轨迹：白色为请求的圆，青色为控制器参考，橙色为实际反馈。
@@ -53,8 +109,9 @@ RViz 默认配置展示三个轨迹：白色为请求的圆，青色为控制器
 
 本例以 `panda_link0` 为基坐标系，以 `panda_link8` 为观察点。
 它是机械臂法兰参考，不是夹爪尖端；当前 MuJoCo 场景仍包含夹爪。
-整个圆位于基坐标系的 XY 平面，从当前法兰位置出发，向负 X 方向展开。
-圆心为 `(x_start - radius, y_start, z_start)`，因此不会先跳到一个预设起点。
+整个圆位于基坐标系的 XY 平面，向负 X 方向展开。
+仿真使用启动时的当前法兰位置，真机使用准备运动到位后的法兰位置作为圆的起点。
+圆心为 `(x_start - radius, y_start, z_start)`。
 
 数据链路：
 
@@ -88,7 +145,7 @@ MoveIt 2.12.4 的笛卡尔路径服务执行时间参数化。本例还检查返
 |---|---|
 | `target.csv` | 请求的几何圆，单位米 |
 | `planned.csv` | 规划时间、末端位置、关节位置/速度/加速度；关节顺序见摘要 |
-| `tracking.csv` | 同时刻的参考与实际末端位置、误差及七关节原始位置，时间为仿真秒 |
+| `tracking.csv` | 同时刻的参考与实际末端位置、误差及七关节原始位置，时间单位为秒 |
 | `summary.json` | 参数、规划比例、执行结果、采样覆盖及误差指标 |
 | `trajectory.png` / `trajectory.svg` | 可用于汇报的三维轨迹、XY 投影和误差曲线 |
 
@@ -99,7 +156,7 @@ MoveIt 2.12.4 的笛卡尔路径服务执行时间参数化。本例还检查返
 
 位置 RMSE 比较 **FK(reference)** 与 **FK(feedback)**，包含执行中的相位滞后；
 `circle_distance_rmse_m` 则表示实际点到请求圆的几何距离，不包含沿圆周的相位差。
-二者回答的问题不同。这些数值来自仿真反馈和机器人模型，不是外部测得的绝对定位精度。
+这两项指标都基于关节反馈和机器人模型，外部测得的绝对定位精度需要独立测量。
 
 重新生成图表：
 
@@ -132,7 +189,6 @@ RMSE、最大误差和你对差异的解释，即可作为第一次学习成果�
 - [report.py](franka_learning_demos/report.py)：几何误差和跟踪误差的区别。
 
 接下来的扩展是“8”字路径、柔顺参数对比、示教点复现，先完成这三个基准实验。
-真机迁移需要单独核对工具坐标、模型、负载、轨迹与现场条件，当前 demo 的仿真验证不替代真机验证。
 
 ## 开发检查
 
@@ -142,7 +198,8 @@ colcon test-result --verbose
 python3 src/tools/verify_circle_demo.py
 ```
 
-集成检查覆盖完整画圆、只规划、碰撞阻断拒绝执行、无效半径和非仿真时间拒绝。
+仿真集成检查覆盖完整画圆、只规划、碰撞阻断拒绝执行、无效半径和非仿真时间拒绝。
+单元检查还覆盖真机流程中的圆预检查失败、准备执行失败、到位超差、实际到位后重新规划及已到位跳过准备。
 虚拟显示器下验证窗口并保存截图：
 
 ```bash

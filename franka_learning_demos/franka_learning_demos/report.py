@@ -79,10 +79,13 @@ def write_report(directory):
         error_axes.set_title(f"Tracking RMSE {metrics['position_rmse_m']*1000:.3f} mm | max {metrics['position_max_m']*1000:.3f} mm")
     else:
         error_axes.text(0.5, 0.5, 'No execution samples', ha='center', transform=error_axes.transAxes)
-    error_axes.set(xlabel='Controller trajectory time (simulation s)', ylabel='Position error (mm)')
+    simulation = summary.get('simulation_only', True)
+    clock_label = 'simulation s' if simulation else 's'
+    source_label = 'Simulation feedback' if simulation else 'Robot joint feedback'
+    error_axes.set(xlabel=f'Controller trajectory time ({clock_label})', ylabel='Position error (mm)')
     error_axes.grid(alpha=0.25)
     fig.suptitle(f"Panda circle demo | {summary['status']} | {summary['tip']} in {summary['frame']}\n"
-                 'Simulation feedback and URDF forward kinematics; not external positioning accuracy', fontsize=13)
+                 f'{source_label} and URDF forward kinematics; not external positioning accuracy', fontsize=13)
     fig.savefig(directory / 'trajectory.png', dpi=170)
     fig.savefig(directory / 'trajectory.svg')
     plt.close(fig)

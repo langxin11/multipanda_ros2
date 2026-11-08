@@ -9,12 +9,14 @@ setup(
         ('share/franka_learning_demos', ['package.xml']),
         ('share/franka_learning_demos/launch', glob('launch/*.launch.py')),
         ('share/franka_learning_demos/rviz', glob('rviz/*.rviz')),
+        ('share/franka_learning_demos/config', glob('config/*.yaml')),
     ],
     install_requires=['setuptools'], tests_require=['pytest'], zip_safe=True,
     maintainer='Ming', maintainer_email='ming@example.com', license='Apache-2.0',
-    description='Panda simulation learning demos and measured trajectory reports.',
+    description='Panda circle experiments and trajectory reports.',
     entry_points={'console_scripts': [
         'circle_demo = franka_learning_demos.circle_demo:main',
+        'circle_real = franka_learning_demos.circle_demo:main_real',
         'plot_circle = franka_learning_demos.report:main',
     ]},
 )
