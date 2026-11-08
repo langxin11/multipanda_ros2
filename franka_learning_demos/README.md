@@ -99,8 +99,21 @@ ros2 control set_controller_state panda_arm_controller inactive
 `summary.json` 的 `ready` 保存准备起点、目标、实际到位关节角、执行结果、各关节到位误差及最大误差关节，
 `stage` 指示最后运行到的阶段。`circle_start_source` 区分预计到位姿态与实际到位姿态。
 确认基线有 `status: completed` 后，可通过 `-p radius:=0.01` 或 `-p velocity_scale:=0.02`
-每次改变一个变量并重新规划、审核。真机允许的半径为 5–30 mm，速度和加速度缩放为 0.01–0.05。
+每次改变一个变量并重新规划、审核。真机允许的半径为 5–150 mm，速度和加速度缩放为 0.01–0.05。
 位置误差是控制器参考和真机关节反馈经 URDF 正运动学得到的差值。
+
+半径 15 cm 的展示圆直径为 30 cm，从起点向负 X 方向最多移动 30 cm。
+先预览准备运动和完整圆轨迹，核对各连杆的现场净空。
+已完成的真机运行、原始数据和 maniplot 论文图见[15 cm 真机实验记录](../docs/panda-circle-real-validation.zh-CN.md)。
+
+```bash
+ros2 run franka_learning_demos circle_real --ros-args \
+  --params-file src/franka_learning_demos/config/circle_real.yaml \
+  -p radius:=0.15 -p plan_only:=true
+```
+
+现场确认并激活轨迹控制器后，用同一参数文件和半径运行，将 `plan_only` 改为 `false`。
+按提示审核轨迹并确认 `PREPARE` 和 `EXECUTE`。
 
 ## 展示什么
 

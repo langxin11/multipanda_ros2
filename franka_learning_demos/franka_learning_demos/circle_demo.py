@@ -124,7 +124,7 @@ class CircleDemo(Node):
             self.destroy_client(client)
 
     def validate_config(self):
-        max_radius, max_scale = (0.03, 0.05) if self.real else (0.08, 0.3)
+        max_radius, max_scale = (0.15, 0.05) if self.real else (0.08, 0.3)
         for key, low, high in [('radius', 0.005, max_radius), ('velocity_scale', 0.01, max_scale),
                                ('acceleration_scale', 0.01, max_scale), ('eef_step', 0.0005, 0.005),
                                ('execution_timeout', 10., 600.)]:

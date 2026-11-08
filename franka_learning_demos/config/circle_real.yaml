@@ -33,7 +33,9 @@ panda_circle_demo:
 
     # 在 panda_link0 的 XY 平面画圆，以 panda_link8 法兰为观察点。
     # 保持实际到位时的法兰朝向，圆从该位置向负 X 展开，最大 X 位移为 2*radius。
-    radius: 0.005          # 半径 m，取值 0.005–0.03。
+    # 15 cm 展示圆使用 radius=0.15，直径及最大负 X 位移为 30 cm。
+    # 每次增大半径后先使用 plan_only=true 审核完整路径和现场净空。
+    radius: 0.005          # 半径 m，取值 0.005–0.15。
     waypoints: 80         # 圆周分段数，取值 20–720。
     eef_step: 0.003        # 笛卡尔插值最大步长 m，取值 0.0005–0.005。
     velocity_scale: 0.03   # 画圆关节速度缩放，取值 0.01–0.05。

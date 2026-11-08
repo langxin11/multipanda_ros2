@@ -1,12 +1,30 @@
 """Regressions for the boundary between preparation and real circle execution."""
 from types import SimpleNamespace
+from pathlib import Path
 from unittest.mock import Mock, call
 
 import pytest
+import yaml
 from moveit_msgs.msg import RobotState, RobotTrajectory
 from sensor_msgs.msg import JointState
 
 from franka_learning_demos.circle_demo import CircleDemo
+
+
+@pytest.mark.parametrize('plan_only', [True, False])
+@pytest.mark.parametrize('radius,valid', [(0.15, True), (0.1501, False)])
+def test_real_radius_limit_applies_to_preview_and_execution(monkeypatch, plan_only, radius, valid):
+    config_path = Path(__file__).parents[1] / 'config/circle_real.yaml'
+    config = yaml.safe_load(config_path.read_text())['panda_circle_demo']['ros__parameters']
+    config.update(radius=radius, plan_only=plan_only)
+    node = SimpleNamespace(real=True, config=config,
+                           get_parameter=lambda name: SimpleNamespace(value=False))
+    monkeypatch.setattr('sys.stdin', SimpleNamespace(isatty=lambda: True))
+    if valid:
+        CircleDemo.validate_config(node)
+    else:
+        with pytest.raises(ValueError, match='radius'):
+            CircleDemo.validate_config(node)
 
 
 @pytest.fixture
