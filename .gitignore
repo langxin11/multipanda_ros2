@@ -6,6 +6,8 @@ AMENT_IGNORE
 cmake-build-*/
 franka_multi_mode_controller/mm_demo_scripts/*
 log/*
+# Local experiment datasets, analyses and figures are not versioned.
+/experiments/
 build/*
 install/*
 .jazzy_ws/

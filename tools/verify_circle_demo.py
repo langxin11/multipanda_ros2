@@ -54,9 +54,9 @@ def launch_case(root, name, extra, domain, gui=False, screenshot=False):
             f'gui:={str(gui).lower()}', f'keep_alive:={str(gui).lower()}',
             f'output_dir:={destination}', f'domain_id:={domain}', *extra]
     run(args, root / f'{name}.log', os.environ,
-        ready=destination / 'trajectory.svg' if gui else None,
+        ready=destination / 'report.md' if gui else None,
         screenshot=root / 'gui.png' if screenshot else None)
-    result = json.loads((destination / 'summary.json').read_text())
+    result = json.loads((destination / 'data/summary.json').read_text())
     logs = (root / f'{name}.log').read_text()
     result['shutdown_clean'] = 'failed to terminate' not in logs and 'process has died' not in logs
     result['shutdown_escalated'] = 'failed to terminate' in logs
@@ -107,7 +107,7 @@ rclpy.shutdown()
             run(['ros2', 'run', 'franka_learning_demos', 'circle_demo', '--ros-args',
                  '-p', 'use_sim_time:=true', '-p', 'keep_alive:=false', '-p', f'output_dir:={target}'],
                 root / 'blocked.log', env)
-            result = json.loads((target / 'summary.json').read_text())
+            result = json.loads((target / 'data/summary.json').read_text())
             assert result['status'] == 'failed' and result['fraction'] is not None and result['fraction'] < 1.
             assert not result['execution_success'] and result['samples'] == 0
             return result
@@ -117,7 +117,7 @@ rclpy.shutdown()
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=Path('log/circle-verification') / datetime.now().strftime('%Y%m%d-%H%M%S'))
+    parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[1] / 'experiments/validation/circle' / datetime.now().strftime('%Y%m%d-%H%M%S'))
     parser.add_argument('--domain-id', type=int, default=183)
     parser.add_argument('--gui', action='store_true')
     parser.add_argument('--circle-only', action='store_true', help='Run only the motion/display check')
@@ -131,7 +131,7 @@ def main():
     assert full['demo_shutdown_clean'] and not full['shutdown_escalated'], 'Demo exit failed or a child required forced termination'
     assert 0.9 <= full['recorded_time_coverage'] <= 1.
     assert full['fk_crosscheck_max_error'] < 1e-6
-    data = np.genfromtxt(root / 'circle/tracking.csv', delimiter=',', names=True)
+    data = np.genfromtxt(root / 'circle/data/tracking.csv', delimiter=',', names=True)
     radius = full['config']['radius']
     assert np.ptp(data['actual_x_m']) > 1.8 * radius
     assert np.ptp(data['actual_y_m']) > 1.8 * radius
@@ -155,7 +155,7 @@ def main():
              '-p', 'use_sim_time:=true', '-p', 'keep_alive:=false', '-p', parameter,
              '-p', f'output_dir:={destination}'], root / f'{name}.log',
             dict(os.environ, ROS_DOMAIN_ID=str(args.domain_id + 3), ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST'))
-        result = json.loads((destination / 'summary.json').read_text())
+        result = json.loads((destination / 'data/summary.json').read_text())
         assert result['status'] == 'failed' and not result['execution_success'] and result['samples'] == 0
         results[name] = result
     (root / 'results.json').write_text(json.dumps({'passed': True, 'cases': results}, indent=2, ensure_ascii=False) + '\n')

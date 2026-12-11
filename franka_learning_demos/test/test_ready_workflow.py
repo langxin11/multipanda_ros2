@@ -1,6 +1,7 @@
 """Regressions for the boundary between preparation and real circle execution."""
 from types import SimpleNamespace
 from pathlib import Path
+import sys
 from unittest.mock import Mock, call
 
 import pytest
@@ -9,6 +10,21 @@ from moveit_msgs.msg import RobotState, RobotTrajectory
 from sensor_msgs.msg import JointState
 
 from franka_learning_demos.circle_demo import CircleDemo
+from franka_learning_demos.records import read_run
+
+
+def test_node_saves_standard_run_without_importing_plotting(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, 'franka_learning_demos.plotting', None)
+    node = SimpleNamespace(
+        real=True, summary={'status': 'planned_only', 'execution_success': False,
+                            'simulation_only': False, 'config': {'radius': 0.15},
+                            'frame': 'panda_link0', 'tip': 'panda_link8'},
+        target=[], plan_rows=[], samples=[], ready_rows=[], get_logger=Mock())
+    CircleDemo.save(node, tmp_path)
+    assert read_run(tmp_path).summary['status'] == 'planned_only'
+    assert (tmp_path / 'data/ready_planned.csv').is_file()
+    assert (tmp_path / 'analysis/metrics.json').is_file()
+    assert (tmp_path / 'report.md').is_file()
 
 
 @pytest.mark.parametrize('plan_only', [True, False])

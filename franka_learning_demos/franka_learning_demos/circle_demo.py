@@ -1,8 +1,6 @@
 """Plan one circle and record synchronized controller reference and feedback."""
 import copy
-import csv
 from datetime import datetime
-import json
 import math
 from pathlib import Path
 import signal
@@ -31,6 +29,7 @@ from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import JointState
 
 from .kinematics import SerialChain, quaternion_matrix
+from .records import default_run_directory, save_run
 from .report import write_report
 
 
@@ -47,12 +46,11 @@ class CircleDemo(Node):
             'radius': 0.03, 'waypoints': 80, 'velocity_scale': 0.1,
             'acceleration_scale': 0.1, 'eef_step': 0.003,
             'plan_only': False, 'keep_alive': True,
-            'output_dir': 'log/panda-circle/' + datetime.now().strftime('%Y%m%d-%H%M%S-%f'),
+            'output_dir': str(default_run_directory(real=real)),
             'execution_timeout': 120.0,
         }
         if real:
             config_path = Path(get_package_share_directory('franka_learning_demos')) / 'config/circle_real.yaml'
-            defaults['output_dir'] = 'log/panda-circle-real/' + datetime.now().strftime('%Y%m%d-%H%M%S-%f')
             defaults.update(yaml.safe_load(config_path.read_text())['panda_circle_demo']['ros__parameters'])
         self.config = {key: self.declare_parameter(key, value).value for key, value in defaults.items()}
         if real:
@@ -580,29 +578,11 @@ class CircleDemo(Node):
         self.recording = False
 
     def save(self, directory):
-        if self.real:
-            with (directory / 'ready_planned.csv').open('w', newline='') as stream:
-                writer = csv.writer(stream)
-                writer.writerow(['time_s', 'x_m', 'y_m', 'z_m'] +
-                                [f'{kind}_{i}' for kind in ('q_rad', 'dq_rad_s', 'ddq_rad_s2') for i in range(1, 8)])
-                writer.writerows(self.ready_rows)
-        for filename, header, rows in [
-                ('target.csv', ['x_m', 'y_m', 'z_m'], self.target),
-                ('planned.csv', ['time_s', 'x_m', 'y_m', 'z_m'] +
-                 [f'{kind}_{i}' for kind in ('q_rad', 'dq_rad_s', 'ddq_rad_s2') for i in range(1, 8)],
-                 self.plan_rows),
-                ('tracking.csv', ['stamp_s', 'trajectory_time_s', 'ref_x_m', 'ref_y_m', 'ref_z_m',
-                                  'actual_x_m', 'actual_y_m', 'actual_z_m', 'position_error_m',
-                                  'orientation_error_rad'] +
-                 [f'{kind}_q{i}_rad' for kind in ('ref', 'actual') for i in range(1, 8)], self.samples)]:
-            with (directory / filename).open('w', newline='') as stream:
-                writer = csv.writer(stream)
-                writer.writerow(header)
-                writer.writerows(rows)
-        self.summary['samples'] = len(self.samples)
-        (directory / 'summary.json').write_text(json.dumps(self.summary, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+        save_run(directory, self.summary, self.target, self.plan_rows, self.samples,
+                 ready=self.ready_rows if self.real else None)
         write_report(directory)
         self.get_logger().info(f'结果已保存：{directory}')
+        self.get_logger().info('离线分析绘图：uv run --python 3.12 tools/analyze_circle.py ' + str(directory))
 
 
 def main(args=None, *, real=False):

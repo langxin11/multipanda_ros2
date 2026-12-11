@@ -1,5 +1,4 @@
 """Start an isolated, simulation-only Panda circle experiment."""
-from datetime import datetime
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
@@ -10,6 +9,8 @@ from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
+
+from franka_learning_demos.records import default_run_directory
 
 
 def start(context):
@@ -53,7 +54,7 @@ def generate_launch_description():
         ('velocity_scale', '0.1', 'Joint velocity scaling, 0.01 to 0.3'),
         ('acceleration_scale', '0.1', 'Joint acceleration scaling, 0.01 to 0.3'),
         ('domain_id', '181', 'Dedicated ROS domain for this simulation session'),
-        ('output_dir', str(Path('log/panda-circle') / datetime.now().strftime('%Y%m%d-%H%M%S-%f')),
+        ('output_dir', str(default_run_directory()),
          'New output directory; an existing directory is never overwritten'),
     ]
     return LaunchDescription(

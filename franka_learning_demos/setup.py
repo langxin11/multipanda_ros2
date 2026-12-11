@@ -17,6 +17,7 @@ setup(
     entry_points={'console_scripts': [
         'circle_demo = franka_learning_demos.circle_demo:main',
         'circle_real = franka_learning_demos.circle_demo:main_real',
+        'analyze_circle = franka_learning_demos.report:main',
         'plot_circle = franka_learning_demos.report:main',
     ]},
 )

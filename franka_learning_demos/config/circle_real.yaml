@@ -46,6 +46,8 @@ panda_circle_demo:
     start_joint_tolerance: 0.003
     execution_timeout: 120.0 # 每段执行的墙钟超时 s，取值 10–600。
 
-    # 默认结果目录为 log/panda-circle-real/日期-时间/，自动生成。
+    # 默认写入源码仓库 experiments/circle/real/日期-时间-微秒/，自动生成。
+    # 原始 CSV 和摘要放在 data/；analysis/ 与 report.md 保存数值分析。
+    # 离线 tools/analyze_circle.py 统一生成 figures/ 下的论文图。
     # 指定 output_dir 时使用尚不存在的目录，例如下面这一行。
-    # output_dir: /home/developer/multipanda_ws/src/log/circle-real-001
+    # output_dir: /home/developer/multipanda_ws/src/experiments/circle/real/study-001

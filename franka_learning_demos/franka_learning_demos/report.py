@@ -1,99 +1,89 @@
-"""Generate shareable figures and metrics from one recorded circle run."""
+"""Analyze one circle experiment without modifying its raw data."""
 import argparse
-import csv
-import json
+import hashlib
+import os
 from pathlib import Path
+import platform
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import numpy as np
 
-
-def read_csv(path):
-    with path.open(newline='') as stream:
-        reader = csv.reader(stream)
-        header = next(reader)
-        rows = [[float(value) for value in row] for row in reader]
-    return np.array(rows, dtype=float).reshape((-1, len(header)))
+from .records import read_run, write_json
 
 
-def write_report(directory):
-    directory = Path(directory)
-    summary_path = directory / 'summary.json'
-    summary = json.loads(summary_path.read_text())
-    target = read_csv(directory / 'target.csv')
-    planned = read_csv(directory / 'planned.csv')
-    tracking = read_csv(directory / 'tracking.csv')
-    if len(tracking):
-        errors = tracking[:, 8]
-        summary['metrics'] = {
-            'position_rmse_m': float(np.sqrt(np.mean(errors**2))),
-            'position_max_m': float(np.max(errors)),
-            'position_p95_m': float(np.percentile(errors, 95)),
-            'orientation_max_rad': float(np.max(tracking[:, 9])),
-            'max_sample_gap_s': float(np.max(np.diff(tracking[:, 1]))) if len(tracking) > 1 else None,
-        }
-        if 'center_m' in summary:
-            center = np.array(summary['center_m'])
-            radius = summary['config']['radius']
-            delta = tracking[:, 5:8] - center
-            geometric_error = np.hypot(np.linalg.norm(delta[:, :2], axis=1) - radius, delta[:, 2])
-            summary['metrics']['circle_distance_rmse_m'] = float(np.sqrt(np.mean(geometric_error**2)))
-        if len(target):
-            summary['metrics']['final_target_error_m'] = float(np.linalg.norm(tracking[-1, 5:8] - target[-1]))
-    summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
-    if not len(target):
-        return
-    plt.rcParams.update({'font.size': 10, 'axes.spines.top': False, 'axes.spines.right': False})
-    fig = plt.figure(figsize=(13, 8), layout='constrained')
-    grid = fig.add_gridspec(2, 2)
-    xyz = fig.add_subplot(grid[:, 0], projection='3d')
-    xy = fig.add_subplot(grid[0, 1])
-    error_axes = fig.add_subplot(grid[1, 1])
-    origin = target[0]
-    curves = [('Requested circle', target, '#718096', '--')]
-    if len(planned):
-        curves.append(('Planned (time parameterized)', planned[:, 1:4], '#d69e2e', ':'))
-    if len(tracking):
-        curves.extend([('Controller reference', tracking[:, 2:5], '#147d92', '-'),
-                       ('Measured from joint feedback', tracking[:, 5:8], '#dd6b20', '-')])
-    for label, values, color, style in curves:
-        relative = 1000 * (values - origin)
-        xyz.plot(*relative.T, label=label, color=color, linestyle=style, linewidth=1.7)
-        xy.plot(relative[:, 0], relative[:, 1], label=label, color=color, linestyle=style, linewidth=1.7)
-    xyz.set(xlabel='X offset (mm)', ylabel='Y offset (mm)', zlabel='Z offset (mm)')
-    radius_mm = summary['config']['radius'] * 1000
-    xyz.set_xlim(-2.2*radius_mm, 0.2*radius_mm)
-    xyz.set_ylim(-1.2*radius_mm, 1.2*radius_mm)
-    xyz.set_zlim(-1.2*radius_mm, 1.2*radius_mm)
-    xyz.set_box_aspect((1, 1, 1))
-    xyz.view_init(elev=35, azim=-65)
-    xyz.legend(loc='upper left', fontsize=8)
-    xy.set(xlabel='X offset (mm)', ylabel='Y offset (mm)', title='Circle in base-frame XY plane')
-    xy.set_aspect('equal', adjustable='datalim')
-    xy.grid(alpha=0.25)
-    if len(tracking):
-        error_axes.plot(tracking[:, 1], tracking[:, 8] * 1000, color='#dd6b20')
-        metrics = summary['metrics']
-        error_axes.set_title(f"Tracking RMSE {metrics['position_rmse_m']*1000:.3f} mm | max {metrics['position_max_m']*1000:.3f} mm")
-    else:
-        error_axes.text(0.5, 0.5, 'No execution samples', ha='center', transform=error_axes.transAxes)
-    simulation = summary.get('simulation_only', True)
-    clock_label = 'simulation s' if simulation else 's'
-    source_label = 'Simulation feedback' if simulation else 'Robot joint feedback'
-    error_axes.set(xlabel=f'Controller trajectory time ({clock_label})', ylabel='Position error (mm)')
-    error_axes.grid(alpha=0.25)
-    fig.suptitle(f"Panda circle demo | {summary['status']} | {summary['tip']} in {summary['frame']}\n"
-                 f'{source_label} and URDF forward kinematics; not external positioning accuracy', fontsize=13)
-    fig.savefig(directory / 'trajectory.png', dpi=170)
-    fig.savefig(directory / 'trajectory.svg')
-    plt.close(fig)
+def write_report(directory, *, plots=False, figure_dir=None):
+    run = read_run(directory)
+    output = run.root / 'analysis'
+    figures = Path(figure_dir).expanduser().resolve() if figure_dir else run.root / 'figures'
+    if figures == run.data or (run.data != run.root and run.data in figures.parents):
+        raise ValueError('图表目录不能位于原始 data 目录中')
+    output.mkdir(exist_ok=True)
+    figure_paths, plotting = {}, None
+    if plots and run.completed:
+        from .plotting import plot_run
+        figure_paths, plotting = plot_run(run, figures)
+    summary = run.summary
+    metrics = {'schema_version': 1, 'status': summary['status'],
+               'execution_success': summary['execution_success'],
+               'completed': run.completed, 'samples': len(run.tracking), 'metrics': run.metrics}
+    write_json(output / 'metrics.json', metrics)
+    source_files = [run.data / 'summary.json', *sorted(run.data.glob('*.csv'))]
+    provenance = {
+        'schema_version': 1,
+        'raw_sha256': {str(path.relative_to(run.root)): hashlib.sha256(path.read_bytes()).hexdigest()
+                       for path in source_files},
+        'analysis_code_sha256': {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
+                                 for name in ('records.py', 'report.py')},
+        'python_version': platform.python_version(), 'numpy_version': np.__version__,
+        'plotting': plotting,
+    }
+    write_json(output / 'provenance.json', provenance)
+    radius = summary['config']['radius']
+    radius_text = f'{radius * 1000:g} mm' if isinstance(radius, (int, float)) and np.isfinite(radius) else f'无效参数 `{radius}`'
+    lines = ['# Panda 画圆实验分析', '',
+             f"模式：{'仿真' if summary.get('simulation_only', True) else '真机'}。"
+             f"状态：`{summary['status']}`。采样数：{len(run.tracking)}。", '',
+             f'半径：{radius_text}。'
+             f"参考点：`{summary['tip']}`，坐标系：`{summary['frame']}`。", '',
+             '| 指标 | 数值 |', '|---|---|']
+    for key, label, scale, unit in [
+            ('position_rmse_m', '位置跟踪 RMSE', 1000, 'mm'),
+            ('position_max_m', '最大位置跟踪误差', 1000, 'mm'),
+            ('position_p95_m', '位置误差 P95', 1000, 'mm'),
+            ('circle_distance_rmse_m', '到请求圆的距离 RMSE', 1000, 'mm'),
+            ('orientation_max_rad', '最大姿态误差', 1, 'rad'),
+            ('max_sample_gap_s', '最大采样间隔', 1000, 'ms'),
+            ('final_target_error_m', '最后采样点到目标终点距离', 1000, 'mm')]:
+        if run.metrics.get(key) is not None:
+            lines.append(f'| {label} | {run.metrics[key] * scale:.3f} {unit} |')
+    if not run.metrics:
+        lines.append('| 跟踪指标 | 无执行采样，不计算 |')
+    if not run.completed:
+        lines += ['', '**此记录未完成执行，不能作为成功实验或完整跟踪性能的证据。**',
+                  f"原因：{summary.get('reason', summary['status'])}。"]
+    lines += ['', '误差来自同一控制器消息中参考与关节反馈的 URDF 正运动学，'
+              '不是外部绝对定位精度。跟踪误差包含相位滞后；到圆的距离包含径向和高度偏差。',
+              '所有计算使用原始样本，不平滑、不插值、不移动时间原点。', '',
+              f'[原始摘要]({os.path.relpath(run.data / "summary.json", run.root)}) · '
+              '[数值指标](analysis/metrics.json) · [输入校验与软件版本](analysis/provenance.json)', '']
+    for label, paths in figure_paths.items():
+        png, pdf = (os.path.relpath(path, run.root) for path in paths)
+        lines += [f'![{label}]({png})', '', f'[{label} PDF]({pdf})', '']
+    if not figure_paths:
+        lines += ['本次仅生成数值分析。对完成的实验运行统一绘图入口可生成论文图。', '']
+    (run.root / 'report.md').write_text('\n'.join(lines), encoding='utf-8')
+    return run
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('directory', type=Path)
+    parser.add_argument('directory', type=Path, help='实验目录、data 目录或旧版平铺日志目录')
+    parser.add_argument('--no-plots', action='store_true', help='只计算指标和报告，不加载绘图依赖')
+    parser.add_argument('--output-dir', type=Path, help='可选的图表目录；默认使用实验目录下的 figures/')
     args = parser.parse_args()
-    write_report(args.directory)
-    print(args.directory / 'trajectory.png')
+    run = write_report(args.directory, plots=not args.no_plots, figure_dir=args.output_dir)
+    print(f'分析报告：{run.root / "report.md"}')
+    print(f'状态：{run.summary["status"]}；样本数：{len(run.tracking)}')
+
+
+if __name__ == '__main__':
+    main()

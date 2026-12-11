@@ -2,7 +2,7 @@
 
 目标：独立完成“读取当前状态 → 生成笛卡尔路径 → 规划 → 执行 → 记录 → 分析”。
 本例使用 ROS 2 Jazzy，提供单臂 MuJoCo 启动和连接既有真机 MoveIt 会话的入口。
-仿真结果与展示图见[验证记录](../docs/panda-circle-validation.zh-CN.md)。
+数据目录和离线分析方法见[实验记录说明](../docs/experiments.zh-CN.md)。
 
 ## 仿真运行
 
@@ -40,10 +40,10 @@ ros2 launch franka_learning_demos circle.launch.py gui:=false keep_alive:=false
 ros2 launch franka_learning_demos circle.launch.py plan_only:=true
 ```
 
-每次运行的结果保存在 `log/panda-circle/日期-时间/`，终端会打印绝对路径。
-可通过 `output_dir:=绝对路径` 指定一个尚不存在的目录。已有目录不会被覆盖。
-若希望从宿主机查看文件，可把输出放在挂载的源码目录中，例如
-`output_dir:=/home/developer/multipanda_ws/src/log/circle-study-01`。
+每次运行的结果保存在源码仓库的 `experiments/circle/sim/日期-时间-微秒/`，
+终端会打印绝对路径。容器默认写入源码挂载目录，宿主机可直接查看。
+可通过 `output_dir:=绝对路径` 指定一个尚不存在的实验目录，已有目录不会被覆盖。
+完整目录约定与离线分析方法见[实验记录说明](../docs/experiments.zh-CN.md)。
 
 ## 真机画圆
 
@@ -71,7 +71,7 @@ ros2 run franka_learning_demos circle_real --ros-args \
 每段执行前还会按 `start_joint_tolerance`（默认 0.003 rad）检查相对规划起点的漂移。
 圆半径为 5 mm，两段运动的速度和加速度缩放均为 0.03，可在 YAML 中分别调整。
 
-检查 `log/panda-circle-real/日期-时间/summary.json` 中的 `status: planned_only` 和 `fraction: 1.0`。
+检查源码仓库下 `experiments/circle/real/日期-时间-微秒/data/summary.json` 中的 `status: planned_only` 和 `fraction: 1.0`。
 直接运行 `circle_real` 会加载安装目录中的默认 YAML。使用上述源码路径可立即使用文件修改，
 重新构建会更新安装目录中的副本。
 
@@ -104,7 +104,8 @@ ros2 control set_controller_state panda_arm_controller inactive
 
 半径 15 cm 的展示圆直径为 30 cm，从起点向负 X 方向最多移动 30 cm。
 先预览准备运动和完整圆轨迹，核对各连杆的现场净空。
-已完成的真机运行、原始数据和 maniplot 论文图见[15 cm 真机实验记录](../docs/panda-circle-real-validation.zh-CN.md)。
+本机 15 cm 真机基准的报告位于 `experiments/circle/real/20261108-140852-107882/report.md`。
+实验数据与图表仅保存在本地，不随 Git 分发。
 
 ```bash
 ros2 run franka_learning_demos circle_real --ros-args \
@@ -138,7 +139,7 @@ RViz 默认配置展示三个轨迹：白色为请求的圆，青色为控制器
                           /panda_arm_controller/controller_state
                               同一消息中的 reference / feedback
                                                ↓
-                                URDF FK → RViz、CSV、误差图
+                                URDF FK → RViz、data/CSV → 离线分析与论文图
 ```
 
 MoveIt 2.12.4 的笛卡尔路径服务执行时间参数化。本例还检查返回时间严格递增、
@@ -156,11 +157,17 @@ MoveIt 2.12.4 的笛卡尔路径服务执行时间参数化。本例还检查返
 
 | 文件 | 内容 |
 |---|---|
-| `target.csv` | 请求的几何圆，单位米 |
-| `planned.csv` | 规划时间、末端位置、关节位置/速度/加速度；关节顺序见摘要 |
-| `tracking.csv` | 同时刻的参考与实际末端位置、误差及七关节原始位置，时间单位为秒 |
-| `summary.json` | 参数、规划比例、执行结果、采样覆盖及误差指标 |
-| `trajectory.png` / `trajectory.svg` | 可用于汇报的三维轨迹、XY 投影和误差曲线 |
+| `data/target.csv` | 请求的几何圆，单位米 |
+| `data/planned.csv` | 规划时间、末端位置、关节位置/速度/加速度 |
+| `data/ready_planned.csv` | 真机准备运动规划 |
+| `data/tracking.csv` | 同时刻的参考与实际末端位置、误差及七关节原始位置 |
+| `data/summary.json` | 原始参数、状态、准备运动、采样覆盖及误差指标 |
+| `analysis/metrics.json` | 离线重新计算的指标和实验状态 |
+| `analysis/provenance.json` | 原始输入与分析代码校验和、软件版本 |
+| `figures/trajectory.{png,pdf}` | XY 轨迹与法兰高度偏差，maniplot 论文样式 |
+| `figures/errors.{png,pdf}` | XYZ 误差分量、跟踪误差和到圆的距离 |
+| `report.md` | 自动分析报告 |
+| `notes.md` | 可选人工实验说明 |
 
 `summary.json` 中 `completed` 表示执行成功且获得足够的轨迹数据；
 `planned_only` 表示只规划，`failed` 或 `cancelled` 不能作为完成证据。
@@ -171,11 +178,15 @@ MoveIt 2.12.4 的笛卡尔路径服务执行时间参数化。本例还检查返
 `circle_distance_rmse_m` 则表示实际点到请求圆的几何距离，不包含沿圆周的相位差。
 这两项指标都基于关节反馈和机器人模型，外部测得的绝对定位精度需要独立测量。
 
-重新生成图表：
+记录结束自动保存数据、指标和数值报告；论文绘图在离线阶段进行。
+在宿主机仓库根目录统一分析并生成图表：
 
 ```bash
-ros2 run franka_learning_demos plot_circle log/panda-circle/你的结果目录
+uv run --python 3.12 tools/analyze_circle.py experiments/circle/real/你的结果目录
 ```
+
+只计算指标可添加 `--no-plots`。输入也可以是旧版平铺日志或新版 `data/` 目录。
+分析不会改写原始数据。依赖安装、基准记录和 Git 管理方式见[实验记录说明](../docs/experiments.zh-CN.md)。
 
 ## 你接下来亲自做的三个实验
 
@@ -199,7 +210,8 @@ RMSE、最大误差和你对差异的解释，即可作为第一次学习成果�
 - [circle_demo.py](franka_learning_demos/circle_demo.py) 的 `plan()`：坐标、路点、规划完整性。
 - 同文件的 `execute()` / `on_state()`：action 执行与同步记录。
 - [kinematics.py](franka_learning_demos/kinematics.py)：从 URDF 构造坐标变换链。
-- [report.py](franka_learning_demos/report.py)：几何误差和跟踪误差的区别。
+- [records.py](franka_learning_demos/records.py)：统一数据格式与几何/跟踪误差计算。
+- [report.py](franka_learning_demos/report.py) / [plotting.py](franka_learning_demos/plotting.py)：离线分析报告与 maniplot 绘图。
 
 接下来的扩展是“8”字路径、柔顺参数对比、示教点复现，先完成这三个基准实验。
 
