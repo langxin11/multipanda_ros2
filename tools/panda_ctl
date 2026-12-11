@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+CONTAINER_NAME=${MULTIPANDA_CONTAINER:-multipanda-jazzy}
+
+if [[ ${1:-} == "--help" || ${1:-} == "-h" ]]; then
+    cat <<'EOF'
+用法：./tools/panda_ctl <子命令> [参数...]
+在 multipanda-jazzy 容器内管理单臂 Panda 的 MoveIt/阻抗模式切换、刚度调节与安全微调运动。
+
+常用示例：
+  ./tools/panda_ctl status
+  ./tools/panda_ctl mode moveit
+  ./tools/panda_ctl mode cartesian-impedance
+  ./tools/panda_ctl set-cartesian-stiffness --trans 400 400 150 --rot 20 --damping 0.8 --nullspace 10
+  ./tools/panda_ctl cartesian-delta --dz 0.02 --duration 2.0
+  ./tools/panda_ctl mode joint-impedance
+  ./tools/panda_ctl set-joint-stiffness --scale 0.5
+  ./tools/panda_ctl joint-delta --joint 7 --delta 0.05 --duration 2.0
+  ./tools/panda_ctl mode idle
+  ./tools/panda_ctl recover
+EOF
+    exit 0
+fi
+
+if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
+    command -v docker >/dev/null || { echo "未找到 docker，请在宿主机或容器内运行。" >&2; exit 1; }
+    if ! docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
+        echo "错误：容器 $CONTAINER_NAME 不存在，请先在仓库根目录运行 ./run 创建容器。" >&2
+        exit 1
+    fi
+    docker start "$CONTAINER_NAME" >/dev/null
+    ENV_ARGS=()
+    [[ -n ${ROS_DOMAIN_ID:-} ]] && ENV_ARGS+=(--env "ROS_DOMAIN_ID=$ROS_DOMAIN_ID")
+    [[ -n ${ROS_AUTOMATIC_DISCOVERY_RANGE:-} ]] && ENV_ARGS+=(--env "ROS_AUTOMATIC_DISCOVERY_RANGE=$ROS_AUTOMATIC_DISCOVERY_RANGE")
+    exec docker exec "${ENV_ARGS[@]}" --user developer "$CONTAINER_NAME" \
+        /home/developer/multipanda_ws/src/tools/panda_ctl "$@"
+fi
+
+set +u
+# shellcheck source=/dev/null
+source /opt/ros/jazzy/setup.bash
+if [[ -f /home/developer/multipanda_ws/install/setup.bash ]]; then
+    # shellcheck source=/dev/null
+    source /home/developer/multipanda_ws/install/setup.bash
+fi
+set -u
+
+exec python3 /home/developer/multipanda_ws/src/tools/panda_ctl.py "$@"

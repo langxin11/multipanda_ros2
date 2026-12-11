@@ -41,8 +41,8 @@ class ControllerRosInterface : public virtual PandaControllerBase<Parameters, Po
     startROSComImpl();
   }
   void stopROSCom() {
-    // des_pose_sub_.shutdown();
-    // params_server_.shutdown();
+    des_pose_sub_.reset();
+    params_server_.reset();
     stopROSComImpl();
   }
  private:

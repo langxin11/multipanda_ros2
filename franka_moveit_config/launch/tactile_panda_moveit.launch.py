@@ -36,6 +36,9 @@ def generate_launch_description():
         DeclareLaunchArgument('use_fake_hardware', default_value='false'),
         DeclareLaunchArgument('fake_sensor_commands', default_value='false'),
         DeclareLaunchArgument('arm_controller_active', default_value='false'),
+        DeclareLaunchArgument('load_multi_mode_controller', default_value='true'),
+        DeclareLaunchArgument('load_workspace_scene', default_value='false'),
+        DeclareLaunchArgument('workspace_scene_config', default_value=''),
         DeclareLaunchArgument('set_default_robot_parameters', default_value='false'),
         DeclareLaunchArgument('use_rviz', default_value='true'),
         DeclareLaunchArgument('left_sensor', default_value='pts_2_0'),
@@ -52,6 +55,9 @@ def generate_launch_description():
                 'use_fake_hardware': LaunchConfiguration('use_fake_hardware'),
                 'fake_sensor_commands': LaunchConfiguration('fake_sensor_commands'),
                 'arm_controller_active': LaunchConfiguration('arm_controller_active'),
+                'load_multi_mode_controller': LaunchConfiguration('load_multi_mode_controller'),
+                'load_workspace_scene': LaunchConfiguration('load_workspace_scene'),
+                'workspace_scene_config': LaunchConfiguration('workspace_scene_config'),
                 'set_default_robot_parameters': LaunchConfiguration(
                     'set_default_robot_parameters'
                 ),

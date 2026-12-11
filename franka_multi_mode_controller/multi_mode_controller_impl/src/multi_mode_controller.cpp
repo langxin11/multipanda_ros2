@@ -391,12 +391,16 @@ bool MultiModeController::setControllersCallback(const SetControllers::Request::
   }
   {
     std::lock_guard<std::shared_mutex> lock(control_mtx_);
-    for (const auto& control : active_control_set_) {
-      control.ptrs.switcher->stop(control.ptrs.control);
-    }
-    active_control_set_ = std::move(*new_control_set.release());
-    for (const auto& control : active_control_set_) {
-      control.ptrs.switcher->start(control.ptrs.control);
+    if (active_) {
+      for (const auto& control : active_control_set_) {
+        control.ptrs.switcher->stop(control.ptrs.control);
+      }
+      active_control_set_ = std::move(*new_control_set.release());
+      for (const auto& control : active_control_set_) {
+        control.ptrs.switcher->start(control.ptrs.control);
+      }
+    } else {
+      active_control_set_ = std::move(*new_control_set.release());
     }
   }
   printControlSet();
@@ -417,16 +421,27 @@ bool MultiModeController::getControllersCallback(__attribute_maybe_unused__ GetC
 
 CallbackReturn MultiModeController::on_activate(
     const rclcpp_lifecycle::State& /*previous_state*/) {
-  
-  for(auto& state_interface : state_interfaces_){
+
+  for (auto& state_interface : state_interfaces_) {
     std::cout << state_interface.get_name() << std::endl;
   }
-  for(auto& rd : robot_data_){
-    rd.activate_model(state_interfaces_);
+  for (auto& rd : robot_data_) {
+    if (!rd.activate_model(state_interfaces_)) {
+      RCLCPP_ERROR(get_node()->get_logger(),
+                   "MultiPandaMultiModeController: Failed to activate robot model.");
+      return CallbackReturn::ERROR;
+    }
+  }
+  for (auto& arm : arms_) {
+    arm.tau_.fill(0.0);
   }
   updateFrankaState();
-  for (const auto& control : active_control_set_){
-    control.ptrs.switcher->start(control.ptrs.control);
+  {
+    std::lock_guard<std::shared_mutex> lock(control_mtx_);
+    for (const auto& control : active_control_set_) {
+      control.ptrs.switcher->start(control.ptrs.control);
+    }
+    active_ = true;
   }
   return CallbackReturn::SUCCESS;
 }
@@ -434,7 +449,17 @@ CallbackReturn MultiModeController::on_activate(
 
 controller_interface::CallbackReturn MultiModeController::on_deactivate(
     const rclcpp_lifecycle::State& /*previous_state*/) {
-  for(auto& rd : robot_data_){
+  {
+    std::lock_guard<std::shared_mutex> lock(control_mtx_);
+    active_ = false;
+    for (const auto& control : active_control_set_) {
+      control.ptrs.switcher->stop(control.ptrs.control);
+    }
+    for (auto& arm : arms_) {
+      arm.tau_.fill(0.0);
+    }
+  }
+  for (auto& rd : robot_data_) {
     rd.deactivate_model();
   }
   return CallbackReturn::SUCCESS;

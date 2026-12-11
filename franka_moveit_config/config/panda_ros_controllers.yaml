@@ -5,8 +5,14 @@ controller_manager:
     panda_arm_controller:
       type: joint_trajectory_controller/JointTrajectoryController
 
+    multi_mode_controller:
+      type: multi_mode_controller/MultiModeController
+
     joint_state_broadcaster:
       type: joint_state_broadcaster/JointStateBroadcaster
+
+    franka_robot_state_broadcaster:
+      type: franka_robot_state_broadcaster/FrankaRobotStateBroadcaster
 
 
 panda_arm_controller:
@@ -36,3 +42,22 @@ panda_arm_controller:
 joint_state_broadcaster:
   ros__parameters:
     use_local_topics: true
+
+franka_robot_state_broadcaster:
+  ros__parameters:
+    arm_id: panda
+    frequency: 60
+
+multi_mode_controller:
+  ros__parameters:
+    arm_count: 1
+    arm_1:
+      arm_id: panda
+    controllers: ["panda_joint_impedance_controller", "panda_cartesian_impedance_controller"]
+    resources:
+      panda_joint_impedance_controller: ["panda"]
+      panda_cartesian_impedance_controller: ["panda"]
+    start_controllers:
+      names: ["panda_joint_impedance_controller"]
+      resources:
+        panda_joint_impedance_controller: ["panda"]

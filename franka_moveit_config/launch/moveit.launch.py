@@ -75,6 +75,21 @@ def generate_launch_description():
         DeclareLaunchArgument('gripper_safety_distance', default_value='0.02'),
         DeclareLaunchArgument('arm_controller_active', default_value='false',
                               description='Activate real trajectory control at startup'),
+        DeclareLaunchArgument(
+            'load_multi_mode_controller',
+            default_value='true',
+            description='Spawn inactive multi_mode_controller when using real hardware',
+        ),
+        DeclareLaunchArgument(
+            'load_workspace_scene',
+            default_value='false',
+            description='Publish static workspace collision scene into MoveIt planning scene',
+        ),
+        DeclareLaunchArgument(
+            'workspace_scene_config',
+            default_value='',
+            description='Optional YAML path for workspace collision objects',
+        ),
         DeclareLaunchArgument('set_default_robot_parameters', default_value='false',
                               description='Overwrite robot impedance and collision parameters'),
         DeclareLaunchArgument('use_rviz', default_value='true'),
@@ -269,6 +284,11 @@ def launch_setup(context):
     )
 
     # Load controllers
+    use_fake_hw_val = use_fake_hardware.perform(context).strip().lower() in ('true', '1')
+    load_mmc_val = (
+        LaunchConfiguration('load_multi_mode_controller').perform(context).strip().lower()
+        in ('true', '1')
+    )
     load_controllers = []
     for controller in ['panda_arm_controller', 'joint_state_broadcaster']:
         arguments = [controller, '--param-file', ros2_controllers_path]
@@ -283,6 +303,29 @@ def launch_setup(context):
                 output='screen',
             )
         ]
+    if not use_fake_hw_val:
+        load_controllers += [
+            Node(
+                package='controller_manager',
+                executable='spawner',
+                arguments=['franka_robot_state_broadcaster', '--param-file', ros2_controllers_path],
+                output='screen',
+            )
+        ]
+        if load_mmc_val:
+            load_controllers += [
+                Node(
+                    package='controller_manager',
+                    executable='spawner',
+                    arguments=[
+                        'multi_mode_controller',
+                        '--param-file',
+                        ros2_controllers_path,
+                        '--inactive',
+                    ],
+                    output='screen',
+                )
+            ]
 
     # Warehouse mongodb server
     db_config = LaunchConfiguration('db')
@@ -313,6 +356,22 @@ def launch_setup(context):
         mongodb_server_node,
         joint_state_publisher,
     ]
+    if LaunchConfiguration('load_workspace_scene').perform(context).strip().lower() in ('true', '1'):
+        scene_cfg_arg = LaunchConfiguration('workspace_scene_config').perform(context).strip()
+        scene_cfg = scene_cfg_arg if scene_cfg_arg else os.path.join(
+            get_package_share_directory('franka_moveit_config'),
+            'config',
+            'workspace_scene.yaml',
+        )
+        nodes.append(
+            Node(
+                package='franka_moveit_config',
+                executable='publish_workspace_scene.py',
+                name='publish_workspace_scene',
+                arguments=['--config', scene_cfg],
+                output='screen',
+            )
+        )
     if use_franka_hand:
         nodes.append(
             IncludeLaunchDescription(

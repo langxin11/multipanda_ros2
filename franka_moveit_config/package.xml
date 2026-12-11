@@ -12,6 +12,9 @@
   <exec_depend>franka_description</exec_depend>
   <exec_depend>adaptive_tactile_gripper_description</exec_depend>
   <exec_depend>franka_hardware</exec_depend>
+  <exec_depend>franka_robot_state_broadcaster</exec_depend>
+  <exec_depend>multi_mode_controller</exec_depend>
+  <exec_depend>multi_mode_controller_impl</exec_depend>
   <exec_depend>franka_gripper</exec_depend>
   <exec_depend>joint_state_publisher</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>

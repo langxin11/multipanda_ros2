@@ -99,3 +99,70 @@ export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 
 - 默认发布命名空间为 `camera`，节点名为 `panda_gripper_d435i`，与 URDF 中的 `panda_gripper_d435i_link` 严格对应，并且 URDF 默认设置 `use_nominal_extrinsics:=false`，将内参/光学帧 TF 交给 `realsense2_camera` 唯一发布，避免 TF 冲突。
 - 若多台传感器与 1000 Hz `ros2_control` 同机运行造成 CPU 紧张，可在参数中按需关闭 `pointcloud.enable:=false` 或降低深度分辨率。
+
+---
+
+## 5. 可配置工作台避障场景（MoveIt Planning Scene）
+
+启动 MoveIt 时可附加静态桌面与安全地面碰撞盒（配置文件为 [workspace_scene.yaml](../franka_moveit_config/config/workspace_scene.yaml)，默认包含机械臂前方的 `front_worktable` 和底座下方的 `base_floor`，且自动避开 Panda 底座的 `0.09 m` 安全碰撞球）：
+
+```bash
+ros2 launch franka_moveit_config tactile_panda_moveit.launch.py \
+  robot_ip:=172.16.1.2 load_workspace_scene:=true
+```
+
+- 上真机前请按实验室实测尺寸修改 `workspace_scene.yaml` 中的桌面高度/范围（以及可选的 `back_wall` / `left_guard` / `right_guard`）。
+- 也可以在 MoveIt 运行期间在线加载或清空场景：
+
+```bash
+ros2 run franka_moveit_config publish_workspace_scene.py
+ros2 run franka_moveit_config publish_workspace_scene.py --clear
+```
+
+---
+
+## 6. 实时笛卡尔 / 关节阻抗控制与 MoveIt 模式切换
+
+`tactile_panda_moveit.launch.py` 在真机模式下会自动加载：
+- `panda_arm_controller`（MoveIt 轨迹跟踪，初始 `inactive`）
+- `multi_mode_controller`（内置 `panda_joint_impedance_controller` 与 `panda_cartesian_impedance_controller`，初始 `inactive`）
+- `franka_robot_state_broadcaster`（60 Hz 发布 `/franka_robot_state_broadcaster/robot_state`）
+
+### 6.1 Franka Desk `F_T_EE` 控点说明
+
+`libfranka` 实时阻抗控制读取的是机械臂返回的 `O_T_EE`：
+- 如果 **Franka Desk** 中的 End-Effector 变换 `F_T_EE` 仍为单位阵，则笛卡尔阻抗的控点是法兰面 `panda_link8`。
+- 若希望笛卡尔阻抗直接以指尖中心 **`panda_gripper_tcp`** 为控点，请在 Franka Desk 将 `F_T_EE` 设为相对法兰平移 `[0, 0, 0.14555] m`、绕 Z 轴旋转 **`+45°`**。
+
+### 6.2 使用 `./tools/panda_ctl` 切换模式与微调运动
+
+在保持同 `ROS_DOMAIN_ID` 下使用 [panda_ctl](../tools/panda_ctl)：
+
+```bash
+export ROS_DOMAIN_ID=172
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+
+# 1. 查看当前控制器、活跃 controllet、关节角、O_T_EE 与错误状态
+./tools/panda_ctl status
+
+# 2. 切到 MoveIt 轨迹模式（自动停用 multi_mode_controller）
+./tools/panda_ctl mode moveit
+
+# 3. 切到实时笛卡尔阻抗模式（自动停用 panda_arm_controller，初始保持当前位姿）
+./tools/panda_ctl mode cartesian-impedance
+
+# 4. 在线调节刚度（例：Z 向调软为 150 N/m，XY 为 400 N/m）
+./tools/panda_ctl set-cartesian-stiffness --trans 400 400 150 --rot 20 --damping 0.8 --nullspace 10
+
+# 5. 平滑相对位姿微调（最小加加速度插值流式下发，安全上限默认 8 cm / 0.15 rad）
+./tools/panda_ctl cartesian-delta --dz 0.02 --duration 2.0
+
+# 6. 切到实时关节阻抗模式并缩放刚度 / 微调单关节
+./tools/panda_ctl mode joint-impedance
+./tools/panda_ctl set-joint-stiffness --scale 0.5
+./tools/panda_ctl joint-delta --joint 7 --delta 0.05 --duration 2.0
+
+# 7. 停用全部运动控制器 / 碰撞反射后错误恢复
+./tools/panda_ctl mode idle
+./tools/panda_ctl recover
+```

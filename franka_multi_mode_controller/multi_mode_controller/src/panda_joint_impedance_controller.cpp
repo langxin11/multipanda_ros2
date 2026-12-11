@@ -19,14 +19,24 @@ static auto registration = ControllerFactory::registerClass<Controller>(
 bool Controller::desiredPoseCallbackImpl(Pose& p_d, 
                                          const Pose& p,
                                          const GoalMsg& msg) {
+  auto& clk = *this->node_->get_clock();
+  for (int i = 0; i < 7; ++i) {
+    if (!std::isfinite(msg.q[i]) || !std::isfinite(msg.qd[i])) {
+      RCLCPP_WARN_THROTTLE(this->node_->get_logger(), clk, 1000,
+          "panda_joint_impedance_controller: Discarding non-finite joint goal in joint %d.",
+          i + 1);
+      return false;
+    }
+  }
   p_d.q = Vector7d(msg.q.data());
-  for (int i=0;i<7;++i) {
-    if (std::abs(p_d.q[i]+this->getOffset().q[i]-p.q[i]) > 2) {
-      auto& clk = *this->node_->get_clock();
-      RCLCPP_WARN_THROTTLE(this->node_->get_logger(), clk, 1000, "panda_joint_impedance_controller: Discarding "
+  for (int i = 0; i < 7; ++i) {
+    const double diff = std::abs(p_d.q[i] + this->getOffset().q[i] - p.q[i]);
+    if (diff > 0.25) {
+      RCLCPP_WARN_THROTTLE(this->node_->get_logger(), clk, 1000,
+          "panda_joint_impedance_controller: Discarding "
           "target pose that is too far away from current pose (%f rad, allowed "
-          "maximum is 0.1 rad) in joint %i.",
-          std::abs(p_d.q[i]+this->getOffset().q[i]-p.q[i]), i+1);
+          "maximum is 0.25 rad) in joint %i.",
+          diff, i + 1);
       return false;
     }
   }
@@ -34,8 +44,15 @@ bool Controller::desiredPoseCallbackImpl(Pose& p_d,
   return true;
 }
 
-bool Controller::setParametersCallbackImpl(Params& p_d, const Params& p,
-    const ConfigRequest::SharedPtr& request, const ConfigResponse::SharedPtr& response) {
+bool Controller::setParametersCallbackImpl(Params& p_d, const Params& /*p*/,
+    const ConfigRequest::SharedPtr& request, const ConfigResponse::SharedPtr& /*response*/) {
+  if (!std::isfinite(request->stiffness_scale) ||
+      request->stiffness_scale < 0.0 || request->stiffness_scale > 1.5) {
+    RCLCPP_WARN(this->node_->get_logger(),
+        "panda_joint_impedance_controller: Rejecting out-of-range stiffness_scale=%f (allowed [0, 1.5]).",
+        request->stiffness_scale);
+    return false;
+  }
   p_d = request->stiffness_scale;
   return true;
 }

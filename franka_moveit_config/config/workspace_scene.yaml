@@ -1,0 +1,45 @@
+# MoveIt 2 静态工作台碰撞场景配置（单位：米 / 弧度）
+# 坐标系默认相对 panda_link0（底座中心为原点，Z=0 通常为底座安装平面）。
+#
+# 注意 Panda 本体碰撞胶囊（franka_description/robots/common/panda_arm.xacro）默认带有
+# safety_distance = 0.03 m 外扩：panda_link0/link1 的安全球外包络可达半径 0.09 m、
+# 最低延伸至 z = -0.09 m。为避免底座附近出现误报自碰撞，前方桌面需留在底座安全包络之外
+# （默认 x >= 0.14 m），底座下方安全地面放在 z_top <= -0.10 m。
+# 请在上真机前按实验室实际桌面高度、宽度及周边设备边界调整本文件。
+
+frame_id: panda_link0
+
+objects:
+  # 机械臂前方主实验桌面（顶面 z = 0.00 m，覆盖 x ∈ [0.14, 1.14] m, y ∈ [-0.65, 0.65] m）
+  - id: front_worktable
+    enabled: true
+    size: [1.00, 1.30, 0.05]
+    position: [0.64, 0.0, -0.025]
+    rpy: [0.0, 0.0, 0.0]
+
+  # 底座下方及整机下方的安全平面（顶面 z = -0.10 m，避免与 link1 的 -0.09 m 安全球干涉）
+  - id: base_floor
+    enabled: true
+    size: [1.80, 1.60, 0.05]
+    position: [0.20, 0.0, -0.125]
+    rpy: [0.0, 0.0, 0.0]
+
+  # 可选：机械臂后方墙体/控制柜安全边界（按现场实测距离修改后将 enabled 改为 true）
+  - id: back_wall
+    enabled: false
+    size: [0.05, 1.60, 1.20]
+    position: [-0.45, 0.0, 0.50]
+    rpy: [0.0, 0.0, 0.0]
+
+  # 可选：左右侧安全围栏边界（按现场实测距离修改后将 enabled 改为 true）
+  - id: left_guard
+    enabled: false
+    size: [1.40, 0.05, 1.00]
+    position: [0.35, 0.70, 0.40]
+    rpy: [0.0, 0.0, 0.0]
+
+  - id: right_guard
+    enabled: false
+    size: [1.40, 0.05, 1.00]
+    position: [0.35, -0.70, 0.40]
+    rpy: [0.0, 0.0, 0.0]
