@@ -42,12 +42,48 @@ def load_yaml(package_name, file_path):
 
 def generate_launch_description():
     return LaunchDescription([
-        DeclareLaunchArgument('load_gripper', default_value='false'),
+        DeclareLaunchArgument(
+            'robot_ip',
+            description='Hostname or IP address of the robot.',
+        ),
+        DeclareLaunchArgument(
+            'use_fake_hardware',
+            default_value='false',
+            description='Use fake hardware',
+        ),
+        DeclareLaunchArgument(
+            'fake_sensor_commands',
+            default_value='false',
+            description="Fake sensor commands. Only valid when 'use_fake_hardware' is true",
+        ),
+        DeclareLaunchArgument(
+            'load_gripper',
+            default_value='false',
+            description='Use Franka Gripper as an end-effector, otherwise, the robot is loaded '
+                        'without an end-effector.',
+        ),
+        DeclareLaunchArgument(
+            'gripper_type',
+            default_value='',
+            description="Gripper type override: '', 'none', 'franka_hand', or 'adaptive_tactile'",
+        ),
+        DeclareLaunchArgument('left_sensor', default_value='pts_2_0'),
+        DeclareLaunchArgument('right_sensor', default_value='pts_2_0'),
+        DeclareLaunchArgument('with_camera', default_value='true'),
+        DeclareLaunchArgument('use_nominal_extrinsics', default_value='false'),
+        DeclareLaunchArgument('gripper_yaw', default_value='0.7853981633974483'),
+        DeclareLaunchArgument('gripper_safety_distance', default_value='0.02'),
         DeclareLaunchArgument('arm_controller_active', default_value='false',
                               description='Activate real trajectory control at startup'),
         DeclareLaunchArgument('set_default_robot_parameters', default_value='false',
                               description='Overwrite robot impedance and collision parameters'),
         DeclareLaunchArgument('use_rviz', default_value='true'),
+        DeclareLaunchArgument(
+            'rviz_config',
+            default_value='',
+            description='Optional RViz2 config path (defaults to real_moveit.rviz)',
+        ),
+        DeclareLaunchArgument('db', default_value='False', description='Database flag'),
         OpaqueFunction(function=launch_setup),
     ])
 
@@ -62,12 +98,11 @@ def launch_setup(context):
     use_fake_hardware = LaunchConfiguration(use_fake_hardware_parameter_name)
     load_gripper = LaunchConfiguration(load_gripper_parameter_name)
     fake_sensor_commands = LaunchConfiguration(fake_sensor_commands_parameter_name)
-
-
-    # Command-line arguments
-
-    db_arg = DeclareLaunchArgument(
-        'db', default_value='False', description='Database flag'
+    gripper_type_val = LaunchConfiguration('gripper_type').perform(context).strip()
+    load_gripper_val = load_gripper.perform(context).strip().lower()
+    use_franka_hand = (
+        gripper_type_val == 'franka_hand'
+        or (gripper_type_val == '' and load_gripper_val in ('true', '1'))
     )
 
     # planning_context
@@ -75,6 +110,13 @@ def launch_setup(context):
                                      'panda_arm.urdf.xacro')
     robot_description_config = Command(
         [FindExecutable(name='xacro'), ' ', franka_xacro_file, ' hand:=', load_gripper,
+         ' gripper_type:=', LaunchConfiguration('gripper_type'),
+         ' left_sensor:=', LaunchConfiguration('left_sensor'),
+         ' right_sensor:=', LaunchConfiguration('right_sensor'),
+         ' with_camera:=', LaunchConfiguration('with_camera'),
+         ' use_nominal_extrinsics:=', LaunchConfiguration('use_nominal_extrinsics'),
+         ' gripper_yaw:=', LaunchConfiguration('gripper_yaw'),
+         ' gripper_safety_distance:=', LaunchConfiguration('gripper_safety_distance'),
          ' robot_ip:=', robot_ip, ' use_fake_hardware:=', use_fake_hardware,
          ' fake_sensor_commands:=', fake_sensor_commands,
          ' set_default_robot_parameters:=', LaunchConfiguration('set_default_robot_parameters')])
@@ -85,7 +127,13 @@ def launch_setup(context):
                                               'srdf',
                                               'panda_arm.srdf.xacro')
     robot_description_semantic_config = Command(
-        [FindExecutable(name='xacro'), ' ', franka_semantic_xacro_file, ' hand:=', load_gripper]
+        [FindExecutable(name='xacro'), ' ', franka_semantic_xacro_file,
+         ' hand:=', load_gripper,
+         ' gripper_type:=', LaunchConfiguration('gripper_type'),
+         ' left_sensor:=', LaunchConfiguration('left_sensor'),
+         ' right_sensor:=', LaunchConfiguration('right_sensor'),
+         ' with_camera:=', LaunchConfiguration('with_camera'),
+         ' use_nominal_extrinsics:=', LaunchConfiguration('use_nominal_extrinsics')]
     )
     robot_description_semantic = {
         'robot_description_semantic': robot_description_semantic_config
@@ -127,7 +175,7 @@ def launch_setup(context):
     moveit_simple_controllers_yaml = load_yaml(
         'franka_moveit_config', 'config/panda_controllers.yaml'
     )
-    if load_gripper.perform(context).lower() not in ('true', '1'):
+    if not use_franka_hand:
         moveit_simple_controllers_yaml['controller_names'].remove('panda_gripper')
         moveit_simple_controllers_yaml.pop('panda_gripper', None)
     moveit_controllers = {
@@ -175,7 +223,8 @@ def launch_setup(context):
 
     # RViz
     rviz_base = os.path.join(get_package_share_directory('franka_moveit_config'), 'rviz')
-    rviz_full_config = os.path.join(rviz_base, 'real_moveit.rviz')
+    rviz_config_arg = LaunchConfiguration('rviz_config').perform(context).strip()
+    rviz_full_config = rviz_config_arg if rviz_config_arg else os.path.join(rviz_base, 'real_moveit.rviz')
 
     rviz_node = Node(
         condition=IfCondition(LaunchConfiguration('use_rviz', default='true')),
@@ -256,45 +305,21 @@ def launch_setup(context):
         parameters=[
             {'source_list': ['joint_state_broadcaster/joint_states', 'panda_gripper/joint_states'], 'rate': 30}],
     )
-    robot_arg = DeclareLaunchArgument(
-        robot_ip_parameter_name,
-        description='Hostname or IP address of the robot.')
-
-    use_fake_hardware_arg = DeclareLaunchArgument(
-        use_fake_hardware_parameter_name,
-        default_value='false',
-        description='Use fake hardware')
-    load_gripper_arg = DeclareLaunchArgument(
-            load_gripper_parameter_name,
-            default_value='false',
-            description='Use Franka Gripper as an end-effector, otherwise, the robot is loaded '
-                        'without an end-effector.')
-    
-    fake_sensor_commands_arg = DeclareLaunchArgument(
-        fake_sensor_commands_parameter_name,
-        default_value='false',
-        description="Fake sensor commands. Only valid when '{}' is true".format(
-            use_fake_hardware_parameter_name))
-    gripper_launch_file = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource([PathJoinSubstitution(
-            [FindPackageShare('franka_gripper'), 'launch', 'gripper.launch.py'])]),
-        launch_arguments={'robot_ip': robot_ip,
-                          use_fake_hardware_parameter_name: use_fake_hardware}.items(),
-        condition=IfCondition(load_gripper)
-    )
-    return (
-        [robot_arg,
-         use_fake_hardware_arg,
-         fake_sensor_commands_arg,
-         load_gripper_arg,
-         db_arg,
-         rviz_node,
-         robot_state_publisher,
-         run_move_group_node,
-         ros2_control_node,
-         mongodb_server_node,
-         joint_state_publisher,
-         gripper_launch_file
-         ]
-        + load_controllers
-    )
+    nodes = [
+        rviz_node,
+        robot_state_publisher,
+        run_move_group_node,
+        ros2_control_node,
+        mongodb_server_node,
+        joint_state_publisher,
+    ]
+    if use_franka_hand:
+        nodes.append(
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource([PathJoinSubstitution(
+                    [FindPackageShare('franka_gripper'), 'launch', 'gripper.launch.py'])]),
+                launch_arguments={'robot_ip': robot_ip,
+                                  use_fake_hardware_parameter_name: use_fake_hardware}.items(),
+            )
+        )
+    return nodes + load_controllers

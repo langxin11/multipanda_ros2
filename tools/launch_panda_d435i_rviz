@@ -11,14 +11,14 @@ for arg in "$@"; do
 在 multipanda-jazzy 容器内联合启动 Franka Panda URDF 模型 + RealSense D435i 彩色点云/图像（RViz2）。
 
 常用示例：
-  # 1. 默认离线交互模式（带关节滑块 GUI + Panda 默认朝下就绪姿态 + D435i 实时点云）
+  # 1. 默认离线交互模式（自适应触觉夹爪 + 机载 D435i CAD 外参 + 关节滑块 GUI）
   ./tools/launch_panda_d435i_rviz
 
-  # 2. 手动微调眼在手上（panda_hand -> d435i_link）手眼外参（米 / 弧度）
-  ./tools/launch_panda_d435i_rviz cam_x:=0.06 cam_y:=0.0 cam_z:=0.03
+  # 2. 接入真机 Panda 只读关节状态（自适应触觉夹爪 + D435i 实时点云，请先确保主机网口直连 Panda）
+  ./tools/launch_panda_d435i_rviz robot_ip:=172.16.1.2
 
-  # 3. 接入真机 Panda 只读关节状态（关闭夹爪模型，请先确保主机网口直连 Panda）
-  ./tools/launch_panda_d435i_rviz robot_ip:=172.16.1.2 load_gripper:=false
+  # 3. 退回无夹爪手动手眼外参模式
+  ./tools/launch_panda_d435i_rviz gripper_type:=none camera_name:=d435i cam_x:=0.06 cam_y:=0.0 cam_z:=0.03
 
   # 4. 多相机同时接入时指定 D435i 序列号
   ./tools/launch_panda_d435i_rviz serial_no:="'262722073478'"

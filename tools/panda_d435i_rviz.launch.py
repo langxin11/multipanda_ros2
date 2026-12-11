@@ -34,15 +34,41 @@ READY_ZEROS = {
 
 def _launch_setup(context):
     load_gripper = LaunchConfiguration('load_gripper').perform(context).strip()
+    gripper_type = LaunchConfiguration('gripper_type').perform(context).strip()
+    left_sensor = LaunchConfiguration('left_sensor').perform(context).strip()
+    right_sensor = LaunchConfiguration('right_sensor').perform(context).strip()
+    with_camera = LaunchConfiguration('with_camera').perform(context).strip().lower()
+    use_nominal_extrinsics = (
+        LaunchConfiguration('use_nominal_extrinsics').perform(context).strip().lower()
+    )
+    gripper_yaw = LaunchConfiguration('gripper_yaw').perform(context).strip()
+    gripper_safety_distance = (
+        LaunchConfiguration('gripper_safety_distance').perform(context).strip()
+    )
     robot_ip = LaunchConfiguration('robot_ip').perform(context).strip()
     use_jsp_gui = LaunchConfiguration('use_jsp_gui').perform(context).strip().lower()
     use_rviz = LaunchConfiguration('use_rviz').perform(context).strip().lower()
     serial_no = LaunchConfiguration('serial_no').perform(context).strip()
+    camera_name = LaunchConfiguration('camera_name').perform(context).strip()
     enable_imu = LaunchConfiguration('enable_imu').perform(context).strip().lower()
     parent_frame = LaunchConfiguration('parent_frame').perform(context).strip()
 
+    use_adaptive_camera_tf = (
+        gripper_type == 'adaptive_tactile' and with_camera == 'true'
+    )
+    use_gripper_joints = (
+        gripper_type == 'adaptive_tactile'
+        or gripper_type == 'franka_hand'
+        or (gripper_type == '' and load_gripper.lower() == 'true')
+    )
+
     if not parent_frame:
-        parent_frame = 'panda_hand' if load_gripper.lower() == 'true' else 'panda_link8'
+        if gripper_type == 'franka_hand' or (
+            gripper_type == '' and load_gripper.lower() == 'true'
+        ):
+            parent_frame = 'panda_hand'
+        else:
+            parent_frame = 'panda_link8'
 
     cam_x = LaunchConfiguration('cam_x').perform(context).strip()
     cam_y = LaunchConfiguration('cam_y').perform(context).strip()
@@ -62,6 +88,20 @@ def _launch_setup(context):
             franka_xacro_file,
             ' hand:=',
             load_gripper,
+            ' gripper_type:=',
+            gripper_type,
+            ' left_sensor:=',
+            left_sensor,
+            ' right_sensor:=',
+            right_sensor,
+            ' with_camera:=',
+            with_camera,
+            ' use_nominal_extrinsics:=',
+            use_nominal_extrinsics,
+            ' gripper_yaw:=',
+            gripper_yaw,
+            ' gripper_safety_distance:=',
+            gripper_safety_distance,
         ]),
         value_type=str,
     )
@@ -77,6 +117,11 @@ def _launch_setup(context):
     ]
 
     if robot_ip:
+        read_only_remappings = (
+            [('joint_states', 'franka_read_only/joint_states')]
+            if use_gripper_joints
+            else []
+        )
         actions.append(
             Node(
                 package='franka_control2',
@@ -84,9 +129,27 @@ def _launch_setup(context):
                 name='franka_read_only_node',
                 output='screen',
                 parameters=[{'robot_ip': robot_ip, 'use_sim_time': False}],
+                remappings=read_only_remappings,
                 on_exit=Shutdown(),
             )
         )
+        if use_gripper_joints:
+            actions.append(
+                Node(
+                    package='joint_state_publisher',
+                    executable='joint_state_publisher',
+                    name='joint_state_publisher',
+                    output='screen',
+                    parameters=[{
+                        'source_list': [
+                            'franka_read_only/joint_states',
+                            'panda_gripper/joint_states',
+                        ],
+                        'rate': 30,
+                        'use_sim_time': False,
+                    }],
+                )
+            )
     elif use_jsp_gui == 'true':
         actions.append(
             Node(
@@ -109,24 +172,25 @@ def _launch_setup(context):
             )
         )
 
-    actions.append(
-        Node(
-            package='tf2_ros',
-            executable='static_transform_publisher',
-            name='panda_to_d435i_tf',
-            output='screen',
-            arguments=[
-                '--x', cam_x,
-                '--y', cam_y,
-                '--z', cam_z,
-                '--roll', cam_roll,
-                '--pitch', cam_pitch,
-                '--yaw', cam_yaw,
-                '--frame-id', parent_frame,
-                '--child-frame-id', 'd435i_link',
-            ],
+    if not use_adaptive_camera_tf:
+        actions.append(
+            Node(
+                package='tf2_ros',
+                executable='static_transform_publisher',
+                name='panda_to_d435i_tf',
+                output='screen',
+                arguments=[
+                    '--x', cam_x,
+                    '--y', cam_y,
+                    '--z', cam_z,
+                    '--roll', cam_roll,
+                    '--pitch', cam_pitch,
+                    '--yaw', cam_yaw,
+                    '--frame-id', parent_frame,
+                    '--child-frame-id', f'{camera_name}_link',
+                ],
+            )
         )
-    )
 
     rs_launch = os.path.join(
         get_package_share_directory('realsense2_camera'), 'launch', 'rs_launch.py'
@@ -136,7 +200,7 @@ def _launch_setup(context):
             PythonLaunchDescriptionSource(rs_launch),
             launch_arguments={
                 'camera_namespace': 'camera',
-                'camera_name': 'd435i',
+                'camera_name': camera_name,
                 'serial_no': serial_no,
                 'enable_color': 'true',
                 'rgb_camera.color_profile': '1280x720x30',
@@ -175,13 +239,29 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             'load_gripper',
-            default_value='true',
-            description='Whether to attach the Franka Hand gripper to Panda URDF',
+            default_value='false',
+            description='Legacy flag for Franka Hand when gripper_type is empty',
+        ),
+        DeclareLaunchArgument(
+            'gripper_type',
+            default_value='adaptive_tactile',
+            description="Gripper type: 'adaptive_tactile', 'franka_hand', or 'none'",
+        ),
+        DeclareLaunchArgument('left_sensor', default_value='pts_2_0'),
+        DeclareLaunchArgument('right_sensor', default_value='pts_2_0'),
+        DeclareLaunchArgument('with_camera', default_value='true'),
+        DeclareLaunchArgument('use_nominal_extrinsics', default_value='false'),
+        DeclareLaunchArgument('gripper_yaw', default_value='0.7853981633974483'),
+        DeclareLaunchArgument('gripper_safety_distance', default_value='0.02'),
+        DeclareLaunchArgument(
+            'camera_name',
+            default_value='panda_gripper_d435i',
+            description='RealSense camera name matching URDF link prefix',
         ),
         DeclareLaunchArgument(
             'robot_ip',
             default_value='',
-            description='Real Panda FCI IP for read-only joint_states (empty uses joint_state_publisher)',
+            description='Real Panda FCI IP for read-only joint_states (empty uses JSP)',
         ),
         DeclareLaunchArgument(
             'use_jsp_gui',
@@ -206,13 +286,29 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'parent_frame',
             default_value='',
-            description='Parent link for d435i_link (defaults to panda_hand or panda_link8)',
+            description='Fallback parent link for static TF (panda_hand or panda_link8)',
         ),
-        DeclareLaunchArgument('cam_x', default_value='0.06', description='Hand-eye X offset (m)'),
-        DeclareLaunchArgument('cam_y', default_value='0.0', description='Hand-eye Y offset (m)'),
-        DeclareLaunchArgument('cam_z', default_value='0.03', description='Hand-eye Z offset (m)'),
-        DeclareLaunchArgument('cam_roll', default_value='3.14159265', description='Hand-eye roll (rad)'),
-        DeclareLaunchArgument('cam_pitch', default_value='-1.57079633', description='Hand-eye pitch (rad)'),
-        DeclareLaunchArgument('cam_yaw', default_value='0.0', description='Hand-eye yaw (rad)'),
+        DeclareLaunchArgument(
+            'cam_x', default_value='0.06', description='Fallback hand-eye X offset (m)'
+        ),
+        DeclareLaunchArgument(
+            'cam_y', default_value='0.0', description='Fallback hand-eye Y offset (m)'
+        ),
+        DeclareLaunchArgument(
+            'cam_z', default_value='0.03', description='Fallback hand-eye Z offset (m)'
+        ),
+        DeclareLaunchArgument(
+            'cam_roll',
+            default_value='3.14159265',
+            description='Fallback hand-eye roll (rad)',
+        ),
+        DeclareLaunchArgument(
+            'cam_pitch',
+            default_value='-1.57079633',
+            description='Fallback hand-eye pitch (rad)',
+        ),
+        DeclareLaunchArgument(
+            'cam_yaw', default_value='0.0', description='Fallback hand-eye yaw (rad)'
+        ),
         OpaqueFunction(function=_launch_setup),
     ])

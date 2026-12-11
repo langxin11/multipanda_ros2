@@ -59,5 +59,48 @@ def test_check_interfaces():
     assert urdf.find('effort') != -1
 
 
+def test_load_with_adaptive_tactile_gripper():
+    urdf = xacro.process_file(
+        panda_xacro_file_name,
+        mappings={
+            'gripper_type': 'adaptive_tactile',
+            'left_sensor': 'pts_2_0',
+            'right_sensor': 'pts_2_0',
+            'with_camera': 'true',
+            'use_nominal_extrinsics': 'false',
+        },
+    ).toxml()
+    assert urdf.find('panda_gripper_tcp') != -1
+    assert urdf.find('panda_gripper_left_finger_slide') != -1
+    assert urdf.find('panda_gripper_d435i_link') != -1
+    assert urdf.find('panda_gripper_left_sensor_link') != -1
+    assert urdf.find('panda_finger_joint') == -1
+    assert urdf.find('panda_gripper_d435i_color_optical_frame') == -1
+
+
+def test_load_with_adaptive_tactile_nominal_extrinsics():
+    urdf = xacro.process_file(
+        panda_xacro_file_name,
+        mappings={
+            'gripper_type': 'adaptive_tactile',
+            'with_camera': 'true',
+            'use_nominal_extrinsics': 'true',
+        },
+    ).toxml()
+    assert urdf.find('panda_gripper_d435i_color_optical_frame') != -1
+
+
+def test_adaptive_gripper_overrides_hand_flag():
+    urdf = xacro.process_file(
+        panda_xacro_file_name,
+        mappings={
+            'hand': 'true',
+            'gripper_type': 'adaptive_tactile',
+        },
+    ).toxml()
+    assert urdf.find('panda_gripper_tcp') != -1
+    assert urdf.find('panda_finger_joint') == -1
+
+
 if __name__ == '__main__':
     pass

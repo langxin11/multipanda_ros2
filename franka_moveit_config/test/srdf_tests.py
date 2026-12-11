@@ -38,5 +38,39 @@ def test_load_with_arm_id():
     assert urdf.find('totally_different_arm_joint1') != -1
 
 
+def test_load_with_adaptive_tactile_gripper():
+    srdf = xacro.process_file(
+        panda_xacro_file_name,
+        mappings={
+            'hand': 'false',
+            'gripper_type': 'adaptive_tactile',
+            'left_sensor': 'pts_2_0',
+            'right_sensor': 'pts_2_0',
+            'with_camera': 'true',
+            'use_nominal_extrinsics': 'false',
+        },
+    ).toxml()
+    assert srdf.find('tip_link="panda_gripper_tcp"') != -1
+    assert srdf.find('name="panda_gripper"') != -1
+    assert srdf.find('name="panda_gripper_motion"') != -1
+    assert srdf.find('panda_gripper_camera_mount_link') != -1
+    assert srdf.find('panda_rightfinger') == -1
+    assert srdf.find('panda_hand_tcp') == -1
+    assert srdf.find('panda_gripper_d435i_color_optical_frame') == -1
+
+
+def test_load_with_adaptive_tactile_nominal_extrinsics():
+    srdf = xacro.process_file(
+        panda_xacro_file_name,
+        mappings={
+            'hand': 'false',
+            'gripper_type': 'adaptive_tactile',
+            'with_camera': 'true',
+            'use_nominal_extrinsics': 'true',
+        },
+    ).toxml()
+    assert srdf.find('panda_gripper_d435i_color_optical_frame') != -1
+
+
 if __name__ == '__main__':
     pass

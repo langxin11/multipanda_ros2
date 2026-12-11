@@ -2,3 +2,6 @@
 	path = mujoco_ros_pkgs
 	url = https://github.com/tenfoldpaper/mujoco_ros_pkgs
 	branch = wip_ros_control_humble
+[submodule "adaptive_tactile_gripper_description"]
+	path = adaptive_tactile_gripper_description
+	url = https://github.com/langxin11/adaptive_tactile_gripper_description.git

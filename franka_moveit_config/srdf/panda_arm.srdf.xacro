@@ -3,17 +3,39 @@
 
   <xacro:arg name="arm_id" default="panda"/> <!-- Name of this panda -->
   <xacro:arg name="hand" default="true"/>
+  <xacro:arg name="gripper_type" default=""/> <!-- '', 'none', 'franka_hand', or 'adaptive_tactile' -->
+  <xacro:arg name="left_sensor" default="pts_2_0"/>
+  <xacro:arg name="right_sensor" default="pts_2_0"/>
+  <xacro:arg name="with_camera" default="true"/>
+  <xacro:arg name="use_nominal_extrinsics" default="false"/>
 
   <xacro:property name="arm_id" value="$(arg arm_id)"/>
+  <xacro:property name="_gripper_type" value="$(arg gripper_type)"/>
+  <xacro:property name="_hand" value="$(arg hand)"/>
+  <xacro:property name="_use_adaptive" value="${_gripper_type == 'adaptive_tactile'}"/>
+  <xacro:property name="_use_franka_hand" value="${_gripper_type == 'franka_hand' or (_gripper_type == '' and _hand in (True, 'true', 'True', '1'))}"/>
 
   <xacro:include filename="$(find franka_moveit_config)/srdf/panda_arm.xacro"/>
-  <xacro:panda_arm arm_id="${arm_id}" hand="$(arg hand)"/>
-
-  <xacro:if value="$(arg hand)">
+  <xacro:if value="${_use_adaptive}">
+    <xacro:panda_arm arm_id="${arm_id}" hand="false" manipulator_tip_link="${arm_id}_gripper_tcp"/>
+    <xacro:include filename="$(find adaptive_tactile_gripper_description)/srdf/gripper.srdf.xacro"/>
+    <xacro:adaptive_tactile_gripper_srdf
+        arm_id="${arm_id}"
+        ns="${arm_id}_gripper"
+        with_camera="$(arg with_camera)"
+        use_nominal_extrinsics="$(arg use_nominal_extrinsics)"
+        left_sensor="$(arg left_sensor)"
+        right_sensor="$(arg right_sensor)"/>
+  </xacro:if>
+  <xacro:if value="${_use_franka_hand}">
+    <xacro:panda_arm arm_id="${arm_id}" hand="true"/>
     <xacro:include filename="$(find franka_moveit_config)/srdf/hand.xacro"/>
     <xacro:hand arm_id="${arm_id}"/>
 
     <xacro:include filename="$(find franka_moveit_config)/srdf/panda_arm_hand.xacro"/>
     <xacro:panda_arm_hand arm_id="${arm_id}"/>
+  </xacro:if>
+  <xacro:if value="${not _use_adaptive and not _use_franka_hand}">
+    <xacro:panda_arm arm_id="${arm_id}" hand="false"/>
   </xacro:if>
 </robot>

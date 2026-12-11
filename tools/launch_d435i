@@ -11,6 +11,7 @@ while [[ $# -gt 0 ]]; do
             cat <<'EOF'
 用法：./tools/launch_d435i [--imu] [rs_launch.py 参数...]
 在 multipanda-jazzy 容器内启动 Intel RealSense D435i（ROS 2 Jazzy realsense2_camera）。
+默认 camera_namespace:=camera, camera_name:=panda_gripper_d435i（与夹爪 URDF 坐标系一致）。
 
 选项：
   --imu       开启陀螺仪/加速度计与线性插值融合话题（enable_gyro/accel:=true, unite_imu_method:=2）
@@ -63,7 +64,7 @@ set -u
 
 LAUNCH_ARGS=(
     "camera_namespace:=camera"
-    "camera_name:=d435i"
+    "camera_name:=panda_gripper_d435i"
     "enable_color:=true"
     "rgb_camera.color_profile:=1280x720x30"
     "enable_depth:=true"

@@ -194,6 +194,8 @@ ros2 launch franka_moveit_config moveit.launch.py \
   robot_ip:=172.16.1.2 load_gripper:=false
 ```
 
+如果机械臂已装配 **DM4310 自适应触觉夹爪与机载 D435i**，请直接使用专用配置与安全核对清单：[真机触觉夹爪 + D435i 实操指南](docs/real_tactile_panda.zh-CN.md)（入口为 `tactile_panda_moveit.launch.py`）。
+
 先关闭上述只读会话，避免同一机器人被多个 FCI 客户端占用。
 此 MoveIt 入口默认保留机器人现有参数，并将轨迹控制器加载为 inactive：可以看真实姿态和规划，尚不能执行。
 现场确认空间清空、人员在机器人旁且停止装置可立即操作后，在另一个相同 ROS 域的容器终端激活：

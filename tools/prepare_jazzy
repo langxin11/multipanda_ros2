@@ -5,6 +5,9 @@ REPO_PATH=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 SUBMODULE="$REPO_PATH/mujoco_ros_pkgs"
 PATCH="$REPO_PATH/tools/patches/mujoco_ros_pkgs-jazzy.patch"
 EXPECTED_REV=b3a65f389f8fb47aba6f3479028138242d877867
+if [[ ! -f "$REPO_PATH/adaptive_tactile_gripper_description/.git" && ! -d "$REPO_PATH/adaptive_tactile_gripper_description/.git" ]]; then
+    git -C "$REPO_PATH" submodule update --init adaptive_tactile_gripper_description
+fi
 if [[ ! -f "$SUBMODULE/.git" && ! -d "$SUBMODULE/.git" ]]; then
     git -C "$REPO_PATH" submodule update --init --recursive
 fi

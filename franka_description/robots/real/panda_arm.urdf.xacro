@@ -2,18 +2,45 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
   <xacro:arg name="arm_id" default="panda"/> <!-- Name of this panda -->
   <xacro:arg name="hand" default="false"/> <!-- Should a franka_gripper be mounted at the flange?" -->
+  <xacro:arg name="gripper_type" default=""/> <!-- '', 'none', 'franka_hand', or 'adaptive_tactile' -->
+  <xacro:arg name="left_sensor" default="pts_2_0"/>
+  <xacro:arg name="right_sensor" default="pts_2_0"/>
+  <xacro:arg name="with_camera" default="true"/>
+  <xacro:arg name="use_nominal_extrinsics" default="false"/>
+  <xacro:arg name="gripper_yaw" default="${pi/4}"/>
+  <xacro:arg name="gripper_safety_distance" default="0.02"/>
   <xacro:arg name="robot_ip" default=""/> <!-- IP address or hostname of the robot" -->
   <xacro:arg name="use_fake_hardware" default="false"/>
   <xacro:arg name="fake_sensor_commands" default="false"/>
   <xacro:arg name="set_default_robot_parameters" default="true"/>
 
+  <xacro:property name="_gripper_type" value="$(arg gripper_type)"/>
+  <xacro:property name="_hand" value="$(arg hand)"/>
+  <xacro:property name="_use_adaptive" value="${_gripper_type == 'adaptive_tactile'}"/>
+  <xacro:property name="_use_franka_hand" value="${_gripper_type == 'franka_hand' or (_gripper_type == '' and _hand in (True, 'true', 'True', '1'))}"/>
+
   <xacro:include filename="$(find franka_description)/robots/common/panda_arm.xacro"/>
   <xacro:panda_arm arm_id="$(arg arm_id)" safety_distance="0.03"/>
 
-  <xacro:if value="$(arg hand)">
+  <xacro:if value="${_use_franka_hand}">
     <xacro:include filename="$(find franka_description)/robots/common/hand.xacro"/>
     <xacro:hand ns="$(arg arm_id)" rpy="0 0 ${-pi/4}" connected_to="$(arg arm_id)_link8" safety_distance="0.03"/>
   </xacro:if>
+
+  <xacro:if value="${_use_adaptive}">
+    <xacro:include filename="$(find adaptive_tactile_gripper_description)/urdf/gripper.xacro"/>
+    <xacro:adaptive_tactile_gripper
+        ns="$(arg arm_id)_gripper"
+        connected_to="$(arg arm_id)_link8"
+        xyz="0 0 0"
+        rpy="0 0 $(arg gripper_yaw)"
+        left_sensor="$(arg left_sensor)"
+        right_sensor="$(arg right_sensor)"
+        with_camera="$(arg with_camera)"
+        use_nominal_extrinsics="$(arg use_nominal_extrinsics)"
+        safety_distance="$(arg gripper_safety_distance)"/>
+  </xacro:if>
+
   <xacro:include filename="$(find franka_description)/robots/real/panda_arm.ros2_control.xacro"/>
   <xacro:panda_arm_ros2_control ns="$(arg arm_id)" robot_ip="$(arg robot_ip)" use_fake_hardware="$(arg use_fake_hardware)" fake_sensor_commands="$(arg fake_sensor_commands)" set_default_robot_parameters="$(arg set_default_robot_parameters)"/>
 </robot>
