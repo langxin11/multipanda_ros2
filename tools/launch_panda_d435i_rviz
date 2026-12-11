@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+CONTAINER_NAME=${MULTIPANDA_CONTAINER:-multipanda-jazzy}
+
+for arg in "$@"; do
+    case "$arg" in
+        --help|-h)
+            cat <<'EOF'
+用法：./tools/launch_panda_d435i_rviz [launch 参数...]
+在 multipanda-jazzy 容器内联合启动 Franka Panda URDF 模型 + RealSense D435i 彩色点云/图像（RViz2）。
+
+常用示例：
+  # 1. 默认离线交互模式（带关节滑块 GUI + Panda 默认朝下就绪姿态 + D435i 实时点云）
+  ./tools/launch_panda_d435i_rviz
+
+  # 2. 手动微调眼在手上（panda_hand -> d435i_link）手眼外参（米 / 弧度）
+  ./tools/launch_panda_d435i_rviz cam_x:=0.06 cam_y:=0.0 cam_z:=0.03
+
+  # 3. 接入真机 Panda 只读关节状态（关闭夹爪模型，请先确保主机网口直连 Panda）
+  ./tools/launch_panda_d435i_rviz robot_ip:=172.16.1.2 load_gripper:=false
+
+  # 4. 多相机同时接入时指定 D435i 序列号
+  ./tools/launch_panda_d435i_rviz serial_no:="'262722073478'"
+EOF
+            exit 0
+            ;;
+    esac
+done
+
+if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
+    command -v docker >/dev/null || { echo "未找到 docker，请在宿主机或容器内运行。" >&2; exit 1; }
+    if ! docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
+        echo "错误：容器 $CONTAINER_NAME 不存在，请先在仓库根目录运行 ./run 创建容器。" >&2
+        exit 1
+    fi
+    if [[ -n ${DISPLAY:-} ]] && command -v xhost >/dev/null; then
+        xhost +si:localuser:"$(id -un)" >/dev/null 2>&1 || true
+    fi
+    docker start "$CONTAINER_NAME" >/dev/null
+    DOCKER_TTY=()
+    if [[ -t 0 && -t 1 ]]; then
+        DOCKER_TTY=(-it)
+    fi
+    exec docker exec "${DOCKER_TTY[@]}" --user developer "$CONTAINER_NAME" \
+        /home/developer/multipanda_ws/src/tools/launch_panda_d435i_rviz "$@"
+fi
+
+# 容器内部执行路径
+set +u
+# shellcheck source=/dev/null
+source /opt/ros/jazzy/setup.bash
+if [[ -f /home/developer/multipanda_ws/install/setup.bash ]]; then
+    # shellcheck source=/dev/null
+    source /home/developer/multipanda_ws/install/setup.bash
+fi
+set -u
+
+exec ros2 launch /home/developer/multipanda_ws/src/tools/panda_d435i_rviz.launch.py "$@"

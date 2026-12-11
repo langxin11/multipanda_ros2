@@ -76,6 +76,14 @@ RUN groupadd --non-unique --gid ${USER_GID} developer \
     && echo 'if [ -f ~/multipanda_ws/install/setup.bash ]; then source ~/multipanda_ws/install/setup.bash; fi' >> /home/developer/.bashrc \
     && chown -R ${USER_UID}:${USER_GID} /home/developer
 
+# Intel RealSense D400 series ROS 2 Jazzy driver and utilities.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ros-jazzy-realsense2-camera \
+    ros-jazzy-realsense2-description \
+    ros-jazzy-librealsense2 \
+    usbutils v4l-utils \
+    && rm -rf /var/lib/apt/lists/*
+
 ENV LANG=zh_CN.UTF-8
 ENV LC_ALL=zh_CN.UTF-8
 USER developer

@@ -25,6 +25,14 @@ if ! $HEADLESS && [[ -n ${DISPLAY:-} ]]; then
         GUI_ARGS+=(--gpus all --env NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics,display)
     fi
 fi
+USB_ARGS=(
+    --device-cgroup-rule='c 81:* rmw'
+    --device-cgroup-rule='c 189:* rmw'
+    --device-cgroup-rule='c 234:* rmw'
+    --device-cgroup-rule='c 241:* rmw'
+)
+[[ ! -d /dev ]] || USB_ARGS+=(--volume /dev:/dev)
+[[ ! -d /run/udev ]] || USB_ARGS+=(--volume /run/udev:/run/udev:ro)
 if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
     docker start "$CONTAINER_NAME" >/dev/null
 else
@@ -33,7 +41,7 @@ else
         --env "ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-1}" \
         --volume "${CONTAINER_NAME}-workspace:/home/developer/multipanda_ws" \
         --volume "$REPO_PATH:/home/developer/multipanda_ws/src" \
-        "${GUI_ARGS[@]}" "$IMAGE_TAG" sleep infinity >/dev/null
+        "${GUI_ARGS[@]}" "${USB_ARGS[@]}" "$IMAGE_TAG" sleep infinity >/dev/null
 fi
 echo "进入 $CONTAINER_NAME。首次使用请运行 ./src/tools/build_jazzy。"
 docker exec -it --user developer "$CONTAINER_NAME" bash
