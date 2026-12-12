@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 用户权限安装，不写 /usr/local，也不修改用户的 shell 配置。
 set -euo pipefail
-source "$(dirname -- "${BASH_SOURCE[0]}")/paths.bash"
-source "$repo/tools/native/download.bash"
+source "$(dirname -- "${BASH_SOURCE[0]}")/workspace.bash"
+source "$(dirname -- "${BASH_SOURCE[0]}")/download.bash"
 [[ $(uname -m) == x86_64 ]] || { echo "目前只校验了 x86_64 的 MuJoCo 发行包。" >&2; exit 1; }
 command -v uv >/dev/null || { echo '请先安装 uv。' >&2; exit 1; }
 mkdir -p "$ws"

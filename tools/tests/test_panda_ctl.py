@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-_CTL_PATH = Path(__file__).resolve().parent / 'panda_ctl.py'
+_CTL_PATH = Path(__file__).resolve().parents[1] / 'ctl' / 'panda_ctl.py'
 _SPEC = importlib.util.spec_from_file_location('panda_ctl', _CTL_PATH)
 _CTL = importlib.util.module_from_spec(_SPEC)
 assert _SPEC and _SPEC.loader

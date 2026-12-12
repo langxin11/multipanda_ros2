@@ -46,7 +46,7 @@ MuJoCo 每条轨迹最多绘制 160 段。重合时可以从橙色虚线的空�
 数值分析使用完整 CSV。要单独观察跟踪结果，可关闭 `target.enabled`。
 
 已安装旧版 Jazzy 工作区的用户，首次更新后在仓库根目录执行一次
-`./tools/prepare_jazzy && ./panda build franka_learning_demos`，以应用渲染补丁并构建插件。
+`./tools/env/prepare_jazzy && ./panda build franka_learning_demos`，以应用渲染补丁并构建插件。
 全新安装时 `./panda setup` 已包含这两步。
 
 ### 修改仿真参数
@@ -95,7 +95,7 @@ ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ./panda ros2 topic lis
 实验参数集中在 [config/circle_real.yaml](config/circle_real.yaml)，每项包含中文注释、单位和范围。
 
 ```bash
-./src/tools/build_jazzy --packages-select franka_learning_demos
+./src/tools/env/build_jazzy --packages-select franka_learning_demos
 source install/setup.bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
@@ -222,7 +222,7 @@ MoveIt 2.12.4 的笛卡尔路径服务执行时间参数化。本例还检查返
 在宿主机仓库根目录统一分析并生成图表：
 
 ```bash
-uv run --python 3.12 tools/analyze_circle.py experiments/circle/real/你的结果目录
+./panda analyze circle experiments/circle/real/你的结果目录
 ```
 
 只计算指标可添加 `--no-plots`。输入也可以是旧版平铺日志或新版 `data/` 目录。
@@ -253,8 +253,8 @@ RMSE、最大误差和你对差异的解释，即可作为第一次学习成果�
 ## 开发检查
 
 ```bash
-./panda run -m pytest -q packages/franka_learning_demos/test tools/test_panda_cli.py
-./panda run tools/verify_circle_demo.py
+./panda run -m pytest -q packages/franka_learning_demos/test tools/tests
+./panda verify circle
 ```
 
 仿真集成检查覆盖关节准备运动、从实际到位姿态画圆、只规划、碰撞阻断拒绝执行、无效半径和非仿真时间拒绝。
@@ -263,7 +263,7 @@ RMSE、最大误差和你对差异的解释，即可作为第一次学习成果�
 
 ```bash
 xvfb-run -a -s '-screen 0 1600x1000x24' env LIBGL_ALWAYS_SOFTWARE=1 \
-  ./panda run tools/verify_circle_demo.py --gui --screenshot --circle-only
+  ./panda verify circle --gui --screenshot --circle-only
 ```
 
 参考：[MoveIt 接口教程](https://moveit.picknik.ai/main/doc/examples/move_group_interface/move_group_interface_tutorial.html)、

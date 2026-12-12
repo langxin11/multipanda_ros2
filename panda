@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 所有参数以数组传递，不拼接 shell 命令。
 set -eo pipefail
-source "$(dirname -- "${BASH_SOURCE[0]}")/tools/workspace.bash"
+source "$(dirname -- "${BASH_SOURCE[0]}")/tools/env/workspace.bash"
 
 usage() {
     cat <<'HELP'
@@ -14,8 +14,9 @@ usage() {
   sim [--gpu] [--dual] [--moveit] [--headless] [--verbose]  启动独立 MuJoCo 仿真
   demo circle [--gpu] [--headless] [--verbose]    单臂仿真画圆，默认在 ROS 域 181
                                   --gpu 要求原生硬件渲染，--verbose 显示 MuJoCo 调试日志
-  verify [验证参数 ...]           mock / MuJoCo 回归测试
-  status | ctl <子命令>           读取状态或调用 panda_ctl
+  verify [circle] [验证参数 ...]  mock / MuJoCo 回归测试（circle 验证画圆演示）
+  analyze <circle|switch> <参数>  离线分析画圆或模式切换记录，不依赖 ROS 工作区
+  status | ctl <子命令>           读取状态或调用单臂控制接口
   run 文件.py [参数 ...]          在项目 Python 环境运行脚本
   ros2 <命令 ...>                 在工作区中执行 ROS 2 CLI
   shell                           进入已加载环境的 Bash
@@ -46,18 +47,23 @@ case "$action" in
         case "$opt" in --gpu) gpu=true ;; --headless) headless=true ;; --dual|--moveit|--verbose) ;; *) invalid "$opt" ;; esac
     done ;;
     verify|build) ;;
+    analyze)
+        [[ ${1:-} == circle || ${1:-} == switch ]] && (( $# >= 2 )) || invalid "analyze 需要 circle|switch 及实验目录或参数" ;;
     *) invalid "$action" ;;
 esac
 
 if $gpu && { $headless || $docker_mode; }; then
     invalid "--gpu 只支持原生图形窗口，不能与 --headless 或 --docker 一起使用"
 fi
+if $docker_mode && [[ $action == analyze ]]; then
+    invalid "analyze 为离线分析，请直接运行 ./panda analyze，不需要 --docker"
+fi
 
 if $docker_mode; then
     container=${MULTIPANDA_CONTAINER:-multipanda-jazzy}
     image=${MULTIPANDA_IMAGE:-multipanda-jazzy:dev}
     if [[ $action == setup ]]; then
-        "$repo/tools/setup_env" "$@"
+        "$repo/tools/env/docker_build" "$@"
         [[ ${1:-} != --dry-run ]] || exit 0
         if current=$(docker container inspect --format '{{.Image}}' "$container" 2>/dev/null) &&
             [[ $current != "$(docker image inspect --format '{{.Id}}' "$image")" ]]; then
@@ -87,23 +93,36 @@ case "$action" in
     setup)
         for opt in "$@"; do
             case "$opt" in
-                --dry-run|--check) exec "$repo/tools/native/install_system" "$@" ;;
+                --dry-run|--check) exec "$repo/tools/env/install_system" "$@" ;;
             esac
         done
         command -v uv >/dev/null || { echo '请先安装 uv。' >&2; exit 1; }
         echo '[1/5] 检查并安装 Jazzy 系统依赖'
-        "$repo/tools/native/install_system" "$@"
+        "$repo/tools/env/install_system" "$@"
         echo '[2/5] 准备固定版本的子模块'
-        "$repo/tools/prepare_jazzy"
+        "$repo/tools/env/prepare_jazzy"
         echo '[3/5] 创建 uv 环境并准备本地 C++ 依赖'
-        "$repo/tools/native/setup_deps"
+        "$repo/tools/env/setup_deps"
         echo '[4/5] 编译 colcon 工作区'
-        "$repo/tools/build_jazzy"
+        "$repo/tools/env/build_jazzy"
         echo '[5/5] 核对 Python 和 ROS 包'
         exec "$repo/panda" doctor ;;
     build)
         if (( $# )); then set -- --packages-up-to "$@"; fi
-        exec "$repo/tools/build_jazzy" "$@" ;;
+        exec "$repo/tools/env/build_jazzy" "$@" ;;
+    analyze)
+        target=$1
+        shift
+        if [[ $target == circle ]]; then
+            export PYTHONPATH="$repo/packages/franka_learning_demos"
+            if command -v uv >/dev/null; then
+                exec uv run --no-project --python 3.12 \
+                    --with matplotlib==3.10.8 --with numpy==2.2.6 \
+                    python -m franka_learning_demos.report "$@"
+            fi
+            exec python3 -m franka_learning_demos.report "$@"
+        fi
+        exec python3 "$repo/tools/ctl/analyze_switch.py" "$@" ;;
     doctor)
         echo "工作区：$ws"
         missing=0
@@ -127,10 +146,10 @@ load_panda_workspace
 launch_opts=()
 if [[ $action == demo || $action == sim ]] && ! $headless; then
     if $gpu; then
-        source "$repo/tools/native/gpu.bash"
+        source "$repo/tools/env/gpu.bash"
         panda_gpu_launch
     elif [[ -x "$ws/deps/virtualgl/opt/VirtualGL/bin/vglrun" ]]; then
-        source "$repo/tools/native/gpu.bash"
+        source "$repo/tools/env/gpu.bash"
         panda_gpu_launch || echo "GPU 不可用，沿用桌面默认渲染。" >&2
     fi
 fi
@@ -142,11 +161,16 @@ case "$action" in
             ros2 pkg prefix "$pkg"
         done ;;
     shell) exec bash --norc -i ;;
-    status) exec python3 "$repo/tools/panda_ctl.py" status ;;
-    ctl) exec python3 "$repo/tools/panda_ctl.py" "$@" ;;
+    status) exec python3 "$repo/tools/ctl/panda_ctl.py" status ;;
+    ctl) exec python3 "$repo/tools/ctl/panda_ctl.py" "$@" ;;
     run) exec python3 "$@" ;;
     ros2) exec ros2 "$@" ;;
-    verify) exec python3 "$repo/tools/verify_jazzy.py" "$@" ;;
+    verify)
+        if [[ ${1:-} == circle ]]; then
+            shift
+            exec python3 "$repo/tools/verify/verify_circle_demo.py" "$@"
+        fi
+        exec python3 "$repo/tools/verify/verify_jazzy.py" "$@" ;;
     demo)
         opts=()
         for opt in "${@:2}"; do

@@ -41,6 +41,8 @@ PANDA_JOINT_LIMITS = [
     (-2.8973, 2.8973),
 ]
 
+CONTROL_MODES = ['idle', 'moveit', 'joint-impedance', 'cartesian-impedance']
+
 
 def normalize_quat_xyzw(
     qx: float, qy: float, qz: float, qw: float
@@ -507,7 +509,7 @@ def _require_controllet_active(client: _PandaCtlClient, controllet: str) -> None
     controllers = client.list_controllers()
     if controllers.get('multi_mode_controller') != 'active':
         raise RuntimeError(
-            'multi_mode_controller is not active; run `panda_ctl mode ...` first'
+            'multi_mode_controller is not active; run `./panda ctl mode ...` first'
         )
     active = [c for c, _r in client.get_mmc_controllers()]
     if controllet not in active:
@@ -682,10 +684,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser('status', help='Show controllers, controllets, joints, and O_T_EE pose')
 
+    record = sub.add_parser('record-switch', help='Observe one external mode change (read only)')
+    record.add_argument(
+        '--expect', choices=CONTROL_MODES, help='Expected destination, never commanded'
+    )
+    record.add_argument('--before', type=float, default=2.0, help='Baseline seconds (default 2)')
+    record.add_argument('--after', type=float, default=3.0, help='Follow-up seconds (default 3)')
+    record.add_argument('--wait', type=float, default=60.0, help='Seconds to wait after baseline')
+
     p_mode = sub.add_parser('mode', help='Switch active Panda control mode')
     p_mode.add_argument(
         'target_mode',
-        choices=['idle', 'moveit', 'joint-impedance', 'cartesian-impedance'],
+        choices=CONTROL_MODES,
     )
 
     p_cart_k = sub.add_parser(
@@ -746,6 +756,17 @@ def main(argv=None) -> int:
     """CLI entrypoint."""
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == 'record-switch':
+        if __package__:
+            from . import record_switch
+        else:
+            import record_switch
+
+        durations = (args.before, args.after, args.wait, args.timeout)
+        if not all(math.isfinite(t) and t > 0 for t in durations):
+            parser.error('Recording durations and timeout must be finite and positive')
+        return record_switch.record(args)
+
     client = _PandaCtlClient(timeout_s=args.timeout)
     try:
         dispatch = {

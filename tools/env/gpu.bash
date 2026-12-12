@@ -15,7 +15,7 @@ panda_prepare_vgl() {
     local root="$ws/deps/virtualgl" file=virtualgl_3.1.5_amd64.deb
     [[ -x "$root/opt/VirtualGL/bin/vglrun" ]] && return 0
     [[ $(uname -m) == x86_64 ]] || { echo '本地 VirtualGL 包仅支持 x86_64。' >&2; return 1; }
-    source "$repo/tools/native/download.bash"
+    source "$repo/tools/env/download.bash"
     download "$file" "https://github.com/VirtualGL/virtualgl/releases/download/3.1.5/$file" \
         df3f7788ce41b182a47c0d298e5cd6d2d63579522cb41825970b7726e825485e || return 1
     dpkg-deb -x "$ws/downloads/$file" "$root"

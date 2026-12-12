@@ -52,15 +52,15 @@
 source install/setup.bash
 colcon test --packages-select franka_description --ctest-args -R urdf_tests
 colcon test-result --verbose
-python3 src/tools/verify_jazzy.py
-python3 src/tools/verify_jazzy.py --strict-shutdown
+python3 src/tools/verify/verify_jazzy.py
+python3 src/tools/verify/verify_jazzy.py --strict-shutdown
 ```
 
 窗口检查可在有 DISPLAY 的终端加 `--gui`；无显示器环境：
 
 ```bash
 xvfb-run -a -s '-screen 0 1600x1200x24' env LIBGL_ALWAYS_SOFTWARE=1 \
-  python3 src/tools/verify_jazzy.py --scenario single --gui \
+  python3 src/tools/verify/verify_jazzy.py --scenario single --gui \
   --output log/jazzy-gui-verification
 ```
 

@@ -11,9 +11,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-TOOLS = Path(__file__).resolve().parent
+TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
-from native import apt_setup as apt  # noqa: E402
+from env import apt_setup as apt  # noqa: E402
 
 
 class AptSetup(unittest.TestCase):
@@ -115,7 +115,7 @@ class Download(unittest.TestCase):
             dest = Path(folder) / 'downloads' / 'archive'
             dest.parent.mkdir()
             cmd = ['bash', '-ec', 'source "$1"; ws=$2; download archive "$3" "$4"',
-                   'test', TOOLS / 'native/download.bash', folder, src.as_uri(),
+                   'test', TOOLS / 'env/download.bash', folder, src.as_uri(),
                    hashlib.sha256(data).hexdigest()]
             for partial in [data[:100], b'wrong', data]:
                 dest.write_bytes(b'bad cache')

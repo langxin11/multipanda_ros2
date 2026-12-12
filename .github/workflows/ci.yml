@@ -15,20 +15,20 @@ jobs:
         with:
           submodules: recursive
       - name: Apply pinned MuJoCo compatibility patch
-        run: ./tools/prepare_jazzy
+        run: ./tools/env/prepare_jazzy
       - name: Build Ubuntu 24.04 / Jazzy environment
-        run: docker build --build-arg BUILD_JOBS=2 -t multipanda-jazzy:ci -f tools/Dockerfile tools
+        run: docker build --build-arg BUILD_JOBS=2 -t multipanda-jazzy:ci -f tools/env/Dockerfile tools/env
       - name: Compile and verify mock hardware and MuJoCo
         run: |
           docker run --name multipanda-jazzy-ci \
             -v "$GITHUB_WORKSPACE:/home/developer/multipanda_ws/src:ro" \
             -e CMAKE_BUILD_PARALLEL_LEVEL=2 multipanda-jazzy:ci bash -c '
               set -e
-              ./src/tools/build_jazzy
+              ./src/tools/env/build_jazzy
               source install/setup.bash
               colcon test --packages-select franka_description --ctest-args -R urdf_tests
               colcon test-result --verbose
-              python3 src/tools/verify_jazzy.py
+              python3 src/tools/verify/verify_jazzy.py
             '
       - name: Collect build and simulation logs
         if: always()

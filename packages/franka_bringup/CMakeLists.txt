@@ -6,7 +6,7 @@ find_package(ament_cmake REQUIRED)
 install(PROGRAMS scripts/sim_joint_state_publisher DESTINATION lib/${PROJECT_NAME})
 
 install(
-  DIRECTORY config launch
+  DIRECTORY config launch rviz
   DESTINATION share/${PROJECT_NAME}
 )
 

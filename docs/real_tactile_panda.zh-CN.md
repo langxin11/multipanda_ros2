@@ -19,7 +19,7 @@ ros2 launch franka_bringup franka_read_only.launch.py \
 如需同时在 RViz 中查看真机状态与 D435i 点云（需先插好 D435i USB）：
 
 ```bash
-./tools/launch_panda_d435i_rviz robot_ip:=172.16.1.2
+./panda ros2 launch franka_bringup panda_d435i_rviz.launch.py robot_ip:=172.16.1.2
 ```
 
 - 确认 RViz 中 `panda_gripper_d435i_link`、夹爪指尖方向与实物一致；若物理装配角度不同，可通过 `gripper_yaw:=<弧度>` 调整。
@@ -94,7 +94,7 @@ ros2 control set_controller_state panda_arm_controller inactive
 ```bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-./tools/launch_d435i
+./panda ros2 launch franka_bringup d435i.launch.py
 ```
 
 - 默认发布命名空间为 `camera`，节点名为 `panda_gripper_d435i`，与 URDF 中的 `panda_gripper_d435i_link` 严格对应，并且 URDF 默认设置 `use_nominal_extrinsics:=false`，将内参/光学帧 TF 交给 `realsense2_camera` 唯一发布，避免 TF 冲突。
@@ -134,35 +134,54 @@ ros2 run franka_moveit_config publish_workspace_scene.py --clear
 - 如果 **Franka Desk** 中的 End-Effector 变换 `F_T_EE` 仍为单位阵，则笛卡尔阻抗的控点是法兰面 `panda_link8`。
 - 若希望笛卡尔阻抗直接以指尖中心 **`panda_gripper_tcp`** 为控点，请在 Franka Desk 将 `F_T_EE` 设为相对法兰平移 `[0, 0, 0.14555] m`、绕 Z 轴旋转 **`+45°`**。
 
-### 6.2 使用 `./tools/panda_ctl` 切换模式与微调运动
+### 6.2 使用 `./panda ctl` 切换模式与微调运动
 
-在保持同 `ROS_DOMAIN_ID` 下使用 [panda_ctl](../tools/panda_ctl)：
+在保持同 `ROS_DOMAIN_ID` 下使用 `./panda status` 与 `./panda ctl`（Docker 环境在 `./panda` 后加 `--docker`，实现见 [panda_ctl.py](../tools/ctl/panda_ctl.py)）：
 
 ```bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 
 # 1. 查看当前控制器、活跃 controllet、关节角、O_T_EE 与错误状态
-./tools/panda_ctl status
+./panda status
 
 # 2. 切到 MoveIt 轨迹模式（自动停用 multi_mode_controller）
-./tools/panda_ctl mode moveit
+./panda ctl mode moveit
 
 # 3. 切到实时笛卡尔阻抗模式（自动停用 panda_arm_controller，初始保持当前位姿）
-./tools/panda_ctl mode cartesian-impedance
+./panda ctl mode cartesian-impedance
 
 # 4. 在线调节刚度（例：Z 向调软为 150 N/m，XY 为 400 N/m）
-./tools/panda_ctl set-cartesian-stiffness --trans 400 400 150 --rot 20 --damping 0.8 --nullspace 10
+./panda ctl set-cartesian-stiffness --trans 400 400 150 --rot 20 --damping 0.8 --nullspace 10
 
 # 5. 平滑相对位姿微调（最小加加速度插值流式下发，安全上限默认 8 cm / 0.15 rad）
-./tools/panda_ctl cartesian-delta --dz 0.02 --duration 2.0
+./panda ctl cartesian-delta --dz 0.02 --duration 2.0
 
 # 6. 切到实时关节阻抗模式并缩放刚度 / 微调单关节
-./tools/panda_ctl mode joint-impedance
-./tools/panda_ctl set-joint-stiffness --scale 0.5
-./tools/panda_ctl joint-delta --joint 7 --delta 0.05 --duration 2.0
+./panda ctl mode joint-impedance
+./panda ctl set-joint-stiffness --scale 0.5
+./panda ctl joint-delta --joint 7 --delta 0.05 --duration 2.0
 
 # 7. 停用全部运动控制器 / 碰撞反射后错误恢复
-./tools/panda_ctl mode idle
-./tools/panda_ctl recover
+./panda ctl mode idle
+./panda ctl recover
 ```
+
+### 6.3 只读记录一次模式切换
+
+在已经启动上述单臂 MoveIt 会话、两个运动控制器均已加载且状态广播正常时，在另一个终端运行：
+
+```bash
+export ROS_DOMAIN_ID=172
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+./panda ctl record-switch --expect cartesian-impedance
+```
+
+等到出现“基线已记录”后，再由操作人员在原控制终端按实验计划执行一次切换。
+记录器只订阅状态和查询控制器，`--expect` 仅用于核对目标。它不会切换模式、下发运动或在退出时停用控制器。
+如果已经处于指定模式，记录器会提示并退出。省略 `--expect` 可观察任意一次模式变化。
+
+默认保留切换前 2 秒、切换后 3 秒作为分析窗口，基线建立后最多等待 60 秒。
+用 `--before`、`--after`、`--wait` 调整秒数。观察期间的全部原始帧均保存在
+`experiments/mode_switch/时间戳/data/`。查看同目录上一级的 `report.md`，
+重点检查模式序列、帧间隔、末端位姿偏移与力矩变化。详见[指标定义和离线重算](experiments.zh-CN.md#单臂模式切换)。

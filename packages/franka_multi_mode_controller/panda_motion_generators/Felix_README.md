@@ -9,7 +9,7 @@
 ## 构建与接口
 
 ```bash
-./src/tools/build_jazzy --packages-select panda_motion_generator_msgs panda_motion_generators
+./src/tools/env/build_jazzy --packages-select panda_motion_generator_msgs panda_motion_generators
 source install/setup.bash
 ros2 pkg executables panda_motion_generators
 ```

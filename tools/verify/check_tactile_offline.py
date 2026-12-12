@@ -1,4 +1,4 @@
-"""Read-only smoke test for launch_tactile_panda_offline --check."""
+"""Read-only smoke test for tools/verify/tactile_offline --check."""
 
 import math
 import signal
@@ -65,7 +65,7 @@ def check(node, launch):
 
 def main():
     if {name for _, name in socket.if_nameindex()} != {'lo'} or 'use_fake_hardware:=true' not in sys.argv:
-        sys.exit('请通过 ./tools/launch_tactile_panda_offline --check 运行。')
+        sys.exit('请通过 ./tools/verify/tactile_offline --check 运行。')
     rclpy.init(args=[])
     node = rclpy.create_node('check_tactile_panda_offline')
     try:

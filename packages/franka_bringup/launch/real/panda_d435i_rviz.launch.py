@@ -1,5 +1,16 @@
 # Copyright 2026 multipanda_ros2 contributors
-# Licensed under the Apache License, Version 2.0.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
 """Launch Franka Panda model + eye-in-hand RealSense D435i PointCloud2/RGB in RViz2."""
 
@@ -192,34 +203,21 @@ def _launch_setup(context):
             )
         )
 
-    rs_launch = os.path.join(
-        get_package_share_directory('realsense2_camera'), 'launch', 'rs_launch.py'
-    )
+    bringup_share = get_package_share_directory('franka_bringup')
+    d435i_launch = os.path.join(bringup_share, 'launch', 'real', 'd435i.launch.py')
     actions.append(
         IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(rs_launch),
+            PythonLaunchDescriptionSource(d435i_launch),
             launch_arguments={
-                'camera_namespace': 'camera',
                 'camera_name': camera_name,
                 'serial_no': serial_no,
-                'enable_color': 'true',
-                'rgb_camera.color_profile': '1280x720x30',
-                'enable_depth': 'true',
-                'depth_module.depth_profile': '848x480x30',
-                'align_depth.enable': 'true',
-                'pointcloud.enable': 'true',
-                'enable_sync': 'true',
-                'enable_gyro': enable_imu,
-                'enable_accel': enable_imu,
-                'unite_imu_method': '2' if enable_imu == 'true' else '0',
+                'enable_imu': enable_imu,
             }.items(),
         )
     )
 
     if use_rviz == 'true':
-        rviz_cfg = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), 'panda_d435i.rviz'
-        )
+        rviz_cfg = os.path.join(bringup_share, 'rviz', 'panda_d435i.rviz')
         actions.append(
             Node(
                 package='rviz2',

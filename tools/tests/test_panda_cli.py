@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class PandaCLI(unittest.TestCase):
@@ -16,15 +16,15 @@ class PandaCLI(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.repo = Path(tmp.name) / 'panda project'
         tools = self.repo / 'tools'
-        tools.mkdir(parents=True)
+        env_dir = tools / 'env'
+        env_dir.mkdir(parents=True)
         shutil.copy2(ROOT / 'panda', self.repo)
-        (tools / 'native').mkdir()
-        shutil.copy2(ROOT / 'tools/native/gpu.bash', tools / 'native')
-        (tools / 'workspace.bash').write_text(
-            'repo=$(dirname "$0")\nws="$repo/.jazzy_ws"\n'
+        shutil.copy2(ROOT / 'tools/env/gpu.bash', env_dir)
+        (env_dir / 'workspace.bash').write_text(
+            'repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)\n'
+            'ws="$repo/.jazzy_ws"\n'
             'load_panda_workspace() { export PATH="$repo/tools:$PATH"; }\n')
-        for name in ('ros2', 'build_jazzy'):
-            stub = tools / name
+        for stub in (tools / 'ros2', env_dir / 'build_jazzy'):
             stub.write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
             stub.chmod(0o755)
         docker = self.repo / 'run'
@@ -98,6 +98,31 @@ class PandaCLI(unittest.TestCase):
         self.assertEqual(self.cli('--docker', *args), ['--', './src/panda', *args])
         self.assertEqual(self.cli('run', '--docker', str(self.repo / 'tools/ros2'), 'a b'),
                          ['--', './src/panda', 'run', 'src/tools/ros2', 'a b'])
+
+    def test_verify_and_analyze_routes(self):
+        for rel, tag in [
+            ('tools/verify/verify_jazzy.py', 'verify_jazzy'),
+            ('tools/verify/verify_circle_demo.py', 'verify_circle'),
+            ('tools/ctl/analyze_switch.py', 'analyze_switch'),
+            ('packages/franka_learning_demos/franka_learning_demos/report.py', 'analyze_circle'),
+        ]:
+            path = self.repo / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f'import sys; print("{tag}", *sys.argv[1:])\n')
+        (self.repo / 'packages/franka_learning_demos/franka_learning_demos/__init__.py').write_text('')
+
+        self.assertEqual(self.cli('verify', '--scenario', 'single'),
+                         ['verify_jazzy --scenario single'])
+        self.assertEqual(self.cli('verify', 'circle', '--circle-only'),
+                         ['verify_circle --circle-only'])
+        self.assertEqual(self.cli('analyze', 'switch', 'experiments/mode_switch/run1'),
+                         ['analyze_switch experiments/mode_switch/run1'])
+        self.assertEqual(self.cli('analyze', 'circle', 'experiments/circle/run1', '--no-plots'),
+                         ['analyze_circle experiments/circle/run1 --no-plots'])
+        self.cli('analyze', expected=2)
+        self.cli('analyze', 'circle', expected=2)
+        self.cli('analyze', 'unknown', 'dir', expected=2)
+        self.cli('--docker', 'analyze', 'switch', 'dir', expected=2)
 
 
 if __name__ == '__main__':

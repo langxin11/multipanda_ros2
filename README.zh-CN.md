@@ -67,7 +67,8 @@ MuJoCo 和触觉夹爪模型是独立的 Git 子模块，仍位于仓库根目�
 | 双臂仿真与 MoveIt | `./panda sim --dual --moveit` |
 | 编译指定包及其依赖 | `./panda build franka_hardware` |
 | 环境诊断 | `./panda doctor` |
-| 运行项目脚本 | `./panda run tools/analyze_circle.py --help` |
+| 离线分析实验 | `./panda analyze circle <目录>` · `./panda analyze switch <目录>` |
+| 运行项目脚本 | `./panda run <脚本.py> [参数 ...]` |
 | 使用 ROS CLI | `./panda ros2 pkg prefix franka_bringup` |
 | 控制接口说明 | `./panda ctl --help` |
 | 进入已加载依赖与工作区的 Bash | `./panda shell` |
@@ -91,18 +92,18 @@ ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ./panda ros2 topic lis
 
 已构建的容器可以直接从 `doctor` 开始。默认容器为 `multipanda-jazzy`，挂载源码到 `~/multipanda_ws/src`。
 `./panda --docker run` 接受当前仓库内的脚本路径，后续参数里的文件路径按容器工作区解析。
-原有 `./tools/setup_env` 和 `./run` 仍可分别用于构建镜像和进入开发容器。
+原有 `./tools/env/docker_build` 和 `./run` 仍可分别用于构建镜像和进入开发容器。
 
 首次构建需要从 Ubuntu、ROS 和 GitHub 下载依赖。脚本会传递终端中的 HTTP/HTTPS 代理变量；检测到 `127.0.0.1` 或 `localhost` 代理时，构建阶段使用宿主机网络。可用 `MULTIPANDA_BUILD_NETWORK` 覆盖这一选择。默认同时编译 4 个任务；内存较少时可以使用：
 
 ```bash
-./tools/setup_env --build-arg BUILD_JOBS=2
+./tools/env/docker_build --build-arg BUILD_JOBS=2
 ```
 
 进入容器后执行以下命令。如果工作区使用过旧目录布局，请在首次构建时给第一条命令加上 `--cmake-clean-cache`，刷新 CMake 缓存中的源码路径。ROS 包名和启动命令保持不变。
 
 ```bash
-./src/tools/build_jazzy
+./src/tools/env/build_jazzy
 source install/setup.bash
 ros2 launch franka_bringup franka_sim.launch.py unpause:=true
 ```
@@ -200,7 +201,7 @@ colcon test-result --verbose
 | 编译器 | Ubuntu 默认 GCC |
 | libfranka | 0.9.2，面向匹配该版本 FCI 的 Panda |
 | MuJoCo | 3.2.0 |
-| DQ Robotics | 固定源码提交，见 `tools/Dockerfile` |
+| DQ Robotics | 固定源码提交，见 `tools/env/Dockerfile` |
 
 本分支使用系统 Eigen，无需卸载或另装旧版。Python 常用依赖通过 apt 安装；
 额外 Python 包应放在可访问系统 ROS 包的虚拟环境中，不向系统 Python 全局执行 `pip install`。
@@ -213,23 +214,23 @@ colcon test-result --verbose
 原生 `./panda setup` 依次执行以下步骤，排查错误时可分开运行。
 
 ```bash
-./tools/prepare_jazzy
-./tools/native/install_system
-./tools/native/setup_deps
+./tools/env/prepare_jazzy
+./tools/env/install_system
+./tools/env/setup_deps
 ./panda build
 ```
 
 - 工作区默认位于仓库内的 `.jazzy_ws/`。如需更换路径，在安装前 `export MULTIPANDA_WS=/绝对路径`，后续终端保持一致。
 - `deps/` 下按版本安装 libfranka、MuJoCo 与 DQ Robotics，下载包使用 SHA-256 校验。运行入口会加载动态库路径，单独 source colcon 的 setup 文件无法完成这一步。
 - `venv/` 由 uv 使用系统 Python 3.12 和 `--system-site-packages` 创建，可导入 apt 提供的 ROS 2 Python 模块。脚本通过 `./panda run` 使用该环境。
-- 若需在已有 Bash 会话中加载环境，从仓库根目录执行 `source tools/workspace.bash && load_panda_workspace`。zsh 用户可直接使用 `./panda shell`。
+- 若需在已有 Bash 会话中加载环境，从仓库根目录执行 `source tools/env/workspace.bash && load_panda_workspace`。zsh 用户可直接使用 `./panda shell`。
 - 可选的 D435i 相机需要另装 `ros-jazzy-realsense2-camera` 和 `ros-jazzy-realsense2-description`。独立夹爪控制包继续维护自己的依赖。
 
 ## MuJoCo 子模块补丁
 
-上游子模块仍基于 Humble。本分支固定子模块版本，`tools/prepare_jazzy` 依次应用
+上游子模块仍基于 Humble。本分支固定子模块版本，`tools/env/prepare_jazzy` 依次应用
 `tools/patches/` 下的 Jazzy 兼容、编译警告修复、仿真退出、日志级别及无关节物体位姿读取补丁。
-已应用旧补丁的工作区可以运行 `./tools/prepare_jazzy` 补齐后续补丁，再运行 `./panda build`。
+已应用旧补丁的工作区可以运行 `./tools/env/prepare_jazzy` 补齐后续补丁，再运行 `./panda build`。
 因此初始化后，`git status` 显示 MuJoCo 子模块有修改是预期行为。
 
 补丁随主仓库一起保存。更新或重置子模块后需要重新运行准备脚本。

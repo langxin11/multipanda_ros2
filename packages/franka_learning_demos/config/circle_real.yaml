@@ -48,6 +48,6 @@ panda_circle_demo:
 
     # 默认写入源码仓库 experiments/circle/real/日期-时间-微秒/，自动生成。
     # 原始 CSV 和摘要放在 data/；analysis/ 与 report.md 保存数值分析。
-    # 离线 tools/analyze_circle.py 统一生成 figures/ 下的论文图。
+    # 离线 ./panda analyze circle 统一生成 figures/ 下的论文图。
     # 指定 output_dir 时使用尚不存在的目录，例如下面这一行。
     # output_dir: /home/developer/multipanda_ws/src/experiments/circle/real/study-001

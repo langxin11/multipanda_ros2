@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 为固定版本的 MuJoCo 子模块应用可重复的 Jazzy 补丁。
 set -euo pipefail
-REPO_PATH=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+REPO_PATH=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 SUBMODULE="$REPO_PATH/mujoco_ros_pkgs"
 PATCH_DIR="$REPO_PATH/tools/patches"
 patches=(

@@ -301,7 +301,7 @@ Each loaded controllet has its own set of internal variables, e.g. parameters an
 For a multi-arm example, see [dual_multimode.yaml](../../packages/franka_bringup/config/real/dual_multimode.yaml).
 
 ### Other resources
-See [tools/verify_jazzy.py](../../tools/verify_jazzy.py) for simulation controller switching and goal publication, and the [motion generator guide](../../packages/franka_multi_mode_controller/panda_motion_generators/Felix_README.md) for action-based examples. The former `mmc_demo_script.py` is not tracked in this repository.
+See [tools/verify/verify_jazzy.py](../../tools/verify/verify_jazzy.py) for simulation controller switching and goal publication, and the [motion generator guide](../../packages/franka_multi_mode_controller/panda_motion_generators/Felix_README.md) for action-based examples. The former `mmc_demo_script.py` is not tracked in this repository.
 
 ## Other chapters
 - [Back to main](../main.md)

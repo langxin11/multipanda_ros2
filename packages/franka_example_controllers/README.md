@@ -83,7 +83,7 @@ my_controller:
 5. 构建并重新加载工作区。修改启动配置后也需要安装 `franka_bringup`。
 
 ```bash
-./src/tools/build_jazzy --packages-select franka_example_controllers franka_bringup
+./src/tools/env/build_jazzy --packages-select franka_example_controllers franka_bringup
 source install/setup.bash
 ros2 launch franka_bringup franka_sim.launch.py unpause:=true
 ```

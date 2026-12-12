@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-REPO_PATH=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+REPO_PATH=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 IMAGE_TAG=${MULTIPANDA_IMAGE:-multipanda-jazzy:dev}
 DRY_RUN=false
 DOCKER_ARGS=()
@@ -17,9 +17,9 @@ done
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --help|-h)
-            echo "用法：./tools/setup_env [--dry-run] [--build-arg 名称=值]"
+            echo "用法：./tools/env/docker_build [--dry-run] [--build-arg 名称=值]"
             echo "准备 MuJoCo 子模块，并构建 Ubuntu 24.04 / ROS 2 Jazzy 开发镜像。"
-            echo "例如：./tools/setup_env --build-arg BUILD_JOBS=4"
+            echo "例如：./tools/env/docker_build --build-arg BUILD_JOBS=4"
             echo "可通过 MULTIPANDA_IMAGE 设置镜像名（默认 multipanda-jazzy:dev）。"
             exit 0 ;;
         --dry-run) DRY_RUN=true; shift ;;
@@ -35,9 +35,9 @@ if $DRY_RUN; then
 fi
 command -v docker >/dev/null || { echo "请先安装 Docker Engine。" >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "无法连接 Docker。请检查服务和当前用户权限。" >&2; exit 1; }
-"$REPO_PATH/tools/prepare_jazzy"
+"$REPO_PATH/tools/env/prepare_jazzy"
 echo "开始构建 Jazzy 镜像；首次构建需要下载依赖。"
 docker build --network "$BUILD_NETWORK" --progress=plain -t "$IMAGE_TAG" \
     --build-arg USER_UID="$(id -u)" --build-arg USER_GID="$(id -g)" \
-    "${DOCKER_ARGS[@]}" -f "$REPO_PATH/tools/Dockerfile" "$REPO_PATH/tools"
-echo "镜像已准备好。运行 ./run 进入环境，随后运行 ./src/tools/build_jazzy。"
+    "${DOCKER_ARGS[@]}" -f "$REPO_PATH/tools/env/Dockerfile" "$REPO_PATH/tools/env"
+echo "镜像已准备好。运行 ./run 进入环境，随后运行 ./src/tools/env/build_jazzy。"

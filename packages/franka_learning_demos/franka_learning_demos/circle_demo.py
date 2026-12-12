@@ -594,7 +594,7 @@ class CircleDemo(Node):
                  ready=self.ready_rows)
         write_report(directory)
         self.get_logger().info(f'结果已保存：{directory}')
-        self.get_logger().info('离线分析绘图：uv run --python 3.12 tools/analyze_circle.py ' + str(directory))
+        self.get_logger().info('离线分析绘图：./panda analyze circle ' + str(directory))
 
 
 def main(args=None, *, real=False):

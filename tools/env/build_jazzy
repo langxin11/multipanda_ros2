@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -eo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/workspace.bash"
+if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
+    echo "未找到 ROS 2 Jazzy。请运行 ./panda setup 或使用 Docker。" >&2
+    exit 1
+fi
+source /opt/ros/jazzy/setup.bash
+if [[ -d "$deps" ]]; then
+    load_native_deps
+fi
+mkdir -p "$ws"
+if [[ "$ws" == "$repo/"* ]]; then touch "$ws/COLCON_IGNORE"; fi
+cd "$ws"
+export CMAKE_BUILD_PARALLEL_LEVEL=${CMAKE_BUILD_PARALLEL_LEVEL:-4}
+echo "开始构建 Jazzy 工作区：$ws"
+colcon build --base-paths "$repo" --executor sequential \
+    --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON "$@"
+echo "构建完成。请执行：source $ws/install/setup.bash"

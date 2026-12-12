@@ -4,7 +4,7 @@ set -euo pipefail
 
 case "${1:-}" in
     -h|--help)
-        echo "用法：在宿主机执行 ./tools/launch_tactile_panda_offline [--check]"
+        echo "用法：在宿主机执行 ./tools/verify/tactile_offline [--check]"
         echo "默认打开 RViz。--check 无界面检查虚拟硬件、Ready 姿态和工作台碰撞。"
         exit 0 ;;
     ''|--check) ;;
@@ -26,8 +26,8 @@ options=(--rm --init --pull=never --network none --user developer --env HOME=/ho
     --mount "type=volume,src=$volume,dst=$ws/install,volume-subpath=install,readonly")
 [[ ! -t 0 || ! -t 1 ]] || options+=(-it)
 if [[ ${1:-} == --check ]]; then
-    tools=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-    options+=(--mount "type=bind,src=$tools/check_tactile_panda_offline.py,dst=/tmp/check.py,readonly")
+    verify_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+    options+=(--mount "type=bind,src=$verify_dir/check_tactile_offline.py,dst=/tmp/check.py,readonly")
     command=(python3 -B /tmp/check.py)
     rviz=false
 else

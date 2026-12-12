@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 只处理受 apt 管理的系统依赖，C++ 第三方库由 setup_deps 单独安装。
 set -euo pipefail
-source "$(dirname -- "${BASH_SOURCE[0]}")/paths.bash"
-source "$repo/tools/native/download.bash"
+source "$(dirname -- "${BASH_SOURCE[0]}")/workspace.bash"
+source "$(dirname -- "${BASH_SOURCE[0]}")/download.bash"
 source /etc/os-release
 if [[ $ID != ubuntu || $VERSION_ID != 24.04 || $(uname -m) != x86_64 ]]; then
     echo "原生安装支持 Ubuntu 24.04 x86_64。" >&2
@@ -33,7 +33,7 @@ while (( $# )); do
             case $mirror in system|auto|ustc|tuna|huawei) ;;
                 *) echo '可选源：system、auto、ustc、tuna、huawei。' >&2; exit 2 ;;
             esac ;;
-        *) echo '用法：tools/native/install_system [--dry-run | --check] [--mirror 名称]' >&2; exit 2 ;;
+        *) echo '用法：tools/env/install_system [--dry-run | --check] [--mirror 名称]' >&2; exit 2 ;;
     esac
     shift
 done
@@ -53,4 +53,4 @@ if [[ ! -r /usr/share/keyrings/ros2-archive-keyring.gpg && "$mode:$mirror" != --
     download "$deb" "https://github.com/ros-infrastructure/ros-apt-source/releases/download/1.3.0/$deb" \
         f31d84adf5054c7d60ded0e82c0f776a77ea33af53d08f40b9ad7c94cca55296
 fi
-exec /usr/bin/python3 -u "$repo/tools/native/apt_setup.py" "$mode" "$mirror" "$ws/downloads/$deb" "${packages[@]}"
+exec /usr/bin/python3 -u "$repo/tools/env/apt_setup.py" "$mode" "$mirror" "$ws/downloads/$deb" "${packages[@]}"

@@ -11,7 +11,7 @@ Additionally, multi-arm mujoco simulation has been integrated, meaning you can n
 The simulation is designed as a plugin to the [`mujoco_ros_pkg`](https://github.com/ubi-agni/mujoco_ros_pkgs/).
 
 This branch uses the pinned `mujoco_ros_pkgs` submodule and the tracked Jazzy patches
-applied by `./tools/prepare_jazzy`. Follow [README.zh-CN.md](README.zh-CN.md) to
+applied by `./tools/env/prepare_jazzy`. Follow [README.zh-CN.md](README.zh-CN.md) to
 prepare it; replacing it with an independently cloned upstream checkout skips
 the tested version and compatibility patches.
 
@@ -82,9 +82,9 @@ Use `./panda shell` for an interactive Bash session or `./panda verify` for simu
 For Docker, use `./panda --docker setup`, then `./panda --docker doctor` and
 `./panda --docker verify`. The original `./run` still opens the development container.
 When upgrading an existing Docker workspace to the `packages/` layout, run
-`./src/tools/build_jazzy --cmake-clean-cache` once in that container.
+`./src/tools/env/build_jazzy --cmake-clean-cache` once in that container.
 
-The MuJoCo submodule is pinned and adapted by `./tools/prepare_jazzy`. The patches are
+The MuJoCo submodule is pinned and adapted by `./tools/env/prepare_jazzy`. The patches are
 tracked in this repository. See the Chinese guide for dependency versions, launch
 commands, and the distinction between simulation tests and real-hardware validation.
 
