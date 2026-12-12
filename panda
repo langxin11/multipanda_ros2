@@ -132,6 +132,7 @@ case "$action" in
         check /opt/ros/jazzy/setup.bash
         check "$ws/install/local_setup.bash"
         check "$repo/mujoco_ros_pkgs/mujoco_ros/package.xml"
+        check "$repo/mujoco_ros_pkgs/mujoco_ros2_sensors/package.xml"
         check "$repo/adaptive_tactile_gripper_description/package.xml"
         if [[ "$ws" != /home/developer/multipanda_ws ]]; then
             check "$venv/bin/python"
@@ -157,7 +158,8 @@ case "$action" in
     doctor)
         command -v colcon
         python3 -c 'import rclpy, numpy, yaml, sys; print("Python", sys.executable)'
-        for pkg in franka_bringup franka_hardware franka_moveit_config franka_learning_demos mujoco_ros; do
+        for pkg in franka_bringup franka_hardware franka_moveit_config franka_learning_demos \
+                   mujoco_ros mujoco_ros2_sensors franka_mujoco_visualization; do
             ros2 pkg prefix "$pkg"
         done ;;
     shell) exec bash --norc -i ;;

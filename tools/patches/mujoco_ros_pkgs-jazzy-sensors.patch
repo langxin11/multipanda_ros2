@@ -1,0 +1,53 @@
+diff --git a/mujoco_ros2_sensors/include/mujoco_ros2_sensors/mujoco_sensor_handler_plugin.h b/mujoco_ros2_sensors/include/mujoco_ros2_sensors/mujoco_sensor_handler_plugin.h
+index bf8ceee..4011ccb 100644
+--- a/mujoco_ros2_sensors/include/mujoco_ros2_sensors/mujoco_sensor_handler_plugin.h
++++ b/mujoco_ros2_sensors/include/mujoco_ros2_sensors/mujoco_sensor_handler_plugin.h
+@@ -87,7 +87,7 @@ public:
+ 		rclcpp::SerializedMessage serialized_msg;
+ 		serializer.serialize_message(&msg, &serialized_msg);
+ 		return serialized_msg;
+-	};
++	}
+ 
+ 	std::string frame_id;
+ 
+diff --git a/mujoco_ros2_sensors/src/mujoco_sensor_handler_plugin.cpp b/mujoco_ros2_sensors/src/mujoco_sensor_handler_plugin.cpp
+index 656d53b..c22bb2c 100644
+--- a/mujoco_ros2_sensors/src/mujoco_sensor_handler_plugin.cpp
++++ b/mujoco_ros2_sensors/src/mujoco_sensor_handler_plugin.cpp
+@@ -454,7 +454,7 @@ void MujocoRos2SensorsPlugin::LastStageCallback(const mjModel *model, mjData *da
+ 	publishLidarData(model, data);
+ }
+ 
+-void MujocoRos2SensorsPlugin::initSensors(const mjModel *model, mjData *data)
++void MujocoRos2SensorsPlugin::initSensors(const mjModel *model, mjData * /*data*/)
+ {
+ 	std::string sensor_name, site, frame_id;
+ 	for (int n = 0; n < model->nsensor; n++) {
+@@ -617,7 +617,7 @@ void MujocoRos2SensorsPlugin::initSensors(const mjModel *model, mjData *data)
+ 	}
+ }
+ 
+-void MujocoRos2SensorsPlugin::configureLidarMap(const mjModel *model, mjData *data){
++void MujocoRos2SensorsPlugin::configureLidarMap(const mjModel *model, mjData * /*data*/){
+ 	auto lidar_names = sensors_nh_->get_parameter("lidars").as_string_array();
+ 	for (const auto &lidar_name : lidar_names) {
+ 		RCLCPP_INFO(getLogger(), "Configuring lidar %s", lidar_name.c_str());
+@@ -655,7 +655,7 @@ void MujocoRos2SensorsPlugin::configureLidarMap(const mjModel *model, mjData *da
+ 		// so actually, the lidar name in the config should be its SITE, not the SENSOR.
+ 		// Sensors populated using repeat will have no name.
+ 		std::string frame_id, site_name;
+-		int site_id;
++		int site_id = -1;
+ 		for(int i = 0; i < lidar->rf_count_; i++){
+ 			// validate that the number of RF matches the number of sites
+ 			site_name = lidar_name + std::to_string(i);
+@@ -682,7 +682,7 @@ void MujocoRos2SensorsPlugin::configureLidarMap(const mjModel *model, mjData *da
+ 		}
+ 		
+ 		// if any of the conditions fail, we move on
+-		if(!lidar->valid_){
++		if(!lidar->valid_ || site_id < 0){
+ 			RCLCPP_WARN(getLogger(), "Lidar %s is not valid! Skipping it.", lidar_name.c_str());
+ 			lidar_map_[lidar_name] = std::move(lidar); // still move it, to have record for what lidar names were given.
+ 			continue;

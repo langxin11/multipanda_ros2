@@ -13,6 +13,7 @@ patches=(
     "$PATCH_DIR/mujoco_ros_pkgs-jazzy-body-state.patch"
     "$PATCH_DIR/mujoco_ros_pkgs-jazzy-render.patch"
     "$PATCH_DIR/mujoco_ros_pkgs-jazzy-camera.patch"
+    "$PATCH_DIR/mujoco_ros_pkgs-jazzy-sensors.patch"
 )
 EXPECTED_REV=b3a65f389f8fb47aba6f3479028138242d877867
 if [[ ! -f "$REPO_PATH/adaptive_tactile_gripper_description/.git" && ! -d "$REPO_PATH/adaptive_tactile_gripper_description/.git" ]]; then
@@ -23,6 +24,10 @@ if [[ ! -f "$SUBMODULE/.git" && ! -d "$SUBMODULE/.git" ]]; then
 fi
 if [[ $(git -C "$SUBMODULE" rev-parse HEAD) != "$EXPECTED_REV" ]]; then
     echo "错误：MuJoCo 子模块版本与 Jazzy 补丁不匹配。请先保留自己的修改，再切换到 $EXPECTED_REV。" >&2
+    exit 1
+fi
+if [[ ! -f "$SUBMODULE/mujoco_ros2_sensors/package.xml" ]]; then
+    echo "错误：缺少 mujoco_ros_pkgs/mujoco_ros2_sensors/package.xml。请检查子模块改动，传感器包应与 mujoco_ros2_dummy_plugin 同级。" >&2
     exit 1
 fi
 # Check overlapping patches in order. Existing workspaces may already have a prefix.
