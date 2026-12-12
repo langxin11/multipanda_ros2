@@ -3,6 +3,8 @@ project(franka_bringup)
 
 find_package(ament_cmake REQUIRED)
 
+install(PROGRAMS scripts/sim_joint_state_publisher DESTINATION lib/${PROJECT_NAME})
+
 install(
   DIRECTORY config launch
   DESTINATION share/${PROJECT_NAME}

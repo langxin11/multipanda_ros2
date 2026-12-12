@@ -264,8 +264,8 @@ def generate_launch_description():
         jsp_source_list.append(concatenate_ns('', 'panda_gripper_sim_node/joint_states', True))
 
     joint_state_publisher = Node( # RVIZ dependency
-            package='joint_state_publisher',
-            executable='joint_state_publisher',
+            package='franka_bringup',
+            executable='sim_joint_state_publisher',
             name='joint_state_publisher',
             namespace= "",
             parameters=[
