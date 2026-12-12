@@ -17,7 +17,7 @@ install(
 )
 
 install(
-  PROGRAMS scripts/publish_workspace_scene.py
+  PROGRAMS scripts/publish_workspace_scene.py scripts/sync_sim_objects.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

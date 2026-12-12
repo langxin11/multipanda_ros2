@@ -324,7 +324,10 @@ def generate_launch_description():
          run_move_group_node,
          mujoco_ros2_node,
          mongodb_server_node,
-         joint_state_publisher
+         joint_state_publisher,
+         Node(package='franka_moveit_config', executable='sync_sim_objects.py',
+              parameters=[{'use_sim_time': True}], output='screen',
+              on_exit=Shutdown(reason='MuJoCo scene synchronization stopped'))
          ]
         + load_controllers
     )

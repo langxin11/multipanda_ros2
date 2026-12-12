@@ -16,6 +16,19 @@ def expand(path, args):
     return ET.fromstring(xacro.process_file(str(path), mappings=args).toxml())
 
 
+def test_synchronized_geoms_share_body_frames():
+    models = DESCRIPTION / 'mujoco/franka'
+    scene = ET.parse(models / 'dual_scene.xml')
+    assert scene.find("include[@file='objects.xml']") is not None
+    objects = ET.parse(models / 'objects.xml')
+    for name, kind in [('obj_box_01', 'box'), ('sphere_01', 'sphere')]:
+        body = objects.find(f"worldbody/body[@name='{name}']")
+        geom, = body.findall('geom')
+        assert geom.get('name') == name and geom.get('type') == kind
+        assert geom.get('pos', '0 0 0') == '0 0 0'
+        assert not {'quat', 'axisangle', 'euler', 'xyaxes', 'zaxis'} & geom.attrib.keys()
+
+
 @pytest.mark.parametrize('dual', [False, True])
 def test_sim_floor_and_hand(dual):
     prefix = 'dual_' if dual else ''

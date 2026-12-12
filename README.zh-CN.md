@@ -125,6 +125,23 @@ ros2 launch franka_bringup franka_sim.launch.py unpause:=true
 统一的数据目录、离线分析和 maniplot 绘图见[实验记录说明](docs/experiments.zh-CN.md)。
 已跑通单臂无夹爪 Panda 的 MoveIt 后，可用独立的[真机画圆入口](packages/franka_learning_demos/README.md#真机画圆)。
 
+## MuJoCo 与 MoveIt 的碰撞场景
+
+单臂和双臂仿真都用顶面位于 `Z = 0` 的 4 × 4 × 2 米碰撞盒，在机械臂可达范围内表示 MuJoCo 地面。
+它只参与碰撞检查，RViz 中没有额外的地板外观。为容纳底座安装处的碰撞余量，MoveIt 只跳过
+各臂的 `link0` 和 `link1` 与地面之间的碰撞检查。夹爪仍使用简化的碰撞几何。
+
+**单臂坐标兼容性**　MuJoCo 的底座朝向已与 `panda_link0` 对齐。原来按该坐标系配置的画圆参数无需更改。
+若要让旧版单臂 MuJoCo 世界坐标中的物体保持相对底座的位姿，需将其绕世界 Z 轴旋转 180°，
+位置从 `(x, y, z)` 改为 `(-x, -y, z)`，朝向也要同步旋转。
+
+运行 `./panda sim --dual --moveit` 后，等终端出现 `MuJoCo collision objects synchronized` 再规划。
+同步节点启动时读取默认方块和球体的尺寸，随后约每 0.1 秒读取一次位姿，有变化时更新 MoveIt。
+新增的场景物体需要单独接入。此功能不依赖 OctoMap，也不保证执行中能实时避开移动物体。
+
+用 `./panda verify --scenario moveit_dual --strict-shutdown` 可复测。脚本会在独立仿真中检查地面碰撞，
+并在轨迹执行后将方块沿 X 轴移动 10 厘米，确认 MoveIt 中的方块随之移动。
+
 ## 无界面运行与自动验证
 
 在宿主机运行 `./panda sim --headless` 可启动无界面仿真。自动验证会自行启动 mock 硬件或 MuJoCo，使用独立的 ROS 域和本机发现范围。
@@ -187,7 +204,7 @@ colcon test-result --verbose
 ## MuJoCo 子模块补丁
 
 上游子模块仍基于 Humble。本分支固定子模块版本，`tools/prepare_jazzy` 依次应用
-`tools/patches/` 下的 Jazzy 兼容、编译警告修复、仿真退出和日志级别补丁。
+`tools/patches/` 下的 Jazzy 兼容、编译警告修复、仿真退出、日志级别及无关节物体位姿读取补丁。
 已应用旧补丁的工作区可以运行 `./tools/prepare_jazzy` 补齐后续补丁，再运行 `./panda build`。
 因此初始化后，`git status` 显示 MuJoCo 子模块有修改是预期行为。
 

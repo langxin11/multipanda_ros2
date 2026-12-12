@@ -37,7 +37,7 @@ def check_sim_model(service, dual):
             # MuJoCo rotates the right finger frame, URDF mirrors its geometry instead.
             if not link.endswith('rightfinger'):
                 q, r = actual.orientation, planned.orientation
-                assert abs(q.x*r.x + q.y*r.y + q.z*r.z + q.w*r.w) > 1 - 1e-6, link
+                assert abs(q.x * r.x + q.y * r.y + q.z * r.z + q.w * r.w) > 1 - 1e-6, link
 
         probe = GetStateValidity.Request(group_name=f'{arm}_arm')
         probe.robot_state.is_diff = True
@@ -47,6 +47,55 @@ def check_sim_model(service, dual):
         pairs = [{c.contact_body_1, c.contact_body_2} for c in result.contacts]
         assert not result.valid and {'mujoco_floor', f'{arm}_hand'} in pairs, pairs
     return {'max_body_position_error_m': max(errors.values()), 'floor_contact_checked': arms}
+
+
+def sim_world(service):
+    from moveit_msgs.msg import PlanningSceneComponents
+    from moveit_msgs.srv import GetPlanningScene
+    query = GetPlanningScene.Request()
+    query.components.components = PlanningSceneComponents.WORLD_OBJECT_GEOMETRY
+    scene = service(GetPlanningScene, '/get_planning_scene', query).scene
+    return {obj.id: obj for obj in scene.world.collision_objects}
+
+
+def check_dual_objects(service, wait_until):
+    """Wait for both live geometries before testing a dual-arm plan."""
+    from mujoco_ros_msgs.srv import GetBodyState
+    from shape_msgs.msg import SolidPrimitive
+
+    def point(pose):
+        return (pose.position.x, pose.position.y, pose.position.z)
+
+    shapes = {'obj_box_01': (SolidPrimitive.BOX, [0.06] * 3),
+              'sphere_01': (SolidPrimitive.SPHERE, [0.1])}
+    wait_until(lambda: {'mujoco/' + name for name in shapes} <= sim_world(service).keys(), 10)
+    objects = sim_world(service)
+    for name, (kind, dimensions) in shapes.items():
+        obj = objects['mujoco/' + name]
+        assert len(obj.primitives) == 1 and obj.primitives[0].type == kind
+        assert math.dist(obj.primitives[0].dimensions, dimensions) < 1e-6
+        reply = service(GetBodyState, '/get_body_state', GetBodyState.Request(name=name))
+        assert reply.success and math.dist(point(obj.pose), point(reply.state.pose.pose)) < 0.001, obj
+    return sorted(objects)
+
+
+def check_box_motion(service, wait_until):
+    """Displace only the free cube in the disposable test scene, after execution."""
+    from mujoco_ros_msgs.srv import SetBodyState
+
+    def box():
+        return sim_world(service)['mujoco/obj_box_01']
+
+    move = SetBodyState.Request(set_pose=True, set_twist=True)
+    move.state.name = 'obj_box_01'
+    move.state.pose.header.frame_id = 'world'
+    move.state.pose.pose = box().pose
+    move.state.pose.pose.position.x += 0.1
+    result = service(SetBodyState, '/set_body_state', move)
+    assert result.success, result.status_message
+    target = move.state.pose.pose.position.x
+    wait_until(lambda: abs(box().pose.position.x - target) < 0.001, 5)
+    return target
 
 
 def main():
@@ -226,6 +275,8 @@ def main():
                 controller = 'dual_panda_arm_controller' if scenario == 'moveit_dual' else 'panda_arm_controller'
                 wait_until(lambda: controllers().get(controller) == 'active', 30)
                 evidence.update(check_sim_model(service, scenario == 'moveit_dual'))
+                if scenario == 'moveit_dual':
+                    evidence['world_objects'] = check_dual_objects(service, wait_until)
                 request = GetMotionPlan.Request()
                 req = request.motion_plan_request
                 req.group_name = 'dual_panda' if scenario == 'moveit_dual' else 'panda_arm'
@@ -253,6 +304,8 @@ def main():
                 evidence['target_joint'] = target_joint
                 evidence['trajectory_points'] = len(plan.trajectory.joint_trajectory.points)
                 evidence['joint1_target_error_rad'] = abs(received[target_joint] - target)
+                if scenario == 'moveit_dual':
+                    evidence['moving_box_x_m'] = check_box_motion(service, wait_until)
             if scenario == 'single':
                 from franka_msgs.action import Move
                 goal = Move.Goal(width=0.04, speed=0.1)
