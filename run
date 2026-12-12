@@ -44,4 +44,6 @@ else
         "${GUI_ARGS[@]}" "${USB_ARGS[@]}" "$IMAGE_TAG" sleep infinity >/dev/null
 fi
 echo "进入 $CONTAINER_NAME。首次使用请运行 ./src/tools/build_jazzy。"
-docker exec -it --user developer "$CONTAINER_NAME" bash
+# developer 和镜像中的 ubuntu 可能共用 UID。明确指定 HOME，让交互式 Bash
+# 读取 Dockerfile 配置的 /home/developer/.bashrc，加载 Jazzy 和已构建的工作区。
+docker exec -it --user developer --env HOME=/home/developer "$CONTAINER_NAME" bash -i

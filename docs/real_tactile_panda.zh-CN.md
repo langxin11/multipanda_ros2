@@ -104,7 +104,7 @@ export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 
 ## 5. 可配置工作台避障场景（MoveIt Planning Scene）
 
-启动 MoveIt 时可附加静态桌面与安全地面碰撞盒（配置文件为 [workspace_scene.yaml](../franka_moveit_config/config/workspace_scene.yaml)，默认包含机械臂前方的 `front_worktable` 和底座下方的 `base_floor`，且自动避开 Panda 底座的 `0.09 m` 安全碰撞球）：
+启动 MoveIt 时可加载[单层工作台](../franka_moveit_config/config/workspace_scene.yaml)。示例桌板为 1200 × 1000 × 50 mm，顶面与 `panda_link0` 的 Z=0 对齐，底座中心距后缘 250 mm。四个共面碰撞盒在底座周围留出 300 × 200 mm 的安装区，该区域没有桌板碰撞检测。旧版下层平面 `base_floor` 默认停用。
 
 ```bash
 ros2 launch franka_moveit_config tactile_panda_moveit.launch.py \

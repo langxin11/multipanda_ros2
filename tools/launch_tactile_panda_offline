@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Start the installed tactile Panda MoveIt demo in a disposable, offline container.
+set -euo pipefail
+
+case "${1:-}" in
+    -h|--help)
+        echo "用法：在宿主机执行 ./tools/launch_tactile_panda_offline [--check]"
+        echo "默认打开 RViz。--check 无界面检查虚拟硬件、Ready 姿态和工作台碰撞。"
+        exit 0 ;;
+    ''|--check) ;;
+    *) echo "离线入口只接受 --check 或 --help，不接受硬件或 launch 参数。" >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || { echo "离线入口不接受附加参数。" >&2; exit 2; }
+
+command -v docker >/dev/null || { echo "请在宿主机仓库根目录运行，无需先进入容器。" >&2; exit 1; }
+container=${MULTIPANDA_CONTAINER:-multipanda-jazzy}
+ws=/home/developer/multipanda_ws
+image=$(docker container inspect --format '{{.Image}}' "$container")
+volume=$(docker container inspect --format \
+    '{{range .Mounts}}{{if eq .Destination "/home/developer/multipanda_ws"}}{{.Name}}{{end}}{{end}}' "$container")
+[[ -n "$volume" ]] || { echo "未找到 Jazzy 工作区卷，请先完成工作区构建。" >&2; exit 1; }
+
+# Keep the development container, devices, host network and IPC namespace separate.
+options=(--rm --init --pull=never --network none --user developer --env HOME=/home/developer
+    --env ROS_DOMAIN_ID=83 --env ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+    --mount "type=volume,src=$volume,dst=$ws/install,volume-subpath=install,readonly")
+[[ ! -t 0 || ! -t 1 ]] || options+=(-it)
+if [[ ${1:-} == --check ]]; then
+    tools=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+    options+=(--mount "type=bind,src=$tools/check_tactile_panda_offline.py,dst=/tmp/check.py,readonly")
+    command=(python3 -B /tmp/check.py)
+    rviz=false
+else
+    [[ ${DISPLAY:-} == :* ]] || { echo "请在本机图形桌面的终端运行，或使用 --check。" >&2; exit 1; }
+    options+=(--env DISPLAY --env QT_X11_NO_MITSHM=1 --env LIBGL_ALWAYS_SOFTWARE=1
+        --mount type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly)
+    auth=${XAUTHORITY:-$HOME/.Xauthority}
+    if [[ -f "$auth" ]]; then
+        options+=(--hostname "$(hostname)" --env XAUTHORITY=/tmp/.Xauthority
+            --mount "type=bind,src=$auth,dst=/tmp/.Xauthority,readonly")
+    fi
+    command=()
+    rviz=true
+fi
+
+echo "离线 Panda | Mock 虚拟硬件 | 独立容器，无外部网络 | ROS_DOMAIN_ID=83"
+# Generate only a temporary RViz view. The config filename identifies this window.
+exec docker run "${options[@]}" "$image" bash -ec '
+    source /home/developer/multipanda_ws/install/setup.bash
+    config=$(ros2 pkg prefix --share franka_moveit_config)/rviz/real_tactile_moveit.rviz
+    sed -e "s/Interactive Marker Size: 0$/Interactive Marker Size: 0.18/" \
+        -e "/^  Views:/,/^Window Geometry:/ {
+            s/^      Yaw:.*/      Yaw: 5.20/
+            s/^      Pitch:.*/      Pitch: 0.45/
+            s/^      Distance:.*/      Distance: 2.40/
+            s/^        X:.*/        X: 0.28/
+            s/^        Y:.*/        Y: 0/
+            s/^        Z:.*/        Z: 0.25/
+        }" \
+        -e "/^Window Geometry:/,$ {
+            s/^  X:.*/  X: 0/
+            s/^  Y:.*/  Y: 0/
+            s/^  Width:.*/  Width: 1280/
+            s/^  Height:.*/  Height: 840/
+        }" "$config" > /tmp/Panda_OFFLINE.rviz
+    exec "$@" rviz_config:=/tmp/Panda_OFFLINE.rviz
+' offline \
+    "${command[@]}" ros2 launch franka_moveit_config tactile_panda_moveit.launch.py \
+    robot_ip:=127.0.0.1 use_fake_hardware:=true load_multi_mode_controller:=false \
+    load_workspace_scene:=true use_rviz:="$rviz"

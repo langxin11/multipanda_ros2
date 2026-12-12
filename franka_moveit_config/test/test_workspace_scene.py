@@ -17,6 +17,7 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
 import pytest
+import yaml
 
 _SCRIPT_PATH = Path(__file__).resolve().parents[1] / 'scripts' / 'publish_workspace_scene.py'
 _SPEC = importlib.util.spec_from_file_location('publish_workspace_scene', _SCRIPT_PATH)
@@ -32,19 +33,33 @@ def test_default_workspace_scene_yaml_is_valid_and_clears_base():
         / 'workspace_scene.yaml'
     )
     boxes = _MOD.load_scene_boxes(str(cfg_path))
-    by_id = {b.object_id: b for b in boxes}
-    assert 'front_worktable' in by_id and by_id['front_worktable'].enabled
-    assert 'base_floor' in by_id and by_id['base_floor'].enabled
+    enabled = {b.object_id: b for b in boxes if b.enabled}
+    # One tabletop with a clearance opening for the expanded link0/link1 geometry.
+    bounds = {
+        'front_worktable': (0.13, 0.95, -0.50, 0.50),
+        'rear_worktable': (-0.25, -0.17, -0.50, 0.50),
+        'left_worktable': (-0.17, 0.13, 0.10, 0.50),
+        'right_worktable': (-0.17, 0.13, -0.50, -0.10),
+    }
+    assert enabled.keys() == bounds.keys()
+    for name, box in enabled.items():
+        assert box.frame_id == 'panda_link0'
+        assert box.rpy == (0, 0, 0)
+        x, y, z = box.position
+        dx, dy, dz = box.size
+        edges = (x - dx / 2, x + dx / 2, y - dy / 2, y + dy / 2)
+        assert edges == pytest.approx(bounds[name])
+        assert (z - dz / 2, z + dz / 2) == pytest.approx((-0.05, 0.0))
 
-    # Front table must stay outside link0/link1 expanded safety sphere (r=0.09m).
-    table = by_id['front_worktable']
-    x_min = table.position[0] - 0.5 * table.size[0]
-    assert x_min >= 0.13
 
-    # Base floor must stay below link1 safety sphere bottom (z=-0.09m).
-    floor = by_id['base_floor']
-    z_top = floor.position[2] + 0.5 * floor.size[2]
-    assert z_top <= -0.095
+def test_tactile_rviz_has_one_scene_renderer():
+    share = Path(get_package_share_directory('franka_moveit_config'))
+    rviz = yaml.safe_load((share / 'rviz' / 'real_tactile_moveit.rviz').read_text())
+    renderers = [
+        display['Name'] for display in rviz['Visualization Manager']['Displays']
+        if display['Enabled'] and display.get('Scene Geometry', {}).get('Show Scene Geometry')
+    ]
+    assert renderers == ['MotionPlanning']
 
 
 def test_load_scene_boxes_rejects_invalid_size(tmp_path):
