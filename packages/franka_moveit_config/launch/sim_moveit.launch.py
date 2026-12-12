@@ -226,7 +226,6 @@ def generate_launch_description():
             launch_arguments={
                 'use_sim_time': "true",
                 'modelfile': xml_file,
-                'verbose': "true",
                 'ns': '',
                 'mujoco_plugin_config': ros2_controllers_path
             }.items()

@@ -1,0 +1,26 @@
+--- a/mujoco_ros/src/ros_two/ros_api.cpp
++++ b/mujoco_ros/src/ros_two/ros_api.cpp
+@@ -67,7 +67,7 @@
+ 
+ void RosAPI::SetupServices()
+ {
+-	MJR_ERROR_STREAM("Effective namespace: " << env_ptr_->get_namespace());
++	MJR_DEBUG_STREAM("Effective namespace: " << env_ptr_->get_namespace());
+ 	std::string ns = env_ptr_->get_namespace();
+ 	set_pause_srv_ = env_ptr_->create_service<mujoco_ros_msgs::srv::SetPause>(
+ 	    ns + "set_pause", std::bind(&RosAPI::SetPauseCB, this, std::placeholders::_1, std::placeholders::_2));
+--- a/mujoco_ros/src/viewer.cpp
++++ b/mujoco_ros/src/viewer.cpp
+@@ -2736,10 +2736,10 @@
+ 			frames_          = 0;
+ 		}
+ 	}
+-	MJR_WARN_NAMED("Viewer", "Exiting viewer loop");
++	MJR_DEBUG_NAMED("Viewer", "Exiting viewer loop");
+ 
+ 	const RecursiveLock lock(this->mtx);
+-	MJR_WARN_NAMED("Viewer", "Freeing scene");
++	MJR_DEBUG_NAMED("Viewer", "Freeing scene");
+ 	mjv_freeScene(&this->scn);
+ 	if (is_passive_) {
+ 		mjv_freeSceneState(&scnstate_);

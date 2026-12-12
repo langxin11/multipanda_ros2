@@ -54,6 +54,14 @@ class PandaCLI(unittest.TestCase):
         self.cli('demo', 'circle', '--real', expected=2)
         self.cli('sim', '--real', expected=2)
 
+    def test_mujoco_debug_logging_is_opt_in(self):
+        for args in [('sim',), ('sim', '--dual', '--moveit'), ('demo', 'circle')]:
+            self.assertNotIn('verbose:=true', self.cli(*args))
+            result = self.cli(*args, '--verbose', '--headless')
+            self.assertIn('verbose:=true', result)
+            self.assertIn('gui:=false' if args[0] == 'demo' else 'headless:=true', result)
+            self.cli(*args, '--verbose', '--real', expected=2)
+
     def test_build(self):
         self.assertEqual(self.cli('build', 'franka_hardware'),
                          ['--packages-up-to', 'franka_hardware'])

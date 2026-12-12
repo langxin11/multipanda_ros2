@@ -24,7 +24,8 @@ def start(context):
         PythonLaunchDescriptionSource(str(Path(get_package_share_directory('franka_moveit_config')) /
                                           'launch/sim_moveit.launch.py')),
         launch_arguments={'unpause': 'true', 'headless': str(not gui).lower(),
-                          'no_render': str(not gui).lower(), 'use_rviz': 'false', 'db': 'false'}.items())
+                          'no_render': str(not gui).lower(), 'use_rviz': 'false',
+                          'verbose': value('verbose'), 'db': 'false'}.items())
     parameters = {
         'use_sim_time': True, 'output_dir': value('output_dir'), 'keep_alive': keep_alive,
         'plan_only': value('plan_only').lower() == 'true',
@@ -51,6 +52,7 @@ def start(context):
 def generate_launch_description():
     arguments = [
         ('gui', 'true', 'Open MuJoCo and RViz windows'),
+        ('verbose', 'false', 'Show MuJoCo debug messages'),
         ('keep_alive', 'true', 'Keep the result visible until Ctrl+C; false for batch runs'),
         ('plan_only', 'false', 'Compute and validate the path without executing it'),
         ('config_file', '', 'Simulation YAML file (defaults to the installed circle_sim.yaml)'),

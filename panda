@@ -11,8 +11,9 @@ usage() {
                                   system 系统源，auto 自动测速，ustc / tuna / huawei 临时镜像
   doctor                          检查工作区和依赖，不启动节点
   build [包名 ...]                全量增量编译或编译指定包及依赖
-  sim [--dual] [--moveit] [--headless]     启动独立 MuJoCo 仿真
-  demo circle [--headless]        单臂仿真画圆，默认在 ROS 域 181
+  sim [--dual] [--moveit] [--headless] [--verbose]  启动独立 MuJoCo 仿真
+  demo circle [--headless] [--verbose]    单臂仿真画圆，默认在 ROS 域 181
+                                  --verbose 显示 MuJoCo 调试日志
   verify [验证参数 ...]           mock / MuJoCo 回归测试
   status | ctl <子命令>           读取状态或调用 panda_ctl
   run 文件.py [参数 ...]          在项目 Python 环境运行脚本
@@ -35,9 +36,13 @@ case "$action" in
         fi ;;
     doctor|shell|status) [[ $# == 0 ]] || invalid "$@" ;;
     run|ctl|ros2) (( $# )) || invalid "$action 缺少参数" ;;
-    demo) [[ ${1:-} == circle && ( $# == 1 || ( $# == 2 && $2 == --headless ) ) ]] || invalid "$@" ;;
+    demo)
+        [[ ${1:-} == circle ]] || invalid "$@"
+        for opt in "${@:2}"; do
+            case "$opt" in --headless|--verbose) ;; *) invalid "$opt" ;; esac
+        done ;;
     sim) for opt in "$@"; do
-        case "$opt" in --dual|--moveit|--headless) ;; *) invalid "$opt" ;; esac
+        case "$opt" in --dual|--moveit|--headless|--verbose) ;; *) invalid "$opt" ;; esac
     done ;;
     verify|build) ;;
     *) invalid "$action" ;;
@@ -129,7 +134,12 @@ case "$action" in
     verify) exec python3 "$repo/tools/verify_jazzy.py" "$@" ;;
     demo)
         opts=()
-        if [[ ${2:-} == --headless ]]; then opts=(gui:=false keep_alive:=false); fi
+        for opt in "${@:2}"; do
+            case "$opt" in
+                --headless) opts+=(gui:=false keep_alive:=false) ;;
+                --verbose) opts+=(verbose:=true) ;;
+            esac
+        done
         exec ros2 launch franka_learning_demos circle.launch.py \
             "config_file:=$repo/packages/franka_learning_demos/config/circle_sim.yaml" "${opts[@]}" ;;
     sim)
@@ -138,6 +148,7 @@ case "$action" in
             case "$opt" in
                 --dual) dual=dual_ ;;
                 --moveit) moveit=true ;;
+                --verbose) opts+=(verbose:=true) ;;
                 --headless) opts+=(headless:=true no_render:=true use_rviz:=false) ;;
             esac
         done

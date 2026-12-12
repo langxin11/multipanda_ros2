@@ -118,7 +118,9 @@ ros2 launch franka_bringup franka_sim.launch.py unpause:=true
 ```
 
 此入口在独立 ROS 域中启动单臂 MuJoCo，自动画圆，并显示目标与实际轨迹，保存 CSV、
-误差指标及 PNG/SVG 图表。它仅支持仿真。无界面批处理加 `--headless`。
+误差指标和实验报告。它仅支持仿真。无界面批处理加 `--headless`。
+`./panda demo circle` 和 `./panda sim` 默认使用 MuJoCo 的 INFO 日志级别。
+排查问题时加 `--verbose` 可显示 DEBUG 日志，例如 `./panda demo circle --headless --verbose`。
 操作步骤、结果解读和三个学习实验见[学习任务 1](packages/franka_learning_demos/README.md)。
 统一的数据目录、离线分析和 maniplot 绘图见[实验记录说明](docs/experiments.zh-CN.md)。
 已跑通单臂无夹爪 Panda 的 MoveIt 后，可用独立的[真机画圆入口](packages/franka_learning_demos/README.md#真机画圆)。
@@ -185,7 +187,7 @@ colcon test-result --verbose
 ## MuJoCo 子模块补丁
 
 上游子模块仍基于 Humble。本分支固定子模块版本，`tools/prepare_jazzy` 依次应用
-`tools/patches/` 下的 Jazzy 兼容、编译警告修复和仿真退出补丁。
+`tools/patches/` 下的 Jazzy 兼容、编译警告修复、仿真退出和日志级别补丁。
 已应用旧补丁的工作区可以运行 `./tools/prepare_jazzy` 补齐后续补丁，再运行 `./panda build`。
 因此初始化后，`git status` 显示 MuJoCo 子模块有修改是预期行为。
 

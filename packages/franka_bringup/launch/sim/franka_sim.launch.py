@@ -130,7 +130,6 @@ def generate_launch_description():
             launch_arguments={
                 'use_sim_time': "true",
                 'modelfile': xml_file,
-                'verbose': "true",
                 'ns': ns,
                 'mujoco_plugin_config': mjros_config_file
                 # 'mujoco_plugin_config': os.path.join(mjr2_control_path, 'example', 'ros2_control_plugins_example.yaml')
