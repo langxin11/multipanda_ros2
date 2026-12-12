@@ -1,0 +1,20 @@
+# ./panda demo circle 每次启动读取此文件。仅用于单臂 MuJoCo 仿真。
+panda_circle_demo:
+  ros__parameters:
+    # 先做关节空间运动。按 panda_joint1 到 panda_joint7 排列，单位 rad。
+    # 默认角度为 0、-30、0、-120、0、90、45 度，法兰朝下。
+    ready_joint_positions: [0.0, -0.5235987756, 0.0, -2.0943951024, 0.0, 1.5707963268, 0.7853981634]
+    ready_velocity_scale: 0.15       # 准备运动速度缩放，0.01–0.3
+    ready_acceleration_scale: 0.15   # 准备运动加速度缩放，0.01–0.3
+    ready_planning_time: 5.0         # OMPL 规划时间预算，单位 s
+    ready_joint_tolerance: 0.01      # 各关节到位容差，单位 rad。已到位则跳过准备运动
+
+    # 从实际到位的法兰位置向负 X 展开，在基座 XY 平面画一圈，保持朝向。
+    radius: 0.05                     # 半径 m，0.005–0.08。默认直径 10 cm
+    waypoints: 120                   # 圆周分段数，20–720
+    eef_step: 0.003                  # 笛卡尔插值最大步长 m，0.0005–0.005
+    velocity_scale: 0.1              # 画圆速度缩放，0.01–0.3
+    acceleration_scale: 0.1          # 画圆加速度缩放，0.01–0.3
+
+    start_joint_tolerance: 0.005     # 每段发送前允许的起点漂移，单位 rad
+    execution_timeout: 120.0         # 每段执行超时，单位 s

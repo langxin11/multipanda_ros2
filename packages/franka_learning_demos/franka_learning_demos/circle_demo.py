@@ -41,21 +41,20 @@ class CircleDemo(Node):
     def __init__(self, *, real=False):
         super().__init__('panda_circle_demo')
         self.real = real
-        self.start_tolerance = 0.003 if real else 0.01
-        defaults = {
-            'radius': 0.03, 'waypoints': 80, 'velocity_scale': 0.1,
-            'acceleration_scale': 0.1, 'eef_step': 0.003,
-            'plan_only': False, 'keep_alive': True,
-            'output_dir': str(default_run_directory(real=real)),
-            'execution_timeout': 120.0,
-        }
-        if real:
-            config_path = Path(get_package_share_directory('franka_learning_demos')) / 'config/circle_real.yaml'
-            defaults.update(yaml.safe_load(config_path.read_text())['panda_circle_demo']['ros__parameters'])
+        config_dir = Path(get_package_share_directory('franka_learning_demos')) / 'config'
+        config_path = config_dir / 'circle_real.yaml'
+        if not real:
+            config_path = Path(self.declare_parameter(
+                'config_file', str(config_dir / 'circle_sim.yaml')).value).expanduser()
+        defaults = {'plan_only': False, 'keep_alive': True,
+                    'output_dir': str(default_run_directory(real=real))}
+        defaults.update(yaml.safe_load(config_path.read_text())['panda_circle_demo']['ros__parameters'])
+        if not real:
+            defaults['ready_joint_positions'] = [float(q) for q in defaults['ready_joint_positions']]
+            self.get_logger().info(f'读取画圆仿真参数 {config_path}')
         self.config = {key: self.declare_parameter(key, value).value for key, value in defaults.items()}
-        if real:
-            self.config['ready_joint_positions'] = list(self.config['ready_joint_positions'])
-            self.start_tolerance = self.config['start_joint_tolerance']
+        self.config['ready_joint_positions'] = list(self.config['ready_joint_positions'])
+        self.start_tolerance = self.config['start_joint_tolerance']
         self.base, self.tip = 'panda_link0', 'panda_link8'
         self.names = [f'panda_joint{i}' for i in range(1, 8)]
         self.latest = None
@@ -125,24 +124,20 @@ class CircleDemo(Node):
         max_radius, max_scale = (0.15, 0.05) if self.real else (0.08, 0.3)
         for key, low, high in [('radius', 0.005, max_radius), ('velocity_scale', 0.01, max_scale),
                                ('acceleration_scale', 0.01, max_scale), ('eef_step', 0.0005, 0.005),
+                               ('ready_velocity_scale', 0.01, max_scale),
+                               ('ready_acceleration_scale', 0.01, max_scale),
+                               ('ready_planning_time', 1.0, 30.0),
+                               ('ready_joint_tolerance', 0.0001, 0.02),
+                               ('start_joint_tolerance', 0.0001, 0.01),
                                ('execution_timeout', 10., 600.)]:
             value = self.config[key]
             if not math.isfinite(value) or not low <= value <= high:
                 raise ValueError(f'{key} 必须在 [{low}, {high}] 范围内')
         if not 20 <= self.config['waypoints'] <= 720:
             raise ValueError('waypoints 必须在 [20, 720] 范围内')
-        if self.real:
-            target = self.config['ready_joint_positions']
-            if len(target) != 7 or not np.all(np.isfinite(target)):
-                raise ValueError('ready_joint_positions 必须包含七个有限的关节角，单位 rad')
-            for key, low, high in [('ready_velocity_scale', 0.01, 0.05),
-                                   ('ready_acceleration_scale', 0.01, 0.05),
-                                   ('ready_planning_time', 1.0, 30.0),
-                                   ('ready_joint_tolerance', 0.0001, 0.02),
-                                   ('start_joint_tolerance', 0.0001, 0.01)]:
-                value = self.config[key]
-                if not math.isfinite(value) or not low <= value <= high:
-                    raise ValueError(f'{key} 必须在 [{low}, {high}] 范围内')
+        target = self.config['ready_joint_positions']
+        if len(target) != 7 or not np.all(np.isfinite(target)):
+            raise ValueError('ready_joint_positions 必须包含七个有限的关节角，单位 rad')
         sim_time = self.get_parameter('use_sim_time').value
         if not self.real and not sim_time:
             raise RuntimeError('本例仅用于 MuJoCo，必须启用 use_sim_time')
@@ -182,17 +177,16 @@ class CircleDemo(Node):
         self.chain = SerialChain(description, self.base, self.tip)
         if self.chain.joint_names != self.names:
             raise RuntimeError('运动链与预期的单臂 Panda 不一致')
-        if self.real:
-            for name, value in zip(self.names, self.config['ready_joint_positions']):
-                joint = model.find(f'./joint[@name="{name}"]')
-                limit = joint.find('limit')
-                safety = joint.find('safety_controller')
-                lower, upper = float(limit.get('lower')), float(limit.get('upper'))
-                if safety is not None:
-                    lower = max(lower, float(safety.get('soft_lower_limit', lower)))
-                    upper = min(upper, float(safety.get('soft_upper_limit', upper)))
-                if not lower <= value <= upper:
-                    raise ValueError(f'准备姿态的 {name}={value} 超出模型关节限位 [{lower}, {upper}]')
+        for name, value in zip(self.names, self.config['ready_joint_positions']):
+            joint = model.find(f'./joint[@name="{name}"]')
+            limit = joint.find('limit')
+            safety = joint.find('safety_controller')
+            lower, upper = float(limit.get('lower')), float(limit.get('upper'))
+            if safety is not None:
+                lower = max(lower, float(safety.get('soft_lower_limit', lower)))
+                upper = min(upper, float(safety.get('soft_upper_limit', upper)))
+            if not lower <= value <= upper:
+                raise ValueError(f'准备姿态的 {name}={value} 超出模型关节限位 [{lower}, {upper}]')
         self.summary['hardware_plugin'] = plugin
 
     def await_real_planning_state(self):
@@ -445,25 +439,28 @@ class CircleDemo(Node):
         if confirmation.strip() != word:
             raise KeyboardInterrupt
 
-    def run_real(self, q):
+    def run_workflow(self, q):
         self.summary['stage'] = 'ready_planning'
         ready, predicted_q = self.plan_ready(q)
         self.summary.update(stage='circle_precheck', circle_start_source='predicted_ready')
         circle = self.plan(predicted_q)
-        preview = [circle] if ready is None else [ready, circle]
-        self.display_plan.publish(DisplayTrajectory(model_id='panda', trajectory_start=self.state(q),
-                                                    trajectory=preview))
+        if self.real:
+            preview = [circle] if ready is None else [ready, circle]
+            self.display_plan.publish(DisplayTrajectory(model_id='panda', trajectory_start=self.state(q),
+                                                        trajectory=preview))
         if self.config['plan_only']:
             self.summary.update(status='planned_only', stage='preview')
             return
         if ready is not None:
             self.summary['stage'] = 'ready_execution'
-            self.confirm_motion('PREPARE', '准备运动及后续圆轨迹')
+            if self.real:
+                self.confirm_motion('PREPARE', '准备运动及后续圆轨迹')
+            self.get_logger().info('整圈预检查通过，执行关节空间准备运动')
             self.execute(ready, q, record_circle=False)
         # Always read the robot again, even if preparation was skipped. The actual
         # arrival is the circle start and must still satisfy the configured target.
         self.summary['stage'] = 'ready_arrival'
-        actual = self.await_real_planning_state()
+        actual = self.await_real_planning_state() if self.real else self.controller_positions()
         errors = [a - b for a, b in zip(actual, self.config['ready_joint_positions'])]
         worst = int(np.argmax(np.abs(errors)))
         error = abs(errors[worst])
@@ -475,10 +472,14 @@ class CircleDemo(Node):
                 f'准备姿态到位误差超限，{self.names[worst]} 偏差 {error:.6f} rad '
                 f'({math.degrees(error):.3f}°)，ready_joint_tolerance={tolerance:.6f} rad '
                 f'({math.degrees(tolerance):.3f}°)，停止画圆')
+        self.get_logger().info(
+            f'准备姿态到位，最大关节误差 {math.degrees(error):.3f}°，'
+            f'从实测位置重新规划半径 {self.config["radius"] * 1000:g} mm 的圆')
         self.summary.update(stage='circle_planning', circle_start_source='measured_ready')
         circle = self.plan(actual)
         self.summary['stage'] = 'circle_execution'
-        self.confirm_motion('EXECUTE', '从实际到位姿态重新规划的圆轨迹')
+        if self.real:
+            self.confirm_motion('EXECUTE', '从实际到位姿态重新规划的圆轨迹')
         self.execute(circle, actual)
         self.summary['stage'] = 'finished'
 
@@ -579,7 +580,7 @@ class CircleDemo(Node):
 
     def save(self, directory):
         save_run(directory, self.summary, self.target, self.plan_rows, self.samples,
-                 ready=self.ready_rows if self.real else None)
+                 ready=self.ready_rows)
         write_report(directory)
         self.get_logger().info(f'结果已保存：{directory}')
         self.get_logger().info('离线分析绘图：uv run --python 3.12 tools/analyze_circle.py ' + str(directory))
@@ -607,14 +608,7 @@ def main(args=None, *, real=False):
         node.get_logger().info('等待单臂 MoveIt 和稳定的关节反馈……')
         node.check_environment()
         q = node.await_real_planning_state() if real else node.controller_positions()
-        if real:
-            node.run_real(q)
-        else:
-            trajectory = node.plan(q)
-            if node.config['plan_only']:
-                node.summary['status'] = 'planned_only'
-            else:
-                node.execute(trajectory, q)
+        node.run_workflow(q)
     except KeyboardInterrupt:
         node.cancel()
         node.summary.update(status='cancelled', reason='用户中止')

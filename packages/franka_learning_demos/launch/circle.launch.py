@@ -25,15 +25,18 @@ def start(context):
                                           'launch/sim_moveit.launch.py')),
         launch_arguments={'unpause': 'true', 'headless': str(not gui).lower(),
                           'no_render': str(not gui).lower(), 'use_rviz': 'false', 'db': 'false'}.items())
+    parameters = {
+        'use_sim_time': True, 'output_dir': value('output_dir'), 'keep_alive': keep_alive,
+        'plan_only': value('plan_only').lower() == 'true',
+    }
+    if value('config_file'):
+        parameters['config_file'] = value('config_file')
+    for name in ('radius', 'waypoints', 'velocity_scale', 'acceleration_scale'):
+        if value(name):
+            parameters[name] = int(value(name)) if name == 'waypoints' else float(value(name))
     demo = Node(
         package='franka_learning_demos', executable='circle_demo', output='screen',
-        parameters=[{
-            'use_sim_time': True, 'radius': float(value('radius')),
-            'waypoints': int(value('waypoints')), 'velocity_scale': float(value('velocity_scale')),
-            'acceleration_scale': float(value('acceleration_scale')),
-            'output_dir': value('output_dir'), 'keep_alive': keep_alive,
-            'plan_only': value('plan_only').lower() == 'true',
-        }])
+        parameters=[parameters])
     actions = [RegisterEventHandler(OnProcessExit(
         target_action=demo, on_exit=[EmitEvent(event=Shutdown(reason='Circle demo finished'))])),
         simulation, demo]
@@ -49,10 +52,11 @@ def generate_launch_description():
         ('gui', 'true', 'Open MuJoCo and RViz windows'),
         ('keep_alive', 'true', 'Keep the result visible until Ctrl+C; false for batch runs'),
         ('plan_only', 'false', 'Compute and validate the path without executing it'),
-        ('radius', '0.03', 'Circle radius in metres, 0.005 to 0.08'),
-        ('waypoints', '80', 'Number of circle segments, 20 to 720'),
-        ('velocity_scale', '0.1', 'Joint velocity scaling, 0.01 to 0.3'),
-        ('acceleration_scale', '0.1', 'Joint acceleration scaling, 0.01 to 0.3'),
+        ('config_file', '', 'Simulation YAML file (defaults to the installed circle_sim.yaml)'),
+        ('radius', '', 'Circle radius in metres, 0.005 to 0.08'),
+        ('waypoints', '', 'Number of circle segments, 20 to 720'),
+        ('velocity_scale', '', 'Joint velocity scaling, 0.01 to 0.3'),
+        ('acceleration_scale', '', 'Joint acceleration scaling, 0.01 to 0.3'),
         ('domain_id', '181', 'Dedicated ROS domain for this simulation session'),
         ('output_dir', str(default_run_directory()),
          'New output directory; an existing directory is never overwritten'),

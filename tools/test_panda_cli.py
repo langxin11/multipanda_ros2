@@ -49,6 +49,7 @@ class PandaCLI(unittest.TestCase):
     def test_demo_is_simulation_only(self):
         self.assertEqual(self.cli('demo', 'circle', '--headless'),
                          ['launch', 'franka_learning_demos', 'circle.launch.py',
+                          f'config_file:={self.repo}/packages/franka_learning_demos/config/circle_sim.yaml',
                           'gui:=false', 'keep_alive:=false'])
         self.cli('demo', 'circle', '--real', expected=2)
         self.cli('sim', '--real', expected=2)

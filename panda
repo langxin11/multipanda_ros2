@@ -130,7 +130,8 @@ case "$action" in
     demo)
         opts=()
         if [[ ${2:-} == --headless ]]; then opts=(gui:=false keep_alive:=false); fi
-        exec ros2 launch franka_learning_demos circle.launch.py "${opts[@]}" ;;
+        exec ros2 launch franka_learning_demos circle.launch.py \
+            "config_file:=$repo/packages/franka_learning_demos/config/circle_sim.yaml" "${opts[@]}" ;;
     sim)
         dual= moveit=false opts=(unpause:=true)
         for opt in "$@"; do
