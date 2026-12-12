@@ -1,9 +1,12 @@
 #include <gtest/gtest.h>
 
+#include <future>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <string>
 
+#include "franka_example_controllers/comless/gravity_compensation_example_controller.hpp"
 #include "franka_example_controllers/joint_state_reader.hpp"
 
 namespace franka_example_controllers {
@@ -31,6 +34,13 @@ TEST(JointStateReader, RequiresCompleteFinitePairsForTheRequestedArm) {
   ASSERT_TRUE(readJointStates(interfaces, q, dq, "panda"));
   EXPECT_EQ(q[0], 1.0);
   EXPECT_EQ(dq[6], -7.0);
+  {
+    std::unique_lock lock(storage.back()->get_mutex());
+    auto read = std::async(std::launch::async, [&] {
+      return readJointStates(interfaces, q, dq, "panda");
+    });
+    EXPECT_FALSE(read.get());
+  }
   q.setZero();
   dq.setZero();
   ASSERT_TRUE(storage.back()->set_value(std::numeric_limits<double>::quiet_NaN()));
@@ -40,6 +50,24 @@ TEST(JointStateReader, RequiresCompleteFinitePairsForTheRequestedArm) {
   EXPECT_FALSE(readJointStates(interfaces, q, dq, "panda"));
   EXPECT_TRUE(readJointStates(interfaces, q, dq));
   EXPECT_EQ(q[0], 11.0);
+}
+
+TEST(CommandInterface, PropagatesBusyInterfaceAndRecoversAfterRelease) {
+  auto effort = std::make_shared<hardware_interface::CommandInterface>("panda_joint1", "effort");
+  ASSERT_TRUE(effort->set_value(1.0));
+  std::vector<hardware_interface::LoanedCommandInterface> commands;
+  commands.emplace_back(effort, nullptr);
+  GravityCompensationExampleController controller;
+  controller.assign_interfaces(std::move(commands), {});
+  const auto update = [&] { return controller.update(rclcpp::Time(0), rclcpp::Duration(0, 1000000)); };
+  {
+    // Hold the interface in another thread for the whole bounded retry loop.
+    std::unique_lock lock(effort->get_mutex());
+    EXPECT_EQ(std::async(std::launch::async, update).get(), controller_interface::return_type::ERROR);
+  }
+  EXPECT_EQ(effort->get_optional(), 1.0);
+  EXPECT_EQ(update(), controller_interface::return_type::OK);
+  EXPECT_EQ(effort->get_optional(), 0.0);
 }
 
 }  // namespace franka_example_controllers
