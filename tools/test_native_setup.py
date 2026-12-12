@@ -1,5 +1,6 @@
 """原生安装入口的离线测试。不会调用 sudo 或安装软件包。"""
 from contextlib import redirect_stdout
+import hashlib
 import io
 import os
 from pathlib import Path
@@ -70,6 +71,30 @@ class AptSetup(unittest.TestCase):
                      ('setup', '--dry-run', '--check'), ('--docker', 'setup', '--check')]:
             result = subprocess.run([cli, *args], capture_output=True, env={'PATH': os.defpath})
             self.assertEqual(result.returncode, 2, args)
+
+
+class Download(unittest.TestCase):
+    def test_resume_and_corrupt_cache(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = b'0123456789' * 1024
+            src = Path(folder) / 'payload'
+            src.write_bytes(data)
+            dest = Path(folder) / 'downloads' / 'archive'
+            dest.parent.mkdir()
+            cmd = ['bash', '-ec', 'source "$1"; ws=$2; download archive "$3" "$4"',
+                   'test', TOOLS / 'native/download.bash', folder, src.as_uri(),
+                   hashlib.sha256(data).hexdigest()]
+            for partial in [data[:100], b'wrong', data]:
+                dest.write_bytes(b'bad cache')
+                dest.with_suffix('.part').write_bytes(partial)
+                subprocess.run(cmd, check=True, capture_output=True)
+                self.assertEqual(dest.read_bytes(), data)
+            src.unlink()
+            subprocess.run(cmd, check=True, capture_output=True)  # 断网复用
+            src.write_bytes(b'tampered')
+            dest.unlink()
+            self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+            self.assertFalse(dest.exists())
 
 
 if __name__ == '__main__':
