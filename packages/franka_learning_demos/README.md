@@ -1,43 +1,51 @@
 # 学习任务 1：Panda 空中画圆与轨迹分析
 
-目标：独立完成“读取当前状态 → 生成笛卡尔路径 → 规划 → 执行 → 记录 → 分析”。
-本例使用 ROS 2 Jazzy，提供单臂 MuJoCo 启动和连接既有真机 MoveIt 会话的入口。
+本例演示如何在关节空间移动到起点，按实测姿态规划和执行圆轨迹，再分析跟踪误差。
+项目使用 ROS 2 Jazzy，提供单臂 MuJoCo 启动和连接既有真机 MoveIt 会话的入口。
 数据目录和离线分析方法见[实验记录说明](../../docs/experiments.zh-CN.md)。
 
 ## 仿真运行
 
-按[中文安装指南](../../README.zh-CN.md)进入已完成全工作区构建的容器。
-以下命令在容器 `~/multipanda_ws` 中执行：
+按[中文安装指南](../../README.zh-CN.md)完成 `./panda setup` 后，在仓库根目录运行以下任一命令。
 
 ```bash
-./src/tools/build_jazzy --packages-select franka_learning_demos
-source install/setup.bash
-ros2 launch franka_learning_demos circle.launch.py
+./panda demo circle             # 打开 MuJoCo 和 RViz，画完后按 Ctrl+C 退出
+./panda demo circle --headless  # 无界面运行，完成后自动退出
 ```
 
-启动后自动运行一圈，默认半径 3 cm，末端朝向保持初始值。窗口显示完成后仍保留，
-按 Ctrl+C 退出整个会话。相同 ROS 域中不要再启动另一套 bringup 或 MoveIt。
+仿真先规划关节空间准备运动，并从预计到位姿态预检查整圈。两段规划都通过才开始移动。
+默认第 2、4 轴各转动约 15°，法兰朝下。关节反馈稳定且各轴到位后，程序从实际法兰位置
+重新规划，在基座 XY 平面画直径 10 cm 的圆。已经在容差内时会跳过准备动作，仍会复核到位误差。
 
-默认使用独立的 `ROS_DOMAIN_ID=181` 和 `LOCALHOST` 发现范围，避免与既有会话混用。
-从另一个容器终端查看本次会话时，先执行：
+### 修改仿真参数
+
+直接编辑 [config/circle_sim.yaml](config/circle_sim.yaml)，保存后重新运行 `./panda demo circle` 即可。
+这个命令每次都读取源码目录里的 YAML，无须重新编译。
+
+| 参数 | 默认值 | 作用 |
+|---|---|---|
+| `ready_joint_positions` | 0、−30、0、−120、0、90、45° | 按第 1 至 7 轴排列，写入 YAML 时使用弧度 |
+| `ready_joint_tolerance` | 0.01 rad | 任一关节到位误差超限就停止画圆 |
+| `ready_velocity_scale`、`ready_acceleration_scale` | 0.15 | 准备运动的速度和加速度缩放 |
+| `radius` | 0.05 m | 半径可设为 0.005–0.08 m，向负 X 最远移动两倍半径 |
+| `waypoints`、`eef_step` | 120、0.003 m | 圆周分段数和笛卡尔插值最大步长 |
+| `velocity_scale`、`acceleration_scale` | 0.1 | 画圆的速度和加速度缩放 |
+
+要只规划两段轨迹并检查可行性，可在仓库根目录运行以下命令。仿真会启动，机械臂保持原位。
 
 ```bash
-source install/setup.bash
-export ROS_DOMAIN_ID=181
-export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-ros2 topic list
+./panda ros2 launch franka_learning_demos circle.launch.py plan_only:=true \
+  config_file:="$PWD/packages/franka_learning_demos/config/circle_sim.yaml"
 ```
 
-无界面执行并在完成后关闭所有演示节点：
+直接使用 `ros2 launch` 时，省略 `config_file` 会读取安装目录的 YAML。显式传入的
+`radius`、`waypoints`、`velocity_scale` 和 `acceleration_scale` 会覆盖该次运行的 YAML 值。
+
+默认使用独立的 `ROS_DOMAIN_ID=181` 和 `LOCALHOST` 发现范围。
+同一 ROS 域中不要再启动另一套 bringup 或 MoveIt。可以从另一个终端查看本次会话。
 
 ```bash
-ros2 launch franka_learning_demos circle.launch.py gui:=false keep_alive:=false
-```
-
-只计算和检查路径，不发送执行请求：
-
-```bash
-ros2 launch franka_learning_demos circle.launch.py plan_only:=true
+ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ./panda ros2 topic list
 ```
 
 每次运行的结果保存在源码仓库的 `experiments/circle/sim/日期-时间-微秒/`，
@@ -124,7 +132,7 @@ RViz 默认配置展示三个轨迹：白色为请求的圆，青色为控制器
 本例以 `panda_link0` 为基坐标系，以 `panda_link8` 为观察点。
 它是机械臂法兰参考，不是夹爪尖端；当前 MuJoCo 场景仍包含夹爪。
 整个圆位于基坐标系的 XY 平面，向负 X 方向展开。
-仿真使用启动时的当前法兰位置，真机使用准备运动到位后的法兰位置作为圆的起点。
+仿真和真机都使用准备姿态到位后的实际法兰位置作为圆的起点。
 圆心为 `(x_start - radius, y_start, z_start)`。
 
 数据链路：
@@ -159,7 +167,7 @@ MoveIt 2.12.4 的笛卡尔路径服务执行时间参数化。本例还检查返
 |---|---|
 | `data/target.csv` | 请求的几何圆，单位米 |
 | `data/planned.csv` | 规划时间、末端位置、关节位置/速度/加速度 |
-| `data/ready_planned.csv` | 真机准备运动规划 |
+| `data/ready_planned.csv` | 准备运动的规划轨迹，独立于画圆跟踪采样 |
 | `data/tracking.csv` | 同时刻的参考与实际末端位置、误差及七关节原始位置 |
 | `data/summary.json` | 原始参数、状态、准备运动、采样覆盖及误差指标 |
 | `analysis/metrics.json` | 离线重新计算的指标和实验状态 |
@@ -192,15 +200,10 @@ uv run --python 3.12 tools/analyze_circle.py experiments/circle/real/你的结�
 
 1. **跑通基准。** 保持默认参数，找到 `fraction`、执行状态、样本数及位置 RMSE。
    截图 RViz，并解释白色、青色、橙色各代表什么。
-2. **改变几何。** 把半径从 0.03 改为 0.02，再运行一次。执行前预测：圆心怎么变、
+2. **改变几何。** 在仿真 YAML 中把半径从 0.05 m 改为 0.02 m，再运行一次。执行前预测：圆心怎么变、
    法兰的 Z 坐标是否变化、夹爪朝向是否变化。用 CSV 验证预测。
 3. **改变速度。** 保持半径相同，把 `velocity_scale` 从 0.1 改为 0.05，
    保持 `acceleration_scale` 不变。比较时长、RMSE 和最大误差；不要预设减速后误差必然减半。
-
-```bash
-ros2 launch franka_learning_demos circle.launch.py radius:=0.02
-ros2 launch franka_learning_demos circle.launch.py velocity_scale:=0.05
-```
 
 每次结束上一场仿真后再启动下一场。保存一张实验对比表，列出参数、时长、
 RMSE、最大误差和你对差异的解释，即可作为第一次学习成果汇报。
@@ -218,18 +221,17 @@ RMSE、最大误差和你对差异的解释，即可作为第一次学习成果�
 ## 开发检查
 
 ```bash
-colcon test --packages-select franka_learning_demos
-colcon test-result --verbose
-python3 src/tools/verify_circle_demo.py
+./panda run -m pytest -q packages/franka_learning_demos/test tools/test_panda_cli.py
+./panda run tools/verify_circle_demo.py
 ```
 
-仿真集成检查覆盖完整画圆、只规划、碰撞阻断拒绝执行、无效半径和非仿真时间拒绝。
-单元检查还覆盖真机流程中的圆预检查失败、准备执行失败、到位超差、实际到位后重新规划及已到位跳过准备。
+仿真集成检查覆盖关节准备运动、从实际到位姿态画圆、只规划、碰撞阻断拒绝执行、无效半径和非仿真时间拒绝。
+单元检查还覆盖仿真和真机流程中的圆预检查失败、准备执行失败、到位超差、实际到位后重新规划及已到位跳过准备。
 虚拟显示器下验证窗口并保存截图：
 
 ```bash
-xvfb-run -a -s '-screen 0 1600x1000x24' env LIBGL_ALWAYS_SOFTWARE=1 \\
-  python3 src/tools/verify_circle_demo.py --gui --screenshot --circle-only
+xvfb-run -a -s '-screen 0 1600x1000x24' env LIBGL_ALWAYS_SOFTWARE=1 \
+  ./panda run tools/verify_circle_demo.py --gui --screenshot --circle-only
 ```
 
 参考：[MoveIt 接口教程](https://moveit.picknik.ai/main/doc/examples/move_group_interface/move_group_interface_tutorial.html)、

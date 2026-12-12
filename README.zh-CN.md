@@ -31,6 +31,9 @@ MuJoCo 和触觉夹爪模型是独立的 Git 子模块，仍位于仓库根目�
 
 安装时请核对 APT 给出的升级和新增清单。脚本使用 `--no-remove`，不会自动确认安装。编译完成后自动执行 `doctor`。
 画圆会自行启动 MuJoCo，无须提前启动仿真。去掉 `--headless` 可以打开图形界面。
+机械臂先按关节角移动到准备姿态，到位后在 XY 平面画直径 10 cm 的圆。
+在 [circle_sim.yaml](packages/franka_learning_demos/config/circle_sim.yaml) 中修改起始关节角、半径或两段速度，
+重新运行 `./panda demo circle` 即可生效，无需重新编译。
 
 ### 软件源与安装预检
 

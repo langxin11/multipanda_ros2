@@ -12,6 +12,8 @@ import time
 
 import numpy as np
 
+SIM_CONFIG = Path(__file__).resolve().parents[1] / 'packages/franka_learning_demos/config/circle_sim.yaml'
+
 
 def stop(process):
     if process.poll() is None:
@@ -52,7 +54,7 @@ def launch_case(root, name, extra, domain, gui=False, screenshot=False):
     destination = root / name
     args = ['ros2', 'launch', '-n', 'franka_learning_demos', 'circle.launch.py',
             f'gui:={str(gui).lower()}', f'keep_alive:={str(gui).lower()}',
-            f'output_dir:={destination}', f'domain_id:={domain}', *extra]
+            f'config_file:={SIM_CONFIG}', f'output_dir:={destination}', f'domain_id:={domain}', *extra]
     run(args, root / f'{name}.log', os.environ,
         ready=destination / 'report.md' if gui else None,
         screenshot=root / 'gui.png' if screenshot else None)
@@ -108,7 +110,10 @@ rclpy.shutdown()
                  '-p', 'use_sim_time:=true', '-p', 'keep_alive:=false', '-p', f'output_dir:={target}'],
                 root / 'blocked.log', env)
             result = json.loads((target / 'data/summary.json').read_text())
-            assert result['status'] == 'failed' and result['fraction'] is not None and result['fraction'] < 1.
+            # The box covers the initial pose, so even joint-space preparation must be refused.
+            assert result['status'] == 'failed' and result['stage'] == 'ready_planning'
+            assert '未通过 MoveIt 状态有效性检查' in result['reason']
+            assert not result['ready']['execution_success'] and result['fraction'] is None
             assert not result['execution_success'] and result['samples'] == 0
         finally:
             stop(simulation)
@@ -132,6 +137,18 @@ def main():
     full = launch_case(root, 'circle', [], args.domain_id, args.gui, args.screenshot)
     assert full['status'] == 'completed' and full['execution_success'] and full['fraction'] == 1.
     assert full['demo_shutdown_clean'] and full['shutdown_clean'], 'Demo exit failed or a child required forced termination'
+    assert full['stage'] == 'finished' and full['circle_start_source'] == 'measured_ready'
+    ready = full['ready']
+    assert ready['max_joint_error_rad'] <= full['config']['ready_joint_tolerance']
+    if ready['skipped']:
+        np.testing.assert_allclose(ready['start_joints_rad'], ready['target_joints_rad'],
+                                   rtol=0, atol=full['config']['ready_joint_tolerance'])
+    else:
+        assert ready['execution_success'] and ready['planned_duration_s'] > 0.
+        assert len((root / 'circle/data/ready_planned.csv').read_text().splitlines()) > 2
+    plan = np.genfromtxt(root / 'circle/data/planned.csv', delimiter=',', names=True)
+    first_q = [plan[f'q_rad_{i}'][0] for i in range(1, 8)]
+    np.testing.assert_allclose(first_q, ready['actual_joints_rad'], rtol=0, atol=1e-6)
     assert 0.9 <= full['recorded_time_coverage'] <= 1.
     assert full['fk_crosscheck_max_error'] < 1e-6
     data = np.genfromtxt(root / 'circle/data/tracking.csv', delimiter=',', names=True)
@@ -147,8 +164,10 @@ def main():
         (root / 'results.json').write_text(json.dumps({'passed': True, 'cases': results}, indent=2, ensure_ascii=False) + '\n')
         print(f'画圆、显示及演示节点关闭通过；全部子节点正常关闭={full["shutdown_clean"]}：{root}')
         return
-    planned = launch_case(root, 'plan-only', ['plan_only:=true'], args.domain_id + 1)
+    planned = launch_case(root, 'plan-only', ['plan_only:=true', 'radius:=0.02'], args.domain_id + 1)
     assert planned['status'] == 'planned_only' and planned['fraction'] == 1.
+    assert planned['config']['radius'] == 0.02 and planned['circle_start_source'] == 'predicted_ready'
+    assert not planned['ready']['execution_success'] and 'actual_joints_rad' not in planned['ready']
     assert not planned['execution_success'] and planned['samples'] == 0
     assert planned['shutdown_clean'], 'Plan-only simulation shutdown failed'
     results['plan_only'] = planned
