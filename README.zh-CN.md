@@ -21,18 +21,36 @@ MuJoCo 和触觉夹爪模型是独立的 Git 子模块，仍位于仓库根目�
 ### 原生安装
 
 在 `jazzy` 分支仓库根目录执行。需要 Git、curl、[uv](https://docs.astral.sh/uv/getting-started/installation/) 和可使用 sudo 的普通用户。
-先检查 [Ubuntu 软件源](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)，尤其是 Universe 和 `noble-updates`。不要用 sudo 运行整个脚本。
+建议先做一次依赖预检。请以普通用户运行脚本，只有系统安装阶段会按需请求 sudo。
 
 ```bash
-./panda setup --dry-run       # 可选，预览 apt 包清单
+./panda setup --check         # 联网检查镜像、签名和依赖，模拟安装
 ./panda setup
-./panda doctor
 ./panda demo circle --headless
 ```
 
-第一次安装会按需通过 sudo 添加 ROS 2 官方 apt 源和安装系统包，确认 apt 清单后再继续。
-脚本不修改内核、实时权限或 shell 启动文件。遇到网络中断可以重新运行。单独执行各阶段见[依赖与版本](#依赖与版本)。
+安装时请核对 APT 给出的升级和新增清单。脚本使用 `--no-remove`，不会自动确认安装。编译完成后自动执行 `doctor`。
 画圆会自行启动 MuJoCo，无须提前启动仿真。去掉 `--headless` 可以打开图形界面。
+
+### 软件源与安装预检
+
+| 需求 | 命令 |
+|---|---|
+| 离线查看直接依赖的包名 | `./panda setup --dry-run` |
+| 只用现有系统索引排查冲突 | `./panda setup --check --mirror system` |
+| 预检指定镜像 | `./panda setup --check --mirror tuna` |
+| 使用同一镜像安装 | `./panda setup --mirror tuna` |
+| 继续使用本机已配置的软件源 | `./panda setup --mirror system` |
+
+首次运行 `setup` 时，中文菜单支持 `auto`、`system`、`ustc`（中科大）、`tuna`（清华）、`huawei`（华为云）。回车选择 `auto`，输入 `q` 取消。无交互终端默认使用 `system`，`--check` 默认使用 `auto`。自动模式校验 Ubuntu 和 ROS 2 索引签名，优先选择安全更新、常规更新和 ROS 索引较新的镜像，同步时间一致时选择响应更快的镜像。
+
+国内镜像仅用于本次 APT 操作，临时提供 Noble 基础、更新、安全更新、backports 与 ROS 2 索引，保留已有的 Ubuntu Pro ESM 源。其他第三方源不参与这次解析。脚本不会覆盖系统 Ubuntu 源。首次安装缺少 ROS 源时，按需安装官方 `ros2-apt-source` 包，后续系统更新继续使用官方源。建议按 [Jazzy 安装指南](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html) 检查系统是否长期启用了 Universe 和 `noble-updates`。
+
+`--check` 不需要 sudo，不安装软件。临时镜像预检会下载约 30 MB 索引，ESM 使用本机缓存。实际安装时会刷新索引并重新计算依赖，因此以安装确认时的清单为准。若遇到依赖冲突，先比较系统源和临时镜像的预检结果，再检查 `apt-mark showhold`。不需要为了安装脚本清理第三方源或强制降级。
+
+中断后可以重跑原命令。已安装的系统依赖会跳过，第三方归档支持续传和 SHA-256 校验。已完成系统安装、仅修改了源码时使用 `./panda build`。各阶段的独立入口见[依赖与版本](#依赖与版本)。
+
+菜单和镜像探测参考了[鱼香 ROS 的安装流程](https://github.com/fishros/install/blob/master/tools/tool_install_ros.py)。本项目独立实现，不下载或执行鱼香 ROS 安装器。
 
 ### 日常命令
 

@@ -66,12 +66,15 @@ Use Ubuntu 24.04 x86_64 with Git, curl and uv for native development.
 Run these commands from the repository root as a regular user.
 
 ```bash
-./panda setup --dry-run
+./panda setup --check
 ./panda setup
-./panda doctor
 ./panda demo circle --headless
 ```
 
+Use `./panda setup --dry-run` for an offline list of requested packages.
+`--check` simulates the APT transaction without sudo. Use `--mirror system` to
+check existing indexes or select `auto`, `tuna`, `ustc` or `huawei` for temporary
+mirror indexes. Pass the same mirror name to setup to use it for installation.
 Setup uses sudo for the ROS apt source and system packages. It keeps the pinned
 C++ dependencies, uv environment and colcon workspace under `.jazzy_ws/`.
 Use `./panda shell` for an interactive Bash session or `./panda verify` for simulation tests.

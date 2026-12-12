@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+* Added signed temporary mirror selection, APT simulation and download recovery
+  for native Jazzy setup. Use `./panda setup --check` to preview dependency changes.
 * Added a native Ubuntu 24.04 setup with workspace-local dependencies, a uv
   environment and a shared `./panda` CLI for native and Docker workflows.
 * Moved project ROS 2 packages under `packages/`. Package names, launch commands,
