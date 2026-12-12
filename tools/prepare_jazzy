@@ -12,6 +12,7 @@ patches=(
     "$PATCH_DIR/mujoco_ros_pkgs-jazzy-logging.patch"
     "$PATCH_DIR/mujoco_ros_pkgs-jazzy-body-state.patch"
     "$PATCH_DIR/mujoco_ros_pkgs-jazzy-render.patch"
+    "$PATCH_DIR/mujoco_ros_pkgs-jazzy-camera.patch"
 )
 EXPECTED_REV=b3a65f389f8fb47aba6f3479028138242d877867
 if [[ ! -f "$REPO_PATH/adaptive_tactile_gripper_description/.git" && ! -d "$REPO_PATH/adaptive_tactile_gripper_description/.git" ]]; then

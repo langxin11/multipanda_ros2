@@ -1,0 +1,11 @@
+--- a/mujoco_ros/src/mujoco_env.cpp
++++ b/mujoco_ros/src/mujoco_env.cpp
+@@ -470,7 +470,7 @@
+ 		if (sim_state_.model_valid) {
+ 			viewer->mnew_ = model_;
+ 			viewer->dnew_ = data_;
+-			mju::strcmp_arr(viewer->filename, filename_);
++			mju::strcpy_arr(viewer->filename, filename_);
+ 			viewer->loadrequest = true;
+ 		}
+ 		return;
