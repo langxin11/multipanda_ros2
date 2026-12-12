@@ -1,0 +1,15 @@
+--- a/mujoco_ros/src/mujoco_env.cpp
++++ b/mujoco_ros/src/mujoco_env.cpp
+@@ -106,7 +106,11 @@
+ 
+ MujocoEnv *MujocoEnv::instance = nullptr;
+ 
+-void MujocoEnv::RunRenderCbs(mjvScene * /*scene*/) {}
++void MujocoEnv::RunRenderCbs(mjvScene *scene) {
++	for (const auto &plugin : cb_ready_plugins_) {
++		plugin->WrappedRenderCallback(model_.get(), data_.get(), scene);
++	}
++}
+ void UpdateModelFlags(const mjOption *) {}
+ void MujocoEnv::RunLastStageCbs() {
+ 	for (const auto &plugin : this->cb_ready_plugins_) {
