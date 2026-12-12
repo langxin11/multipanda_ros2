@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# 所有参数以数组传递，不拼接 shell 命令。
+set -eo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/tools/workspace.bash"
+
+usage() {
+    cat <<'HELP'
+用法：./panda [--docker] 命令 [参数]    默认使用宿主机 Jazzy
+  setup [--dry-run]               准备依赖并编译，原生系统安装需要 sudo
+  doctor                          检查工作区和依赖，不启动节点
+  build [包名 ...]                全量增量编译或编译指定包及依赖
+  sim [--dual] [--moveit] [--headless]     启动独立 MuJoCo 仿真
+  demo circle [--headless]        单臂仿真画圆，默认在 ROS 域 181
+  verify [验证参数 ...]           mock / MuJoCo 回归测试
+  status | ctl <子命令>           读取状态或调用 panda_ctl
+  run 文件.py [参数 ...]          在项目 Python 环境运行脚本
+  ros2 <命令 ...>                 在工作区中执行 ROS 2 CLI
+  shell                           进入已加载环境的 Bash
+HELP
+}
+invalid() { echo "参数错误：$*" >&2; usage >&2; exit 2; }
+
+docker_mode=false
+if [[ ${1:-} == --docker ]]; then docker_mode=true; shift; fi
+action=${1:-help}
+if (( $# )); then shift; fi
+if [[ ${1:-} == --docker ]]; then docker_mode=true; shift; fi
+case "$action" in
+    -h|--help|help) usage; exit 0 ;;
+    setup) [[ $# == 0 || ( $# == 1 && $1 == --dry-run ) ]] || invalid "$@" ;;
+    doctor|shell|status) [[ $# == 0 ]] || invalid "$@" ;;
+    run|ctl|ros2) (( $# )) || invalid "$action 缺少参数" ;;
+    demo) [[ ${1:-} == circle && ( $# == 1 || ( $# == 2 && $2 == --headless ) ) ]] || invalid "$@" ;;
+    sim) for opt in "$@"; do
+        case "$opt" in --dual|--moveit|--headless) ;; *) invalid "$opt" ;; esac
+    done ;;
+    verify|build) ;;
+    *) invalid "$action" ;;
+esac
+
+if $docker_mode; then
+    container=${MULTIPANDA_CONTAINER:-multipanda-jazzy}
+    image=${MULTIPANDA_IMAGE:-multipanda-jazzy:dev}
+    if [[ $action == setup ]]; then
+        "$repo/tools/setup_env" "$@"
+        [[ ${1:-} != --dry-run ]] || exit 0
+        if current=$(docker container inspect --format '{{.Image}}' "$container" 2>/dev/null) &&
+            [[ $current != "$(docker image inspect --format '{{.Id}}' "$image")" ]]; then
+            echo "已有容器 $container 仍使用旧镜像。请另设 MULTIPANDA_CONTAINER 或手动重建容器，保留工作区卷。" >&2
+            exit 1
+        fi
+        action=build
+    elif [[ $action == doctor ]]; then
+        # 诊断不创建、启动或替换容器。
+        docker inspect --format '容器 {{.Name}}  状态 {{.State.Status}}  镜像 {{.Config.Image}}' "$container"
+        mounted=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/home/developer/multipanda_ws/src"}}{{.Source}}{{end}}{{end}}' "$container")
+        [[ $mounted == "$repo" ]] || { echo "容器源码路径不符：$mounted" >&2; exit 1; }
+        exec docker exec --user developer --env HOME=/home/developer "$container" ./src/panda doctor
+    elif [[ $action == run ]]; then
+        script=$(realpath -e "$1")
+        [[ $script == "$repo/"* ]] || invalid "Docker 只能运行本仓库内的脚本"
+        shift
+        set -- "src/${script#"$repo/"}" "$@"
+    fi
+    exec "$repo/run" -- ./src/panda "$action" "$@"
+fi
+
+# 不从调用终端继承其他 colcon 工作区的包。
+unset AMENT_PREFIX_PATH COLCON_PREFIX_PATH CMAKE_PREFIX_PATH PYTHONHOME PYTHONPATH
+export MULTIPANDA_WS="$ws"
+case "$action" in
+    setup)
+        if [[ ${1:-} == --dry-run ]]; then
+            echo "计划安装以下 apt 包，并在 $ws 创建 uv 环境、安装本地依赖和编译："
+            exec "$repo/tools/native/install_system" --dry-run
+        fi
+        command -v uv >/dev/null || { echo '请先安装 uv。' >&2; exit 1; }
+        "$repo/tools/prepare_jazzy"
+        "$repo/tools/native/install_system"
+        "$repo/tools/native/setup_deps"
+        exec "$repo/tools/build_jazzy" ;;
+    build)
+        if (( $# )); then set -- --packages-up-to "$@"; fi
+        exec "$repo/tools/build_jazzy" "$@" ;;
+    doctor)
+        echo "工作区：$ws"
+        missing=0
+        check() {
+            if [[ -e $1 ]]; then echo "正常  $1"; else echo "缺少  $1"; missing=1; fi
+        }
+        check /opt/ros/jazzy/setup.bash
+        check "$ws/install/local_setup.bash"
+        check "$repo/mujoco_ros_pkgs/mujoco_ros/package.xml"
+        check "$repo/adaptive_tactile_gripper_description/package.xml"
+        if [[ "$ws" != /home/developer/multipanda_ws ]]; then
+            check "$venv/bin/python"
+            check "$franka/lib/libfranka.so"
+            check "$mujoco/lib/libmujoco.so"
+            check "$dq/lib/libdqrobotics.so"
+        fi
+        if (( missing )); then echo '请运行对应环境的 setup。' >&2; exit 1; fi ;;
+esac
+
+load_panda_workspace
+case "$action" in
+    doctor)
+        command -v colcon
+        python3 -c 'import rclpy, numpy, yaml, sys; print("Python", sys.executable)'
+        for pkg in franka_bringup franka_hardware franka_moveit_config franka_learning_demos mujoco_ros; do
+            ros2 pkg prefix "$pkg"
+        done ;;
+    shell) exec bash --norc -i ;;
+    status) exec python3 "$repo/tools/panda_ctl.py" status ;;
+    ctl) exec python3 "$repo/tools/panda_ctl.py" "$@" ;;
+    run) exec python3 "$@" ;;
+    ros2) exec ros2 "$@" ;;
+    verify) exec python3 "$repo/tools/verify_jazzy.py" "$@" ;;
+    demo)
+        opts=()
+        if [[ ${2:-} == --headless ]]; then opts=(gui:=false keep_alive:=false); fi
+        exec ros2 launch franka_learning_demos circle.launch.py "${opts[@]}" ;;
+    sim)
+        dual= moveit=false opts=(unpause:=true)
+        for opt in "$@"; do
+            case "$opt" in
+                --dual) dual=dual_ ;;
+                --moveit) moveit=true ;;
+                --headless) opts+=(headless:=true no_render:=true use_rviz:=false) ;;
+            esac
+        done
+        export ROS_DOMAIN_ID="${PANDA_SIM_DOMAIN_ID:-181}" ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+        echo "MuJoCo 仿真 | ROS_DOMAIN_ID=$ROS_DOMAIN_ID | LOCALHOST"
+        if $moveit; then
+            exec ros2 launch franka_moveit_config "sim_${dual}moveit.launch.py" "${opts[@]}"
+        fi
+        exec ros2 launch franka_bringup "${dual}franka_sim.launch.py" "${opts[@]}" ;;
+esac

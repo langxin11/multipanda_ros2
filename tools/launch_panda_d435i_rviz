@@ -46,14 +46,6 @@ if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
         /home/developer/multipanda_ws/src/tools/launch_panda_d435i_rviz "$@"
 fi
 
-# 容器内部执行路径
-set +u
-# shellcheck source=/dev/null
-source /opt/ros/jazzy/setup.bash
-if [[ -f /home/developer/multipanda_ws/install/setup.bash ]]; then
-    # shellcheck source=/dev/null
-    source /home/developer/multipanda_ws/install/setup.bash
-fi
-set -u
-
-exec ros2 launch /home/developer/multipanda_ws/src/tools/panda_d435i_rviz.launch.py "$@"
+source "$(dirname -- "${BASH_SOURCE[0]}")/workspace.bash"
+load_panda_workspace
+exec ros2 launch "$repo/tools/panda_d435i_rviz.launch.py" "$@"

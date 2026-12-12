@@ -6,16 +6,22 @@ CONTAINER_NAME=${MULTIPANDA_CONTAINER:-multipanda-jazzy}
 HEADLESS=false
 case "${1:-}" in
     --help|-h)
-        echo "用法：./run [--headless]"
+        echo "用法：./run [--headless] [-- 命令 参数...]"
         echo "进入 Jazzy 开发容器。--headless 不转发图形界面，适用于 SSH 和自动验证。"
         echo "工作区：~/multipanda_ws；源码：~/multipanda_ws/src。"
         exit 0 ;;
     --headless) HEADLESS=true; shift ;;
-    '') ;;
+    ''|--) ;;
     *) echo "未知选项：$1" >&2; exit 2 ;;
 esac
-[[ $# -eq 0 ]] || { echo "参数过多；请使用 --help。" >&2; exit 2; }
-"$REPO_PATH/tools/prepare_jazzy"
+if [[ ${1:-} == -- ]]; then
+    shift
+    (( $# )) || { echo "-- 后缺少命令" >&2; exit 2; }
+elif (( $# )); then
+    echo "参数过多；请使用 --help。" >&2
+    exit 2
+fi
+"$REPO_PATH/tools/prepare_jazzy" >&2
 GUI_ARGS=()
 if ! $HEADLESS && [[ -n ${DISPLAY:-} ]]; then
     command -v xhost >/dev/null && xhost +si:localuser:"$(id -un)" >/dev/null
@@ -34,6 +40,11 @@ USB_ARGS=(
 [[ ! -d /dev ]] || USB_ARGS+=(--volume /dev:/dev)
 [[ ! -d /run/udev ]] || USB_ARGS+=(--volume /run/udev:/run/udev:ro)
 if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
+    mounted=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/home/developer/multipanda_ws/src"}}{{.Source}}{{end}}{{end}}' "$CONTAINER_NAME")
+    if [[ "$mounted" != "$REPO_PATH" ]]; then
+        echo "容器挂载的是 $mounted，请为此仓库指定不同的 MULTIPANDA_CONTAINER。" >&2
+        exit 1
+    fi
     docker start "$CONTAINER_NAME" >/dev/null
 else
     docker run -d --name "$CONTAINER_NAME" --network host --ipc host \
@@ -43,7 +54,13 @@ else
         --volume "$REPO_PATH:/home/developer/multipanda_ws/src" \
         "${GUI_ARGS[@]}" "${USB_ARGS[@]}" "$IMAGE_TAG" sleep infinity >/dev/null
 fi
-echo "进入 $CONTAINER_NAME。首次使用请运行 ./src/tools/build_jazzy。"
-# developer 和镜像中的 ubuntu 可能共用 UID。明确指定 HOME，让交互式 Bash
-# 读取 Dockerfile 配置的 /home/developer/.bashrc，加载 Jazzy 和已构建的工作区。
-docker exec -it --user developer --env HOME=/home/developer "$CONTAINER_NAME" bash -i
+if (( $# == 0 )); then
+    echo "进入 $CONTAINER_NAME。首次使用请运行 ./src/tools/build_jazzy。"
+    set -- bash -i
+fi
+options=(--user developer --env HOME=/home/developer)
+if [[ -t 0 && -t 1 ]]; then options+=(-it); fi
+for name in ROS_DOMAIN_ID ROS_AUTOMATIC_DISCOVERY_RANGE PANDA_SIM_DOMAIN_ID; do
+    if [[ -n ${!name:-} ]]; then options+=(--env "$name"); fi
+done
+exec docker exec "${options[@]}" "$CONTAINER_NAME" "$@"

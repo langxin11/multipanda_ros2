@@ -37,13 +37,6 @@ if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
         /home/developer/multipanda_ws/src/tools/panda_ctl "$@"
 fi
 
-set +u
-# shellcheck source=/dev/null
-source /opt/ros/jazzy/setup.bash
-if [[ -f /home/developer/multipanda_ws/install/setup.bash ]]; then
-    # shellcheck source=/dev/null
-    source /home/developer/multipanda_ws/install/setup.bash
-fi
-set -u
-
-exec python3 /home/developer/multipanda_ws/src/tools/panda_ctl.py "$@"
+source "$(dirname -- "${BASH_SOURCE[0]}")/workspace.bash"
+load_panda_workspace
+exec python3 "$repo/tools/panda_ctl.py" "$@"
