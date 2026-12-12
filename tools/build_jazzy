@@ -2,16 +2,20 @@
 set -eo pipefail
 REPO_PATH=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
-    echo "未找到 ROS 2 Jazzy。请先运行 ./tools/setup_env 和 ./run。" >&2
+    echo "未找到 ROS 2 Jazzy。请运行 ./panda setup 或使用 Docker。" >&2
     exit 1
 fi
 source /opt/ros/jazzy/setup.bash
 if [[ -n ${MULTIPANDA_WS:-} ]]; then
-    WS_PATH=$MULTIPANDA_WS
+    WS_PATH=$(realpath -m "$MULTIPANDA_WS")
 elif [[ $(basename "$REPO_PATH") == src ]]; then
     WS_PATH=$(dirname "$REPO_PATH")
 else
-    WS_PATH=${MULTIPANDA_WS:-"$REPO_PATH/.jazzy_ws"}
+    WS_PATH="$REPO_PATH/.jazzy_ws"
+fi
+if [[ -d "$WS_PATH/deps" ]]; then
+    export MULTIPANDA_WS="$WS_PATH"
+    source "$REPO_PATH/tools/native/env.bash"
 fi
 mkdir -p "$WS_PATH"
 if [[ "$WS_PATH" == "$REPO_PATH/"* ]]; then touch "$WS_PATH/COLCON_IGNORE"; fi

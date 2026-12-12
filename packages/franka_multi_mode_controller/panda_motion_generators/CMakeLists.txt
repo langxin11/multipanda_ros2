@@ -31,6 +31,10 @@ foreach(Dependency IN ITEMS ${THIS_PACKAGE_INCLUDE_DEPENDS})
   find_package(${Dependency} REQUIRED)
 endforeach()
 
+# Support both system installations and workspace-local CMAKE_PREFIX_PATH.
+find_path(DQROBOTICS_INCLUDE_DIR NAMES dqrobotics/DQ.h REQUIRED)
+find_library(DQROBOTICS_LIBRARY NAMES dqrobotics REQUIRED)
+
 # Base library
 add_library(${PROJECT_NAME} SHARED
   src/panda_poly_c2_joint_motion_generator.cpp
@@ -42,7 +46,7 @@ ${THIS_PACKAGE_INCLUDE_DEPENDS}
 )
 
 target_link_libraries(panda_motion_generators PUBLIC
-  dqrobotics
+  ${DQROBOTICS_LIBRARY}
 )
 
 target_include_directories(
@@ -50,6 +54,7 @@ target_include_directories(
         PUBLIC
         include
         ${EIGEN3_INCLUDE_DIRS}
+        ${DQROBOTICS_INCLUDE_DIR}
 )
 # Cartesian motion generator
 add_executable(panda_dq_c1_cartesian_motion_generator_node

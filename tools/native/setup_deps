@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# 用户权限安装，不写 /usr/local，也不修改用户的 shell 配置。
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/paths.bash"
+source "$repo/tools/native/download.bash"
+[[ $(uname -m) == x86_64 ]] || { echo "目前只校验了 x86_64 的 MuJoCo 发行包。" >&2; exit 1; }
+command -v uv >/dev/null || { echo '请先安装 uv。' >&2; exit 1; }
+mkdir -p "$ws"
+touch "$ws/COLCON_IGNORE"
+if [[ ! -x "$venv/bin/python" ]]; then
+    uv venv --no-cache --python /usr/bin/python3 --system-site-packages "$venv"
+fi
+"$venv/bin/python" -c 'import sys; assert sys.version_info[:2] == (3, 12), "需要 Python 3.12"'
+
+unpack() {
+    mkdir -p "$2"
+    tar -xzf "$ws/downloads/$1" --strip-components=1 -C "$2"
+}
+build_dep() {
+    local dest=$1 src="$ws/sources/${1##*/}"
+    shift
+    cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX="$dest" "$@"
+    cmake --build "$src/build" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
+    cmake --install "$src/build"
+}
+
+if [[ ! -f "$mujoco/lib/libmujoco.so" || ! -f "$mujoco/include/mujoco/mujoco.h" ]]; then
+    archive=mujoco-3.2.0-linux-x86_64.tar.gz
+    download "$archive" "https://github.com/google-deepmind/mujoco/releases/download/3.2.0/$archive" \
+        fdb1c57c72edefde8b1ab6d0516f1db05c82d976da3d5cfb6245f6c2f42dffb6
+    unpack "$archive" "$mujoco"
+fi
+if [[ ! -f "$franka/lib/cmake/Franka/FrankaConfig.cmake" || ! -f "$franka/lib/libfranka.so" ]]; then
+    download libfranka-0.9.2.tar.gz https://codeload.github.com/frankarobotics/libfranka/tar.gz/refs/tags/0.9.2 \
+        5ddce13810c31b6365c43b22a08c84f4f8ad1c4d778701586e37f8810902a92a
+    download libfranka-common.tar.gz https://codeload.github.com/frankaemika/libfranka-common/tar.gz/e6aa0fc210d93fe618bfd8956829a264d5476ba8 \
+        721fffe11c5dec6735e191c2f08e58de3828d05ea25c3901c1940cd30a226509
+    unpack libfranka-0.9.2.tar.gz "$ws/sources/${franka##*/}"
+    unpack libfranka-common.tar.gz "$ws/sources/${franka##*/}/common"
+    build_dep "$franka" -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTS=OFF -DBUILD_EXAMPLES=OFF
+fi
+if [[ ! -f "$dq/lib/libdqrobotics.so" || ! -f "$dq/include/dqrobotics/DQ.h" ]]; then
+    download dqrobotics.tar.gz https://codeload.github.com/dqrobotics/cpp/tar.gz/d4fd2838fe26cccaa4b6e45ad9c7e5e628d10213 \
+        a4c3152cb1232f3744d862c2ad5bd96f1f4d5d19b09cbfa2c66f6fbd14146bb1
+    unpack dqrobotics.tar.gz "$ws/sources/${dq##*/}"
+    build_dep "$dq"
+fi
+echo "本地依赖已就绪：$deps"
