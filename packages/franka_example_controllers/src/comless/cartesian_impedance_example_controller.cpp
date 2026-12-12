@@ -102,7 +102,9 @@ controller_interface::return_type CartesianImpedanceExampleController::update(
 
   tau_d <<  tau_task + coriolis + tau_nullspace;
   for (int i = 0; i < num_joints; ++i) {
-    command_interfaces_[i].set_value(tau_d(i));
+    if (!command_interfaces_[i].set_value(tau_d(i))) {
+      return controller_interface::return_type::ERROR;
+    }
   }
   return controller_interface::return_type::OK;
 }

@@ -52,7 +52,9 @@ controller_interface::return_type JointVelocityExampleController::update(
   init_time_ = init_time_ + period;
   double omega = 0.1 * std::sin(init_time_.seconds());
   for(int i = 3; i < 7; i++){
-    command_interfaces_[i].set_value(omega);
+    if (!command_interfaces_[i].set_value(omega)) {
+      return controller_interface::return_type::ERROR;
+    }
   }
   return controller_interface::return_type::OK;
 }

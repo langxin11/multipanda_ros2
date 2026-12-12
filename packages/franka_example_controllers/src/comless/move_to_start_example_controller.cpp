@@ -59,11 +59,15 @@ controller_interface::return_type MoveToStartExampleController::update(
     Vector7d tau_d_calculated =
         k_gains_.cwiseProduct(q_desired - q_) + d_gains_.cwiseProduct(-dq_filtered_);
     for (int i = 0; i < 7; ++i) {
-      command_interfaces_[i].set_value(tau_d_calculated(i));
+      if (!command_interfaces_[i].set_value(tau_d_calculated(i))) {
+        return controller_interface::return_type::ERROR;
+      }
     }
   } else {
     for (auto& command_interface : command_interfaces_) {
-      command_interface.set_value(0);
+      if (!command_interface.set_value(0.0)) {
+        return controller_interface::return_type::ERROR;
+      }
     }
   }
   return controller_interface::return_type::OK;

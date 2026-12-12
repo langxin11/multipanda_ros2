@@ -53,8 +53,7 @@ controller_interface::return_type CartesianPoseExampleController::update(
   // controller switch does not make the trajectory jump
   if (hold_elapsed_ < hold_duration_) {
     hold_elapsed_ = hold_elapsed_ + period;
-    setPose(initial_pose_);
-    return controller_interface::return_type::OK;
+    return setPose(initial_pose_) ? controller_interface::return_type::OK : controller_interface::return_type::ERROR;
   }
   init_time_ = init_time_ + period;
 
@@ -62,14 +61,16 @@ controller_interface::return_type CartesianPoseExampleController::update(
   std::array<double, kPoseSize> pose = initial_pose_;
   pose[12] += radius_ * std::sin(angle);
   pose[14] += radius_ * (std::cos(angle) - 1);
-  setPose(pose);
-  return controller_interface::return_type::OK;
+  return setPose(pose) ? controller_interface::return_type::OK : controller_interface::return_type::ERROR;
 }
 
-void CartesianPoseExampleController::setPose(const std::array<double, kPoseSize>& pose) {
+bool CartesianPoseExampleController::setPose(const std::array<double, kPoseSize>& pose) {
   for (int i = 0; i < kPoseSize; ++i) {
-    command_interfaces_[i].set_value(pose[i]);
+    if (!command_interfaces_[i].set_value(pose[i])) {
+      return false;
+    }
   }
+  return true;
 }
 
 CallbackReturn CartesianPoseExampleController::on_init() {
@@ -94,7 +95,9 @@ CallbackReturn CartesianPoseExampleController::on_activate(
     initial_pose_[i] = state_interfaces_[i].get_value();
   }
   // Command the start pose right away, so the hardware never forwards a stale command
-  setPose(initial_pose_);
+  if (!setPose(initial_pose_)) {
+    return CallbackReturn::ERROR;
+  }
   init_time_ = rclcpp::Duration(0, 0);
   hold_elapsed_ = rclcpp::Duration(0, 0);
   return CallbackReturn::SUCCESS;

@@ -76,7 +76,9 @@ controller_interface::return_type CartesianVelocityExampleController::update(
   double v_y = radius * rate * std::cos(phase);
   std::array<double, 6> command = {{v_x, v_y, 0.0, 0.0, 0.0, 0.0}};
   for(int i = 0; i < 6; i++){
-    command_interfaces_[i].set_value(command[i]);
+    if (!command_interfaces_[i].set_value(command[i])) {
+      return controller_interface::return_type::ERROR;
+    }
   }
   return controller_interface::return_type::OK;
 }

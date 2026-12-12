@@ -54,7 +54,9 @@ controller_interface::return_type JointPositionExampleController::update(
   if (hold_elapsed_ < hold_duration_) {
     hold_elapsed_ = hold_elapsed_ + period;
     for (int i = 0; i < num_joints; ++i) {
-      command_interfaces_[i].set_value(initial_q_(i));
+      if (!command_interfaces_[i].set_value(initial_q_(i))) {
+        return controller_interface::return_type::ERROR;
+      }
     }
     return controller_interface::return_type::OK;
   }
@@ -62,7 +64,9 @@ controller_interface::return_type JointPositionExampleController::update(
 
   double delta_angle = M_PI / 16 * (1 - std::cos(M_PI / 2.0 * init_time_.seconds())) * 0.5;
   for (int i = 0; i < num_joints; ++i) {
-        command_interfaces_[i].set_value(initial_q_(i) + delta_angle);
+    if (!command_interfaces_[i].set_value(initial_q_(i) + delta_angle)) {
+      return controller_interface::return_type::ERROR;
+    }
   }
   return controller_interface::return_type::OK;
 }
@@ -101,7 +105,9 @@ CallbackReturn JointPositionExampleController::on_activate(
   }
   // Command the start position right away, so the hardware never forwards a stale command
   for (int i = 0; i < num_joints; ++i) {
-    command_interfaces_[i].set_value(initial_q_(i));
+    if (!command_interfaces_[i].set_value(initial_q_(i))) {
+      return CallbackReturn::ERROR;
+    }
   }
   start_time_ = this->get_node()->now();
   init_time_ = rclcpp::Duration(0, 0);

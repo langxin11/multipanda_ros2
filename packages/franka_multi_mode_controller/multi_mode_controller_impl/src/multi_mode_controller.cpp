@@ -72,7 +72,9 @@ controller_interface::return_type MultiModeController::update(
   int k = 0;
   for(auto& arm : arms_){
     for (int i = 0; i < num_joints; i++) {
-      command_interfaces_[k].set_value(arm.tau_[i]);
+      if (!command_interfaces_[k].set_value(arm.tau_[i])) {
+        return controller_interface::return_type::ERROR;
+      }
       k++; // BIG assumption: That the command interfaces are always in the same order
     }
   }

@@ -49,7 +49,7 @@ class CartesianPoseExampleController : public controller_interface::ControllerIn
   const rclcpp::Duration hold_duration_ = rclcpp::Duration::from_seconds(0.1);
   rclcpp::Duration hold_elapsed_ = rclcpp::Duration(0, 0);
   std::string poseInterfaceName(int index) const;
-  void setPose(const std::array<double, kPoseSize>& pose);
+  bool setPose(const std::array<double, kPoseSize>& pose);
 };
 
 }  // namespace franka_example_controllers

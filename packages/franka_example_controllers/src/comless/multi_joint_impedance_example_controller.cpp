@@ -68,7 +68,9 @@ controller_interface::return_type MultiJointImpedanceExampleController::update(
         arm.k_gains_.cwiseProduct(q_goal - arm.q_) + arm.d_gains_.cwiseProduct(-arm.dq_filtered_);
 
     for (int i = 0; i < num_joints; i++) {
-      command_interfaces_[k].set_value(tau_d_calculated(i));
+      if (!command_interfaces_[k].set_value(tau_d_calculated(i))) {
+        return controller_interface::return_type::ERROR;
+      }
       k++; // BIG assumption: That the command interfaces are always in the same order
     }
   }

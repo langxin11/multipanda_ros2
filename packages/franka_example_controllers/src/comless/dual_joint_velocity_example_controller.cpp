@@ -57,15 +57,10 @@ controller_interface::return_type DualJointVelocityExampleController::update(
   init_time_ = init_time_ + period;
   double omega = 0.1 * std::sin(init_time_.seconds());
   size_t k = 0;
-  for(auto& arm_container_pair : arms_){
-    auto &arm = arm_container_pair.second;
-
+  for (size_t arm = 0; arm < arms_.size(); ++arm) {
     for (int i = 0; i < num_joints; i++) {
-      if(i > 2 && i < 7){
-        command_interfaces_[k].set_value(omega);
-      }
-      else{
-        command_interfaces_[k].set_value(0);
+      if (!command_interfaces_[k].set_value(i > 2 && i < 7 ? omega : 0.0)) {
+        return controller_interface::return_type::ERROR;
       }
       k++; // BIG assumption: That the command interfaces are always in the same order
     }

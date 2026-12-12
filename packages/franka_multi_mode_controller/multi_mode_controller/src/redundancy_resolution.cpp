@@ -671,10 +671,10 @@ ControlOutput wholeBodyController(const Matrix<double, 6, 2>& X_task, const Vect
     static MatrixXd Xdot_prev(6,2);
     static double prev_time = -1; // Static variable to store the time of the previous call
     MatrixXd Jdot_reduced = MatrixXd::Zero(12, 16); // Variable to store the computed rate of change of Jreduced
-    double deltaTime;
+    double deltaTime = 0.0;
 
-    // Check if prev_time is initialized
-    if (prev_time >= 0) {
+    // Seed the history without differentiating or integrating on startup or clock resets.
+    if (prev_time >= 0 && currentTime > prev_time) {
         deltaTime = currentTime - prev_time;
         Jdot_reduced = (Jreduced - prev_Jreduced) / deltaTime;
     }

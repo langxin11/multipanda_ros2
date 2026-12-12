@@ -48,7 +48,9 @@ JointImpedanceController::update(
       k_gains_.cwiseProduct(q_goal - q_) + d_gains_.cwiseProduct(
         -dq_filtered_) + coriolis;
   for (int i = 0; i < num_joints; ++i) {
-    command_interfaces_[i].set_value(tau_d_calculated(i));
+    if (!command_interfaces_[i].set_value(tau_d_calculated(i))) {
+      return controller_interface::return_type::ERROR;
+    }
   }
   return controller_interface::return_type::OK;
 }

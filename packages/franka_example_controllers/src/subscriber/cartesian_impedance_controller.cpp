@@ -144,7 +144,9 @@ controller_interface::return_type CartesianImpedanceController::update(
 
   // Applying the calculated torques to each joint of the robot
   for (int i = 0; i < num_joints; ++i) {
-    command_interfaces_[i].set_value(tau_d(i));
+    if (!command_interfaces_[i].set_value(tau_d(i))) {
+      return controller_interface::return_type::ERROR;
+    }
   }
 
   // Indicating that the update was successful
