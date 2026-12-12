@@ -17,6 +17,9 @@
 默认第 2、4 轴各转动约 15°，法兰朝下。关节反馈稳定且各轴到位后，程序从实际法兰位置
 重新规划，在基座 XY 平面画直径 10 cm 的圆。已经在容差内时会跳过准备动作，仍会复核到位误差。
 
+画圆窗口使用项目内的 `panda_rviz` 加载同一份 [RViz 配置](rviz/circle.rviz)。
+关闭最后一个窗口时会同步停止渲染定时器，避免 Qt 在退出时继续绘制。系统 RViz 保持原样。
+
 ### 修改仿真参数
 
 直接编辑 [config/circle_sim.yaml](config/circle_sim.yaml)，保存后重新运行 `./panda demo circle` 即可。

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate the circle learning demo in fresh MuJoCo sessions; never use real hardware."""
 import argparse
+from contextlib import ExitStack
 from datetime import datetime
 import json
 import os
@@ -15,9 +16,14 @@ import numpy as np
 SIM_CONFIG = Path(__file__).resolve().parents[1] / 'packages/franka_learning_demos/config/circle_sim.yaml'
 
 
-def stop(process):
+def stop(process, *, terminal=False):
     if process.poll() is None:
-        process.send_signal(signal.SIGINT)
+        if terminal:
+            # Ctrl+C reaches the foreground group once. Noninteractive launch
+            # instead forwards SIGINT itself, so only signal its parent below.
+            os.killpg(process.pid, signal.SIGINT)
+        else:
+            process.send_signal(signal.SIGINT)
         try:
             process.wait(timeout=15)
         except subprocess.TimeoutExpired:
@@ -30,8 +36,13 @@ def stop(process):
 
 
 def run(command, logfile, env, ready=None, screenshot=None):
-    with logfile.open('w') as stream:
-        process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL,
+    with logfile.open('w') as stream, ExitStack() as fds:
+        stdin = subprocess.DEVNULL
+        if ready is not None:
+            master, stdin = os.openpty()
+            fds.callback(os.close, master)
+            fds.callback(os.close, stdin)
+        process = subprocess.Popen(command, env=env, stdin=stdin,
                                    stdout=stream, stderr=subprocess.STDOUT,
                                    start_new_session=True)
         try:
@@ -47,12 +58,12 @@ def run(command, logfile, env, ready=None, screenshot=None):
             if process.poll() is None:
                 raise TimeoutError(f'Timed out: {logfile}')
         finally:
-            stop(process)
+            stop(process, terminal=ready is not None)
 
 
 def launch_case(root, name, extra, domain, gui=False, screenshot=False):
     destination = root / name
-    args = ['ros2', 'launch', '-n', 'franka_learning_demos', 'circle.launch.py',
+    args = ['ros2', 'launch', 'franka_learning_demos', 'circle.launch.py',
             f'gui:={str(gui).lower()}', f'keep_alive:={str(gui).lower()}',
             f'config_file:={SIM_CONFIG}', f'output_dir:={destination}', f'domain_id:={domain}', *extra]
     run(args, root / f'{name}.log', os.environ,
@@ -63,6 +74,9 @@ def launch_case(root, name, extra, domain, gui=False, screenshot=False):
     result['shutdown_clean'] = 'failed to terminate' not in logs and 'process has died' not in logs
     result['shutdown_escalated'] = 'failed to terminate' in logs
     result['demo_shutdown_clean'] = bool(re.search(r'\[circle_demo-\d+\]: process has finished cleanly', logs))
+    if gui:
+        result['rviz_shutdown_clean'] = bool(re.search(r'\[panda_rviz-\d+\]: process has finished cleanly', logs))
+        assert result['rviz_shutdown_clean'], f'RViz did not exit cleanly, see {root / (name + ".log")}'
     return result
 
 

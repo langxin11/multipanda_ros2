@@ -42,7 +42,8 @@ def start(context):
         simulation, demo]
     if gui:
         actions.append(Node(
-            package='rviz2', executable='rviz2', arguments=['-d', str(share / 'rviz/circle.rviz')],
+            package='franka_moveit_config', executable='panda_rviz',
+            arguments=['-d', str(share / 'rviz/circle.rviz')],
             parameters=[{'use_sim_time': True}], output='log'))
     return actions
 
