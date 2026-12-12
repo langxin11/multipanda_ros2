@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from time import monotonic
+from time import monotonic, sleep
 
 MIRRORS = {
     'ustc': 'https://mirrors.ustc.edu.cn',
@@ -19,6 +19,48 @@ ROS_KEY = Path('/usr/share/keyrings/ros2-archive-keyring.gpg')
 UBUNTU_KEY = Path('/usr/share/keyrings/ubuntu-archive-keyring.gpg')
 ESM = Path('/etc/apt/sources.list.d')
 INSTALL = ['install', '--no-remove', '--no-install-recommends']
+LOCKS = ('/var/lib/apt/lists/lock', '/var/cache/apt/archives/lock',
+         '/var/lib/dpkg/lock-frontend', '/var/lib/dpkg/lock')
+LOCK_TIMEOUT = 900
+
+
+def apt_lock_holder():
+    """只读查询 Linux 内核锁。锁文件在任务结束后通常仍然存在。"""
+    files = {}
+    for path in LOCKS:
+        try:
+            stat = os.stat(path)
+        except OSError:
+            continue
+        key = f'{os.major(stat.st_dev):02x}:{os.minor(stat.st_dev):02x}:{stat.st_ino}'
+        files[key] = path
+    try:
+        for line in Path('/proc/locks').read_text().splitlines():
+            fields = line.split()
+            if len(fields) >= 6 and fields[1] == 'POSIX' and fields[5] in files:
+                return fields[4], files[fields[5]]
+    except OSError:
+        pass  # /proc 受限时由 apt 自己检查锁。
+    return None
+
+
+def wait_for_apt():
+    start = monotonic()
+    next_notice = start
+    while holder := apt_lock_holder():
+        pid, path = holder
+        now = monotonic()
+        if now - start >= LOCK_TIMEOUT:
+            raise SystemExit(f'等待超时，进程 {pid} 仍占用 {path}。请检查系统更新进度，'
+                             '完成后重跑原命令，无需删除锁文件。')
+        if now >= next_notice:
+            print(f'进程 {pid} 正在使用 {path}，已等待 {int(now - start)} 秒。'
+                  f'释放后自动继续，最多等待 {LOCK_TIMEOUT // 60} 分钟。Ctrl+C 可取消本次等待。',
+                  flush=True)
+            next_notice = now + 30
+        sleep(3)
+    if next_notice != start:
+        print('APT 锁已释放，继续安装。')
 
 
 def output(*args):
@@ -116,9 +158,18 @@ def source_options(file):
 
 
 def refresh(options, *, sudo=False):
-    subprocess.run((['sudo'] if sudo else []) + ['apt-get', *options, '-q', 'update',
-                   '--error-on=any', '-o', 'Acquire::Retries=2', '-o', 'Acquire::https::Timeout=15'],
-                   check=True)
+    cmd = ['apt-get', *options, '-q', 'update', '--error-on=any',
+           '-o', 'Acquire::Retries=2', '-o', 'Acquire::https::Timeout=15']
+    if sudo:
+        cmd = ['sudo', *cmd]
+    try:
+        subprocess.run(cmd, check=True)
+    except subprocess.CalledProcessError as exc:
+        # 等待 sudo 认证时系统更新仍可能抢先获得索引锁。只重试索引刷新。
+        if not sudo or exc.returncode != 100 or not apt_lock_holder():
+            raise
+        wait_for_apt()
+        subprocess.run(cmd, check=True)
 
 
 def check_options(tmp, text, esm):
@@ -195,6 +246,7 @@ def main(mode, mirror, deb, *packages):
                 print('仅检查系统已有的 APT 索引。')
             plan(options, packages)
             return
+        wait_for_apt()
         if not ROS_KEY.exists() and not existing:
             subprocess.run(['sudo', 'dpkg', '-i', deb], check=True)
         text = ''
@@ -204,8 +256,10 @@ def main(mode, mirror, deb, *packages):
             text = sources(selected, ROS_KEY) + esm
         with install_options(text) as options:
             refresh(options, sudo=True)
+            wait_for_apt()
             plan(options, packages, sudo=True)
-            subprocess.run(['sudo', 'apt-get', *options, *INSTALL, *packages], check=True)
+            subprocess.run(['sudo', 'apt-get', *options, '-o', f'DPkg::Lock::Timeout={LOCK_TIMEOUT}',
+                            *INSTALL, *packages], check=True)
 
 
 if __name__ == '__main__':

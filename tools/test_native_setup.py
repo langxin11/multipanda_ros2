@@ -1,5 +1,6 @@
 """原生安装入口的离线测试。不会调用 sudo 或安装软件包。"""
 from contextlib import redirect_stdout
+import fcntl
 import hashlib
 import io
 import os
@@ -16,6 +17,36 @@ from native import apt_setup as apt  # noqa: E402
 
 
 class AptSetup(unittest.TestCase):
+    def test_real_posix_lock_not_just_file_presence(self):
+        with tempfile.NamedTemporaryFile() as lock, patch.object(apt, 'LOCKS', (lock.name,)):
+            self.assertIsNone(apt.apt_lock_holder())
+            fcntl.lockf(lock, fcntl.LOCK_EX)
+            self.assertEqual(apt.apt_lock_holder(), (str(os.getpid()), lock.name))
+            fcntl.lockf(lock, fcntl.LOCK_UN)
+            self.assertIsNone(apt.apt_lock_holder())
+
+    def test_refresh_retries_once_when_an_updater_wins_the_race(self):
+        busy = ('903731', '/var/lib/apt/lists/lock')
+        error = subprocess.CalledProcessError(100, ['sudo', 'apt-get'])
+        with patch.object(apt, 'apt_lock_holder', side_effect=[busy, busy, None]), \
+             patch.object(apt, 'sleep') as sleep, redirect_stdout(io.StringIO()), \
+             patch.object(subprocess, 'run', side_effect=[error, None]) as run:
+            apt.refresh([], sudo=True)
+            sleep.assert_called_once()
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+
+    def test_wait_timeout_and_unrelated_error(self):
+        with patch.object(apt, 'apt_lock_holder', return_value=('42', 'lock')), \
+             patch.object(apt, 'monotonic', side_effect=[0, apt.LOCK_TIMEOUT]), \
+             self.assertRaisesRegex(SystemExit, '等待超时.*42'):
+            apt.wait_for_apt()
+        with patch.object(apt, 'apt_lock_holder', return_value=None), \
+             patch.object(subprocess, 'run', side_effect=subprocess.CalledProcessError(100, ['apt-get'])) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                apt.refresh([], sudo=True)
+            self.assertEqual(run.call_count, 1)
+
     def test_auto_prefers_current_security_index_then_speed(self):
         ranks = {'ustc': (-10, -8, -6, 0.7), 'tuna': (-10, -8, -6, 0.9),
                  'huawei': (-9, -8, -6, 0.1)}
@@ -31,7 +62,8 @@ class AptSetup(unittest.TestCase):
                 apt.choose('auto', apt.ROS_KEY)
 
     def test_system_check_uses_cache_only(self):
-        with patch.object(apt, 'inspect_system'), patch.object(subprocess, 'run') as run:
+        with patch.object(apt, 'inspect_system'), patch.object(subprocess, 'run') as run, \
+             patch.object(apt, 'wait_for_apt', side_effect=AssertionError('预检不等待系统锁')):
             run.return_value.returncode = 0
             run.return_value.stdout = '0 upgraded, 3 newly installed, 0 to remove'
             with redirect_stdout(io.StringIO()):
@@ -54,6 +86,7 @@ class AptSetup(unittest.TestCase):
 
     def test_failed_plan_stops_before_install_and_cleans_up(self):
         with patch.object(apt, 'ROS_KEY', Path(__file__)), patch.object(apt, 'inspect_system'), \
+             patch.object(apt, 'wait_for_apt'), \
              patch.object(apt, 'choose', return_value='ustc'), patch.object(apt, 'refresh'), \
              patch.object(apt, 'output', return_value='/run/temp.sources'), \
              patch.object(apt, 'plan', side_effect=SystemExit(1)), patch.object(subprocess, 'run') as run:
