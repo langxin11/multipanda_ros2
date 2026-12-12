@@ -8,6 +8,26 @@ import rclpy
 from rclpy.signals import SignalHandlerOptions
 
 
+class SimJointStatePublisher(JointStatePublisher):
+    def init_urdf(self, xmldom):
+        joints, names, dependent = super().init_urdf(xmldom)
+        # Until the broadcaster starts, use the same initial pose as the
+        # MuJoCo hardware plugin. Explicit zeros overrides still take priority.
+        for control in xmldom.getElementsByTagName('ros2_control'):
+            for joint in control.getElementsByTagName('joint'):
+                name = joint.getAttribute('name')
+                if name not in joints or name in self.zeros:
+                    continue
+                for param in joint.getElementsByTagName('param'):
+                    if param.getAttribute('name') == 'initial_position':
+                        position = float(param.firstChild.data)
+                        joints[name]['zero'] = position
+                        if self.pub_def_positions:
+                            joints[name]['position'] = position
+                        break
+        return joints, names, dependent
+
+
 def main():
     # Do not invalidate the context while a subscription is taking a message.
     stopping = False
@@ -19,7 +39,7 @@ def main():
     signal.signal(signal.SIGINT, request_stop)
     signal.signal(signal.SIGTERM, request_stop)
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
-    node = JointStatePublisher(None)
+    node = SimJointStatePublisher(None)
     try:
         while rclpy.ok() and not stopping:
             rclpy.spin_once(node, timeout_sec=0.1)
