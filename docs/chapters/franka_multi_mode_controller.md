@@ -279,7 +279,7 @@ Controller[] controllers
 where the return argument `controllers` contain the information.
 
 ### Configuring the launch yaml
-To use the MMC, you need to first add it in the corresponding `.yaml` file that is loaded up by the launch file in `franka_bringup`. A real-robot example is [single_multimode.yaml](../../franka_bringup/config/real/single_multimode.yaml); the simulation configuration is [single_sim_controllers.yaml](../../franka_bringup/config/sim/single_sim_controllers.yaml). On Jazzy, pass the selected file to the spawner with `--param-file`. The MMC is listed like any other `ros2_control` controller, with additional parameters to define which controllets you want to load up, the resources they need, and what controllet you want the MMC to run by default when it is activated:
+To use the MMC, you need to first add it in the corresponding `.yaml` file that is loaded up by the launch file in `franka_bringup`. A real-robot example is [single_multimode.yaml](../../packages/franka_bringup/config/real/single_multimode.yaml); the simulation configuration is [single_sim_controllers.yaml](../../packages/franka_bringup/config/sim/single_sim_controllers.yaml). On Jazzy, pass the selected file to the spawner with `--param-file`. The MMC is listed like any other `ros2_control` controller, with additional parameters to define which controllets you want to load up, the resources they need, and what controllet you want the MMC to run by default when it is activated:
 ``` yaml
 multi_mode_controller:
   ros__parameters:
@@ -298,10 +298,10 @@ multi_mode_controller:
 ```
 Each loaded controllet has its own set of internal variables, e.g. parameters and desired pose. They are not shared across controllets.
 
-For a multi-arm example, see [dual_multimode.yaml](../../franka_bringup/config/real/dual_multimode.yaml).
+For a multi-arm example, see [dual_multimode.yaml](../../packages/franka_bringup/config/real/dual_multimode.yaml).
 
 ### Other resources
-See [tools/verify_jazzy.py](../../tools/verify_jazzy.py) for simulation controller switching and goal publication, and the [motion generator guide](../../franka_multi_mode_controller/panda_motion_generators/Felix_README.md) for action-based examples. The former `mmc_demo_script.py` is not tracked in this repository.
+See [tools/verify_jazzy.py](../../tools/verify_jazzy.py) for simulation controller switching and goal publication, and the [motion generator guide](../../packages/franka_multi_mode_controller/panda_motion_generators/Felix_README.md) for action-based examples. The former `mmc_demo_script.py` is not tracked in this repository.
 
 ## Other chapters
 - [Back to main](../main.md)

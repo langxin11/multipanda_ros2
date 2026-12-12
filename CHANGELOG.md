@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+* Moved project ROS 2 packages under `packages/`. Package names, launch commands,
+  submodule locations and experiment output directories are unchanged.
+
 ## Updated 2026-11-06
 * Added a simulation-only circle learning demo with MoveIt path validation,
   synchronized trajectory recording, RViz overlays, plots and a Chinese exercise guide.

@@ -9,7 +9,7 @@ from the container workspace after `source install/setup.bash`.
 The installed launch files retain their filenames, even though the source files
 are organized into `launch/real`, `launch/sim`, and `launch/mixed`.
 
-| Entry point | Configuration under `franka_bringup/config/` |
+| Entry point | Configuration under `packages/franka_bringup/config/` |
 |---|---|
 | `franka.launch.py` | `real/single_controllers.yaml` |
 | `dual_franka.launch.py` | `real/dual_controllers.yaml` |
@@ -66,7 +66,7 @@ ros2 launch franka_bringup franka_sim.launch.py \
   unpause:=true headless:=true no_render:=true use_rviz:=false
 ```
 
-The single-arm scene is `franka_description/mujoco/franka/scene.xml`; the dual-arm
+The single-arm scene is `packages/franka_description/mujoco/franka/scene.xml`; the dual-arm
 scene is `dual_scene.xml`. URDF/xacro names, MuJoCo joint/body/actuator names and
 controller `arm_id` values must agree. Renaming a launch argument alone does not
 rename the XML model. See [robot descriptions](franka_description.md).
@@ -77,7 +77,7 @@ Real-robot launch files start Jazzy's `controller_manager/ros2_control_node`.
 The retained `franka_control2_node` executable forwards to that same node for
 compatibility. In simulation, `mujoco_ros/mujoco_node` loads the
 `mujoco_ros2_control::MujocoRos2ControlPlugin`, which hosts the controller manager.
-The include is [launch_mujoco_ros_server.launch](../../franka_bringup/launch/sim/launch_mujoco_ros_server.launch).
+The include is [launch_mujoco_ros_server.launch](../../packages/franka_bringup/launch/sim/launch_mujoco_ros_server.launch).
 It leaves the node name unset so a global name remapping is not applied to the
 embedded controller-manager nodes.
 
@@ -123,11 +123,11 @@ Node(
 `controllers_yaml` is the installed absolute path for the selected configuration.
 Use `--inactive` when loading a controller for inspection before activation.
 Controllers claiming the same command interfaces must be switched, rather than
-activated together. See the [custom controller tutorial](../../franka_example_controllers/README.md).
+activated together. See the [custom controller tutorial](../../packages/franka_example_controllers/README.md).
 
 Simulation YAMLs additionally contain the `mujoco_server.ros__parameters.MujocoPlugins`
 block. Preserve this block when adding controllers. The current example is
-[single_sim_controllers.yaml](../../franka_bringup/config/sim/single_sim_controllers.yaml).
+[single_sim_controllers.yaml](../../packages/franka_bringup/config/sim/single_sim_controllers.yaml).
 
 ## Other chapters
 

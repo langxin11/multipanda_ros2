@@ -14,12 +14,12 @@ In each of the following sections, in-depth details about the various parts of t
 ## Installation guide
 Please see the [中文 Jazzy installation guide](../README.zh-CN.md) for installation
 instructions and the [validation report](jazzy-validation.zh-CN.md) for tested scope.
-The [controller tutorial](../franka_example_controllers/README.md) covers package
+The [controller tutorial](../packages/franka_example_controllers/README.md) covers package
 names, plugin aliases and the Jazzy `spawner --param-file` workflow.
 
 ## In-depth documentation
 
-### [Learning demo: circle planning and trajectory analysis](../franka_learning_demos/README.md)
+### [Learning demo: circle planning and trajectory analysis](../packages/franka_learning_demos/README.md)
 
 A simulation-only first exercise with MoveIt Cartesian planning, synchronized
 controller reference/feedback, RViz paths, CSV records and reproducible figures.
@@ -47,8 +47,8 @@ A compatibility executable that forwards to Jazzy's installed `controller_manage
 
 ### franka_example_controllers
 A series of example controllers for both one-arm and two-arm cases, some written by Franka Emika, some by me. It is intended to be used as a starting point for writing a new controller.
-See [src/subscriber/cartesian_impedance_controller.cpp](../franka_example_controllers/src/subscriber/cartesian_impedance_controller.cpp)
-and its [header](../franka_example_controllers/include/franka_example_controllers/subscriber/cartesian_impedance_controller.hpp)
+See [src/subscriber/cartesian_impedance_controller.cpp](../packages/franka_example_controllers/src/subscriber/cartesian_impedance_controller.cpp)
+and its [header](../packages/franka_example_controllers/include/franka_example_controllers/subscriber/cartesian_impedance_controller.hpp)
 for the structure of a controller with a goal subscription.
 
 It is split into two categories: a `comless` group, which is the collection of example controllers from Franka that execute a hard-coded trajectory, and has no subscribers. The `subscriber` group, as the name implies, includes a subscriber which you can publish goal messages to.

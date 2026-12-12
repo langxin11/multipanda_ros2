@@ -3,6 +3,19 @@
 本分支面向 Franka Panda，提供单臂、双臂的 ros2_control 接口与 MuJoCo 仿真。
 开发脚本采用中文提示。依赖安装在 Docker 镜像内，源码在宿主机编辑，构建结果保存在 Docker 工作区卷中。
 
+## 按任务找入口
+
+| 任务 | 入口 |
+|---|---|
+| 首次运行 | [快速开始](#快速开始) · [仿真画圆](packages/franka_learning_demos/README.md) |
+| 连接 Panda | [真机使用](#真机使用) · [触觉夹爪与相机配置](docs/real_tactile_panda.zh-CN.md) |
+| 修改启动参数或规划配置 | [机械臂启动](packages/franka_bringup/) · [MoveIt](packages/franka_moveit_config/) |
+| 开发控制器 | [多模式控制器](packages/franka_multi_mode_controller/) · [自定义控制器教程](packages/franka_example_controllers/README.md) |
+| 维护模型与硬件接口 | [Panda 模型和 MuJoCo 场景](packages/franka_description/) · [硬件接口](packages/franka_hardware/) |
+
+本仓库维护的 ROS 2 包集中在 [packages/](packages/)，脚本在 [tools/](tools/)，文档在 [docs/](docs/)。
+MuJoCo 和触觉夹爪模型是独立的 Git 子模块，仍位于仓库根目录。
+
 ## 快速开始
 
 在本仓库的 `jazzy` 分支根目录执行：
@@ -18,7 +31,7 @@
 ./tools/setup_env --build-arg BUILD_JOBS=2
 ```
 
-进入容器后：
+进入容器后执行以下命令。如果工作区使用过旧目录布局，请在首次构建时给第一条命令加上 `--cmake-clean-cache`，刷新 CMake 缓存中的源码路径。ROS 包名和启动命令保持不变。
 
 ```bash
 ./src/tools/build_jazzy
@@ -51,9 +64,9 @@ ros2 launch franka_learning_demos circle.launch.py
 
 此入口在独立 ROS 域中启动单臂 MuJoCo，自动画圆，并显示目标与实际轨迹，保存 CSV、
 误差指标及 PNG/SVG 图表。它仅支持仿真。无界面批处理加 `gui:=false keep_alive:=false`。
-操作步骤、结果解读和三个学习实验见[学习任务 1](franka_learning_demos/README.md)。
+操作步骤、结果解读和三个学习实验见[学习任务 1](packages/franka_learning_demos/README.md)。
 统一的数据目录、离线分析和 maniplot 绘图见[实验记录说明](docs/experiments.zh-CN.md)。
-已跑通单臂无夹爪 Panda 的 MoveIt 后，可用独立的[真机画圆入口](franka_learning_demos/README.md#真机画圆)。
+已跑通单臂无夹爪 Panda 的 MoveIt 后，可用独立的[真机画圆入口](packages/franka_learning_demos/README.md#真机画圆)。
 
 ## 无界面运行与自动验证
 
@@ -107,8 +120,8 @@ colcon test-result --verbose
 本分支使用系统 Eigen，无需卸载或另装旧版。Python 常用依赖通过 apt 安装；
 额外 Python 包应放在可访问系统 ROS 包的虚拟环境中，不向系统 Python 全局执行 `pip install`。
 
-进一步阅读：[模块文档](docs/main.md)、[自定义控制器教程](franka_example_controllers/README.md)、
-[多模式运动生成器说明](franka_multi_mode_controller/panda_motion_generators/Felix_README.md)。
+进一步阅读：[模块文档](docs/main.md)、[自定义控制器教程](packages/franka_example_controllers/README.md)、
+[多模式运动生成器说明](packages/franka_multi_mode_controller/panda_motion_generators/Felix_README.md)。
 教程中的 `franka_controllers/JointImpedanceController` 等名称是保留的插件别名，
 实际 ROS 包名仍是 `franka_example_controllers`。
 

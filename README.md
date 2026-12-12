@@ -19,9 +19,14 @@ Work is ongoing to integrate FR3 into the architecture.
 
 ## Documentation
 
+Project ROS 2 packages live in [packages/](packages/). Start with
+[bringup](packages/franka_bringup/), [MoveIt](packages/franka_moveit_config/),
+or the [circle demo](packages/franka_learning_demos/README.md).
+The [tools/](tools/) directory and both Git submodules remain at the repository root.
+
 Documentation for this project is available [here](./docs/main.md).
 Start with the [中文 Jazzy guide](README.zh-CN.md); the
-[custom controller tutorial](franka_example_controllers/README.md) explains the
+[custom controller tutorial](packages/franka_example_controllers/README.md) explains the
 current package paths, retained plugin aliases, and Jazzy controller loading.
 
 ## Working features
@@ -46,7 +51,7 @@ remaining gaps are recorded in [the validation report](docs/jazzy-validation.zh-
         * Gravity for now just returns the corresponding `qfrc_gravcomp` force from mujoco.
         * Coriolis = `qfrc_bias - qfrc_gravcomp`
     * Camera is available as part of `mujoco_ros_pkg`'s features. You can simply add a `<camera>` object in your mujoco XML file, and the package will handle them.
-    * With the forked repository's `mujoco_ros2_control_system` package, you can easily add components with additional degrees of freedom to your robot. Take a look at `garmi_packages/garmi_description/robots/*.ros2_control.xacro` for an example on how to do this.
+    * With the forked repository's `mujoco_ros2_control_system` package, you can easily add components with additional degrees of freedom to your robot. Take a look at `packages/garmi_packages/garmi_description/robots/*.ros2_control.xacro` for an example on how to do this.
 
 ## Known issues
 * MoveIt launch files still reference the old MongoDB node when `db:=true`.
@@ -60,6 +65,8 @@ remaining gaps are recorded in [the validation report](docs/jazzy-validation.zh-
 This branch targets ROS 2 Jazzy on Ubuntu 24.04. Build the development image with
 `./tools/setup_env`, enter it with `./run`, then run `./src/tools/build_jazzy`.
 Use `./run --headless` for SSH or automated simulation checks.
+When upgrading an existing workspace to the `packages/` layout, run
+`./src/tools/build_jazzy --cmake-clean-cache` once to refresh cached source paths.
 
 The MuJoCo submodule is pinned and adapted by `./tools/prepare_jazzy`; its patch is
 tracked in this repository. See the Chinese guide for dependency versions, launch

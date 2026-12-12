@@ -1,6 +1,6 @@
 # 自定义 Franka 控制器（ROS 2 Jazzy）
 
-先按[中文安装指南](../README.zh-CN.md)完成 Ubuntu 24.04 / Jazzy 环境和工作区构建。
+先按[中文安装指南](../../README.zh-CN.md)完成 Ubuntu 24.04 / Jazzy 环境和工作区构建。
 以下命令在容器工作区 `~/multipanda_ws` 中执行；每个新终端先运行
 `source install/setup.bash`。原生工作区使用自己的 `install/setup.bash`。
 
@@ -66,7 +66,7 @@ PLUGINLIB_EXPORT_CLASS(franka_example_controllers::MyController,
 | 单臂基础真机入口 | `config/real/single_controllers.yaml` |
 | 双臂基础真机入口 | `config/real/dual_controllers.yaml` |
 
-MoveIt 使用 `franka_moveit_config/config/` 下的独立配置。不要在未核对 launch
+MoveIt 使用 `packages/franka_moveit_config/config/` 下的独立配置。不要在未核对 launch
 文件时修改另一个场景的 YAML。以下片段需要合并进现有 YAML，不能覆盖整个文件：
 
 ```yaml
@@ -100,7 +100,7 @@ Jazzy 的 spawner 需要显式传入 `--param-file`。确认实现和资源占�
 占用相同命令接口的旧控制器，再激活新控制器。默认单臂仿真启动的是
 `cartesian_impedance_controller`；也可以通过
 `ros2 run rqt_controller_manager rqt_controller_manager` 查看和切换状态。
-真机入口及当前验证范围见[中文指南](../README.zh-CN.md#真机使用)。
+真机入口及当前验证范围见[中文指南](../../README.zh-CN.md#真机使用)。
 
 ## 现有目标消息接口
 
@@ -135,4 +135,4 @@ msg.data = [px, py, pz,
 这两个订阅控制器不负责全局避障或完整轨迹规划，发送目标前需要自行处理连续性和范围。
 
 多模式控制器使用另一套消息和服务，参见
-[多模式控制器文档](../docs/chapters/franka_multi_mode_controller.md)，不要混用两套接口。
+[多模式控制器文档](../../docs/chapters/franka_multi_mode_controller.md)，不要混用两套接口。

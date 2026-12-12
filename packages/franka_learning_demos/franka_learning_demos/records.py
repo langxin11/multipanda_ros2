@@ -19,8 +19,8 @@ TRACKING_COLUMNS = ['stamp_s', 'trajectory_time_s', 'ref_x_m', 'ref_y_m', 'ref_z
 
 def experiment_root():
     """Find the source checkout in both the host and the Docker workspace."""
-    for candidate in (Path(__file__).resolve().parents[2], Path.cwd(), Path.cwd() / 'src'):
-        if (candidate / 'franka_learning_demos/package.xml').is_file():
+    for candidate in (Path(__file__).resolve().parents[3], Path.cwd(), Path.cwd() / 'src'):
+        if (candidate / 'packages/franka_learning_demos/package.xml').is_file():
             return candidate / 'experiments'
     return Path.cwd() / 'experiments'
 

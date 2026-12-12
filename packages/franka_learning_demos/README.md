@@ -2,11 +2,11 @@
 
 目标：独立完成“读取当前状态 → 生成笛卡尔路径 → 规划 → 执行 → 记录 → 分析”。
 本例使用 ROS 2 Jazzy，提供单臂 MuJoCo 启动和连接既有真机 MoveIt 会话的入口。
-数据目录和离线分析方法见[实验记录说明](../docs/experiments.zh-CN.md)。
+数据目录和离线分析方法见[实验记录说明](../../docs/experiments.zh-CN.md)。
 
 ## 仿真运行
 
-按[中文安装指南](../README.zh-CN.md)进入已完成全工作区构建的容器。
+按[中文安装指南](../../README.zh-CN.md)进入已完成全工作区构建的容器。
 以下命令在容器 `~/multipanda_ws` 中执行：
 
 ```bash
@@ -43,11 +43,11 @@ ros2 launch franka_learning_demos circle.launch.py plan_only:=true
 每次运行的结果保存在源码仓库的 `experiments/circle/sim/日期-时间-微秒/`，
 终端会打印绝对路径。容器默认写入源码挂载目录，宿主机可直接查看。
 可通过 `output_dir:=绝对路径` 指定一个尚不存在的实验目录，已有目录不会被覆盖。
-完整目录约定与离线分析方法见[实验记录说明](../docs/experiments.zh-CN.md)。
+完整目录约定与离线分析方法见[实验记录说明](../../docs/experiments.zh-CN.md)。
 
 ## 真机画圆
 
-真机入口面向单臂无夹爪 Panda，沿用[真机 MoveIt 会话](../README.zh-CN.md#控制入口)。
+真机入口面向单臂无夹爪 Panda，沿用[真机 MoveIt 会话](../../README.zh-CN.md#控制入口)。
 模型和现场都应为无夹爪、无工具配置。它通过 FCI 会话已有的 ROS 接口工作。
 
 在容器工作区构建并加载包。如果真机 MoveIt 已启动，从另一个终端进入同一个容器，
@@ -60,7 +60,7 @@ source install/setup.bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 run franka_learning_demos circle_real --ros-args \
-  --params-file src/franka_learning_demos/config/circle_real.yaml
+  --params-file src/packages/franka_learning_demos/config/circle_real.yaml
 ```
 
 默认只规划，允许 `panda_arm_controller` 保持 inactive。程序读取真实关节角，规划到 YAML 中的
@@ -84,7 +84,7 @@ ros2 run franka_learning_demos circle_real --ros-args \
 ```bash
 ros2 control set_controller_state panda_arm_controller active
 ros2 run franka_learning_demos circle_real --ros-args \
-  --params-file src/franka_learning_demos/config/circle_real.yaml -p plan_only:=false
+  --params-file src/packages/franka_learning_demos/config/circle_real.yaml -p plan_only:=false
 ```
 
 执行期间仅保留一个运动命令来源。Ctrl+C 请求取消，现场仍应使用物理停止装置处理紧急情况。
@@ -109,7 +109,7 @@ ros2 control set_controller_state panda_arm_controller inactive
 
 ```bash
 ros2 run franka_learning_demos circle_real --ros-args \
-  --params-file src/franka_learning_demos/config/circle_real.yaml \
+  --params-file src/packages/franka_learning_demos/config/circle_real.yaml \
   -p radius:=0.15 -p plan_only:=true
 ```
 
@@ -186,7 +186,7 @@ uv run --python 3.12 tools/analyze_circle.py experiments/circle/real/你的结�
 ```
 
 只计算指标可添加 `--no-plots`。输入也可以是旧版平铺日志或新版 `data/` 目录。
-分析不会改写原始数据。依赖安装、基准记录和 Git 管理方式见[实验记录说明](../docs/experiments.zh-CN.md)。
+分析不会改写原始数据。依赖安装、基准记录和 Git 管理方式见[实验记录说明](../../docs/experiments.zh-CN.md)。
 
 ## 你接下来亲自做的三个实验
 
