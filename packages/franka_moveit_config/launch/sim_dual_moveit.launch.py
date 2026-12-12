@@ -111,7 +111,7 @@ def generate_launch_description():
                                               'srdf',
                                               'dual_panda.srdf.xacro')
     robot_description_semantic_config = Command(
-        [FindExecutable(name='xacro'), ' ', franka_semantic_xacro_file, 
+        [FindExecutable(name='xacro'), ' ', franka_semantic_xacro_file, ' sim_floor:=true',
          ' arm_id_1:=', arm_id_1,
          ' arm_id_2:=', arm_id_2,
          ' hand_1:=', str(load_gripper).lower(), 

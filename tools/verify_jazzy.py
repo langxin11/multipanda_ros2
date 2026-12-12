@@ -11,6 +11,44 @@ import subprocess
 import time
 
 
+def check_sim_model(service, dual):
+    """Compare the live models while the arms are at rest. Never execute the probe pose."""
+    from moveit_msgs.srv import GetPositionFK, GetStateValidity
+    from mujoco_ros_msgs.srv import GetBodyState
+
+    arms = ['mj_left', 'mj_right'] if dual else ['panda']
+    errors = {}
+    for arm in arms:
+        request = GetPositionFK.Request()
+        request.header.frame_id = 'base_link' if dual else 'panda_link0'
+        request.robot_state.is_diff = True
+        request.fk_link_names = [f'{arm}_{link}' for link in
+                                 ('link0', 'link8', 'hand', 'leftfinger', 'rightfinger')]
+        fk = service(GetPositionFK, '/compute_fk', request)
+        assert fk.error_code.val == 1 and fk.fk_link_names == request.fk_link_names
+        for link, stamped in zip(fk.fk_link_names, fk.pose_stamped):
+            body = link.replace('finger', '_finger')
+            result = service(GetBodyState, '/get_body_state', GetBodyState.Request(name=body))
+            assert result.success, result.status_message
+            actual, planned = result.state.pose.pose, stamped.pose
+            a, b = actual.position, planned.position
+            errors[link] = math.dist((a.x, a.y, a.z), (b.x, b.y, b.z))
+            assert errors[link] < 0.001, f'{link} 位姿不一致，位置误差 {errors[link]} m'
+            # MuJoCo rotates the right finger frame, URDF mirrors its geometry instead.
+            if not link.endswith('rightfinger'):
+                q, r = actual.orientation, planned.orientation
+                assert abs(q.x*r.x + q.y*r.y + q.z*r.z + q.w*r.w) > 1 - 1e-6, link
+
+        probe = GetStateValidity.Request(group_name=f'{arm}_arm')
+        probe.robot_state.is_diff = True
+        probe.robot_state.joint_state.name = [f'{arm}_joint{i}' for i in range(1, 8)]
+        probe.robot_state.joint_state.position = [0.0, 1.0, 0.0, -1.6, 0.0, 2.6, 0.785]
+        result = service(GetStateValidity, '/check_state_validity', probe)
+        pairs = [{c.contact_body_1, c.contact_body_2} for c in result.contacts]
+        assert not result.valid and {'mujoco_floor', f'{arm}_hand'} in pairs, pairs
+    return {'max_body_position_error_m': max(errors.values()), 'floor_contact_checked': arms}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scenario', choices=['fake', 'fake_dual', 'single', 'dual', 'moveit', 'moveit_dual', 'all'], default='all')
@@ -187,6 +225,7 @@ def main():
                 from moveit_msgs.action import ExecuteTrajectory
                 controller = 'dual_panda_arm_controller' if scenario == 'moveit_dual' else 'panda_arm_controller'
                 wait_until(lambda: controllers().get(controller) == 'active', 30)
+                evidence.update(check_sim_model(service, scenario == 'moveit_dual'))
                 request = GetMotionPlan.Request()
                 req = request.motion_plan_request
                 req.group_name = 'dual_panda' if scenario == 'moveit_dual' else 'panda_arm'

@@ -8,20 +8,7 @@
   <xacro:arg name="initial_positions_2" default="0.0 ${-pi/4} 0.0 ${-3*pi/4} 0.0 ${pi/2} ${pi/4}"/> <!-- initial joint positions of the robot-->
 
   
-  <link name="base_link">
-    <visual>
-      <geometry>
-         <box size="0.1 0.1 0.1"/>
-      </geometry>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-    </visual>
-    <collision>
-      <geometry>
-         <box size="0.1 0.1 0.1"/>
-      </geometry>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-    </collision>
-  </link>
+  <link name="base_link"/>
 
   <xacro:include filename="$(find franka_description)/robots/common/panda_arm.xacro"/>
   <!--
@@ -47,4 +34,6 @@
       hand_2="$(arg hand_2)" 
       initial_positions_1="$(arg initial_positions_1)"
       initial_positions_2="$(arg initial_positions_2)"/>
+  <xacro:include filename="$(find franka_description)/robots/sim/floor.xacro"/>
+  <xacro:sim_floor parent="base_link"/>
 </robot>

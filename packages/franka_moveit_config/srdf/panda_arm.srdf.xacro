@@ -1,6 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
 
+  <xacro:arg name="sim_floor" default="false"/>
   <xacro:arg name="arm_id" default="panda"/> <!-- Name of this panda -->
   <xacro:arg name="hand" default="true"/>
   <xacro:arg name="gripper_type" default=""/> <!-- '', 'none', 'franka_hand', or 'adaptive_tactile' -->
@@ -37,5 +38,10 @@
   </xacro:if>
   <xacro:if value="${not _use_adaptive and not _use_franka_hand}">
     <xacro:panda_arm arm_id="${arm_id}" hand="false"/>
+  </xacro:if>
+  <!-- Only the two padded mounting links overlap the support surface. -->
+  <xacro:if value="$(arg sim_floor)">
+    <disable_collisions link1="mujoco_floor" link2="${arm_id}_link0" reason="Adjacent"/>
+    <disable_collisions link1="mujoco_floor" link2="${arm_id}_link1" reason="Adjacent"/>
   </xacro:if>
 </robot>
