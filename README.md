@@ -10,10 +10,10 @@ This project significantly expands upon the original `franka_ros2` from the comp
 Additionally, multi-arm mujoco simulation has been integrated, meaning you can now run the same controller on both simulated and real robots.
 The simulation is designed as a plugin to the [`mujoco_ros_pkg`](https://github.com/ubi-agni/mujoco_ros_pkgs/).
 
-This branch uses the pinned `mujoco_ros_pkgs` submodule and the tracked Jazzy patch
+This branch uses the pinned `mujoco_ros_pkgs` submodule and the tracked Jazzy patches
 applied by `./tools/prepare_jazzy`. Follow [README.zh-CN.md](README.zh-CN.md) to
 prepare it; replacing it with an independently cloned upstream checkout skips
-the tested version and compatibility patch.
+the tested version and compatibility patches.
 
 Work is ongoing to integrate FR3 into the architecture.
 
@@ -84,7 +84,7 @@ For Docker, use `./panda --docker setup`, then `./panda --docker doctor` and
 When upgrading an existing Docker workspace to the `packages/` layout, run
 `./src/tools/build_jazzy --cmake-clean-cache` once in that container.
 
-The MuJoCo submodule is pinned and adapted by `./tools/prepare_jazzy`; its patch is
+The MuJoCo submodule is pinned and adapted by `./tools/prepare_jazzy`. Both patches are
 tracked in this repository. See the Chinese guide for dependency versions, launch
 commands, and the distinction between simulation tests and real-hardware validation.
 

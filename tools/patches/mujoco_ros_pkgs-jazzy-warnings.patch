@@ -1,0 +1,414 @@
+diff --git a/mujoco_ros/CMakeLists.txt b/mujoco_ros/CMakeLists.txt
+index 50d8e4c..3ebd11f 100644
+--- a/mujoco_ros/CMakeLists.txt
++++ b/mujoco_ros/CMakeLists.txt
+@@ -246,29 +246,6 @@ else()
+     include
+     ${mujoco_INCLUDE_DIRS}
+   )
+-  ament_export_dependencies(
+-    ament_cmake
+-    rclcpp
+-    pluginlib
+-    tf2
+-    tf2_ros
+-    image_transport
+-    camera_info_manager
+-    geometry_msgs
+-    tf2_geometry_msgs
+-    mujoco_ros_msgs
+-    rosgraph_msgs
+-    sensor_msgs
+-    std_srvs
+-    mujoco
+-  )
+-
+-
+-  ament_export_include_directories(
+-    include
+-    ${GENERATED_HEADERS_DIR}
+-    ${mujoco_INCLUDE_DIRS}
+-  )
+   ament_export_dependencies(
+     ament_cmake
+     rclcpp
+@@ -283,6 +260,7 @@ else()
+     mujoco_ros_msgs
+     rosgraph_msgs
+     lifecycle_msgs
++    mujoco
+     sensor_msgs
+     std_srvs
+   )
+diff --git a/mujoco_ros/cmake/Findmujoco.cmake b/mujoco_ros/cmake/Findmujoco.cmake
+index ff5bc6f..cf31b21 100644
+--- a/mujoco_ros/cmake/Findmujoco.cmake
++++ b/mujoco_ros/cmake/Findmujoco.cmake
+@@ -39,8 +39,16 @@ if(NOT mujoco_FOUND)
+ 		message(FATAL_ERROR "Failed to find mujoco (MUJOCO_DIR=${MUJOCO_DIR})")
+ 	endif()
+ 
+-	if(mujoco_FIND_VERSION)
+-		message(NOTICE "MuJoCo tar install found, but version can not be detected. If experiencing errors check that version ${mujoco_FIND_VERSION} or a newer, compatible version is installed")
++	file(STRINGS "${mujoco_INCLUDE_DIRS}/mujoco/mujoco.h" header_version
++		REGEX "^#define mjVERSION_HEADER +[0-9]+")
++	if(header_version MATCHES "mjVERSION_HEADER +([0-9]+)([0-9])([0-9])")
++		set(mujoco_VERSION "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${CMAKE_MATCH_3}")
++		if(mujoco_FIND_VERSION AND mujoco_VERSION VERSION_LESS mujoco_FIND_VERSION)
++			message(FATAL_ERROR "MuJoCo ${mujoco_VERSION} is older than ${mujoco_FIND_VERSION}")
++		endif()
++		message(STATUS "Found MuJoCo ${mujoco_VERSION} in ${mujoco_INCLUDE_DIRS}")
++	elseif(mujoco_FIND_VERSION)
++		message(WARNING "Cannot verify MuJoCo header version in ${mujoco_INCLUDE_DIRS}")
+ 	endif()
+ endif()
+ 
+diff --git a/mujoco_ros/include/mujoco_ros/viewer.hpp b/mujoco_ros/include/mujoco_ros/viewer.hpp
+index 0f810ae..d57eae8 100644
+--- a/mujoco_ros/include/mujoco_ros/viewer.hpp
++++ b/mujoco_ros/include/mujoco_ros/viewer.hpp
+@@ -307,43 +307,43 @@ public:
+ 
+ 	// Constant arrays needed for the option section of UI and the UI interface
+ 	// TODO setting the size here is not ideal
+-	const mjuiDef def_option[13] = { { mjITEM_SECTION, "Option", mjPRESERVE, nullptr, "AO" },
+-		                              { mjITEM_CHECKINT, "Help", 2, &this->help, " #290" },
+-		                              { mjITEM_CHECKINT, "Info", 2, &this->info, " #291" },
+-		                              { mjITEM_CHECKINT, "Profiler", 2, &this->profiler, " #292" },
+-		                              { mjITEM_CHECKINT, "Sensor", 2, &this->sensor, " #293" },
+-		                              { mjITEM_CHECKINT, "Pause update", 2, &this->pause_update, "" },
+-		                              { mjITEM_CHECKINT, "Fullscreen", 1, &this->fullscreen, " #294" },
+-		                              { mjITEM_CHECKINT, "Vertical Sync", 1, &this->vsync, "" },
+-		                              { mjITEM_CHECKINT, "Busy Wait", 1, &this->busywait, "" },
+-		                              { mjITEM_SELECT, "Spacing", 1, &this->spacing, "Tight\nWide" },
+-		                              { mjITEM_SELECT, "Color", 1, &this->color, "Default\nOrange\nWhite\nBlack" },
++	const mjuiDef def_option[13] = { { mjITEM_SECTION, "Option", mjPRESERVE, nullptr, "AO", 0 },
++		                              { mjITEM_CHECKINT, "Help", 2, &this->help, " #290", 0 },
++		                              { mjITEM_CHECKINT, "Info", 2, &this->info, " #291", 0 },
++		                              { mjITEM_CHECKINT, "Profiler", 2, &this->profiler, " #292", 0 },
++		                              { mjITEM_CHECKINT, "Sensor", 2, &this->sensor, " #293", 0 },
++		                              { mjITEM_CHECKINT, "Pause update", 2, &this->pause_update, "", 0 },
++		                              { mjITEM_CHECKINT, "Fullscreen", 1, &this->fullscreen, " #294", 0 },
++		                              { mjITEM_CHECKINT, "Vertical Sync", 1, &this->vsync, "", 0 },
++		                              { mjITEM_CHECKINT, "Busy Wait", 1, &this->busywait, "", 0 },
++		                              { mjITEM_SELECT, "Spacing", 1, &this->spacing, "Tight\nWide", 0 },
++		                              { mjITEM_SELECT, "Color", 1, &this->color, "Default\nOrange\nWhite\nBlack", 0 },
+ 		                              { mjITEM_SELECT, "Font", 1, &this->font,
+-		                                "50 %\n100 %\n150 %\n200 %\n250 %\n300 %" },
+-		                              { mjITEM_END } };
++		                                "50 %\n100 %\n150 %\n200 %\n250 %\n300 %", 0 },
++		                              { mjITEM_END, "", 0, nullptr, "", 0 } };
+ 
+ 	// simulation section of UI
+-	const mjuiDef def_simulation[14] = { { mjITEM_SECTION, "Simulation", mjPRESERVE, nullptr, "AS" },
+-		                                  { mjITEM_RADIO, "", 5, &this->pending_.ui_update_run, "Pause\nRun" },
+-		                                  { mjITEM_BUTTON, "Reset", 2, nullptr, " #259" },
+-		                                  { mjITEM_BUTTON, "Reload", 5, nullptr, "CL" },
+-		                                  { mjITEM_BUTTON, "Align", 2, nullptr, "CA" },
+-		                                  { mjITEM_BUTTON, "Copy pose", 2, nullptr, "CC" },
+-		                                  { mjITEM_SLIDERINT, "Key", 3, &this->key, "0 0" },
+-		                                  { mjITEM_BUTTON, "Load key", 3 },
+-		                                  { mjITEM_BUTTON, "Save key", 3 },
+-		                                  { mjITEM_SLIDERNUM, "Noise scale", 5, &this->ctrl_noise_std, "0 1" },
+-		                                  { mjITEM_SLIDERNUM, "Noise rate", 5, &this->ctrl_noise_rate, "0 4" },
+-		                                  { mjITEM_SEPARATOR, "History", 1 },
+-		                                  { mjITEM_SLIDERINT, "", 5, &this->scrub_index, "0 0" },
+-		                                  { mjITEM_END } };
++	const mjuiDef def_simulation[14] = { { mjITEM_SECTION, "Simulation", mjPRESERVE, nullptr, "AS", 0 },
++		                                  { mjITEM_RADIO, "", 5, &this->pending_.ui_update_run, "Pause\nRun", 0 },
++		                                  { mjITEM_BUTTON, "Reset", 2, nullptr, " #259", 0 },
++		                                  { mjITEM_BUTTON, "Reload", 5, nullptr, "CL", 0 },
++		                                  { mjITEM_BUTTON, "Align", 2, nullptr, "CA", 0 },
++		                                  { mjITEM_BUTTON, "Copy pose", 2, nullptr, "CC", 0 },
++		                                  { mjITEM_SLIDERINT, "Key", 3, &this->key, "0 0", 0 },
++		                                  { mjITEM_BUTTON, "Load key", 3, nullptr, "", 0 },
++		                                  { mjITEM_BUTTON, "Save key", 3, nullptr, "", 0 },
++		                                  { mjITEM_SLIDERNUM, "Noise scale", 5, &this->ctrl_noise_std, "0 1", 0 },
++		                                  { mjITEM_SLIDERNUM, "Noise rate", 5, &this->ctrl_noise_rate, "0 4", 0 },
++		                                  { mjITEM_SEPARATOR, "History", 1, nullptr, "", 0 },
++		                                  { mjITEM_SLIDERINT, "", 5, &this->scrub_index, "0 0", 0 },
++		                                  { mjITEM_END, "", 0, nullptr, "", 0 } };
+ 
+ 	// watch section of UI
+-	const mjuiDef def_watch[5] = { { mjITEM_SECTION, "Watch", mjPRESERVE, nullptr, "AW" },
+-		                            { mjITEM_EDITTXT, "Field", 2, this->field, "qpos" },
+-		                            { mjITEM_EDITINT, "Index", 2, &this->index, "1" },
+-		                            { mjITEM_STATIC, "Value", 2, nullptr, " " },
+-		                            { mjITEM_END } };
++	const mjuiDef def_watch[5] = { { mjITEM_SECTION, "Watch", mjPRESERVE, nullptr, "AW", 0 },
++		                            { mjITEM_EDITTXT, "Field", 2, this->field, "qpos", 0 },
++		                            { mjITEM_EDITINT, "Index", 2, &this->index, "1", 0 },
++		                            { mjITEM_STATIC, "Value", 2, nullptr, " ", 0 },
++		                            { mjITEM_END, "", 0, nullptr, "", 0 } };
+ 
+ 	// info strings
+ 	char info_title[Viewer::kMaxFilenameLength]   = { 0 };
+diff --git a/mujoco_ros2_control/src/mujoco_ros2_control.cpp b/mujoco_ros2_control/src/mujoco_ros2_control.cpp
+index 2cd9568..7e4174c 100644
+--- a/mujoco_ros2_control/src/mujoco_ros2_control.cpp
++++ b/mujoco_ros2_control/src/mujoco_ros2_control.cpp
+@@ -8,10 +8,10 @@ namespace {
+ class MujocoResourceManager : public hardware_interface::ResourceManager {
+ public:
+   MujocoResourceManager(rclcpp_lifecycle::LifecycleNode::SharedPtr node,
+-                       const mjModel * model, mjData * data)
++                       rclcpp::Executor::WeakPtr executor, const mjModel * model, mjData * data)
+   : hardware_interface::ResourceManager(node->get_node_clock_interface(),
+                                         node->get_node_logging_interface()),
+-    node_(std::move(node)), model_(model), data_(data),
++    node_(std::move(node)), executor_(std::move(executor)), model_(model), data_(data),
+     loader_("mujoco_ros2_control", "mujoco_ros2_control::MujocoRos2SystemInterface") {}
+ 
+   bool load_and_initialize_components(const std::string & urdf,
+@@ -31,7 +31,13 @@ public:
+           RCLCPP_ERROR(node_->get_logger(), "Could not initialize %s", info.name.c_str());
+           return false;
+         }
+-        import_component(std::move(system), info);
++        hardware_interface::HardwareComponentParams params;
++        params.hardware_info = info;
++        params.logger = node_->get_logger();
++        params.clock = node_->get_clock();
++        params.node_namespace = node_->get_namespace();
++        params.executor = executor_;
++        import_component(std::move(system), params);
+       }
+       components_are_loaded_and_initialized_ = true;
+     } catch (const std::exception & error) {
+@@ -42,6 +48,7 @@ public:
+ 
+ private:
+   rclcpp_lifecycle::LifecycleNode::SharedPtr node_;
++  rclcpp::Executor::WeakPtr executor_;
+   const mjModel * model_;
+   mjData * data_;
+   unsigned int update_rate_{1000};
+@@ -84,7 +91,7 @@ bool MujocoRos2ControlPlugin::Load(const mjModel * model, mjData * data) {
+   options.arguments({"--ros-args", "--remap", "__node:=controller_manager",
+                      "--remap", "robot_description:=" + description_topic});
+   options.parameter_overrides({rclcpp::Parameter("use_sim_time", true)});
+-  auto resources = std::make_unique<MujocoResourceManager>(get_node(), model, data);
++  auto resources = std::make_unique<MujocoResourceManager>(get_node(), dataPtr_->executor_, model, data);
+   dataPtr_->controller_manager_ = std::make_shared<controller_manager::ControllerManager>(
+     std::move(resources), dataPtr_->executor_, "controller_manager", ns, options);
+   env_ptr_->AddNodeToExecutor(dataPtr_->controller_manager_->get_node_base_interface());
+diff --git a/mujoco_ros2_control_system/include/mujoco_ros2_control_system/mujoco_ros2_control_system.hpp b/mujoco_ros2_control_system/include/mujoco_ros2_control_system/mujoco_ros2_control_system.hpp
+index 09e0acc..8ffbcf9 100644
+--- a/mujoco_ros2_control_system/include/mujoco_ros2_control_system/mujoco_ros2_control_system.hpp
++++ b/mujoco_ros2_control_system/include/mujoco_ros2_control_system/mujoco_ros2_control_system.hpp
+@@ -27,10 +27,6 @@ class MujocoRos2SystemPrivate;
+ class MujocoRos2System : public MujocoRos2SystemInterface
+ {
+ public:
+-  // Documentation Inherited
+-  CallbackReturn on_init(const hardware_interface::HardwareInfo & system_info)
+-  override;
+-
+   CallbackReturn on_configure(const rclcpp_lifecycle::State & previous_state) override;
+ 
+   // Documentation Inherited
+diff --git a/mujoco_ros2_control_system/src/mujoco_ros2_control_system.cpp b/mujoco_ros2_control_system/src/mujoco_ros2_control_system.cpp
+index ce82d00..d600e31 100644
+--- a/mujoco_ros2_control_system/src/mujoco_ros2_control_system.cpp
++++ b/mujoco_ros2_control_system/src/mujoco_ros2_control_system.cpp
+@@ -48,7 +48,6 @@ bool MujocoRos2System::initSim(
+         this->dataPtr_->joints_[i].is_actuated = true;
+       }
+ 
+-      bool has_value = joint_info.parameters.find("test") != joint_info.parameters.end();
+       int jnt_idx = mj_name2id(m, mjOBJ_JOINT, joint_name.c_str());
+       if(jnt_idx == -1){ // basic check to see if URDF and MuJoCo joint names match
+         RCLCPP_FATAL(this->nh_->get_logger(), "The requested joint %s cannot be found in the MuJoCo model!", joint_name.c_str());
+@@ -180,15 +179,7 @@ std::string getLastElement(const std::string& str, char delimiter) {
+     return "";
+ }
+ 
+-CallbackReturn MujocoRos2System::on_init(const hardware_interface::HardwareInfo & system_info){
+-  RCLCPP_WARN(this->nh_->get_logger(), "On init...");
+-  // This needs to be called for ResourceManager to be able to find it.
+-  if (hardware_interface::SystemInterface::on_init(system_info) != CallbackReturn::SUCCESS) {
+-    return CallbackReturn::ERROR;
+-  }
+-  return CallbackReturn::SUCCESS;
+-};
+-CallbackReturn MujocoRos2System::on_configure(const rclcpp_lifecycle::State & previous_state){
++CallbackReturn MujocoRos2System::on_configure(const rclcpp_lifecycle::State &){
+   RCLCPP_DEBUG(this->nh_->get_logger(), "on_configure");
+   return CallbackReturn::SUCCESS;
+ };
+@@ -200,11 +191,11 @@ std::vector<hardware_interface::CommandInterface> MujocoRos2System::export_comma
+   RCLCPP_DEBUG(this->nh_->get_logger(), "export_command_interfaces");
+   return std::move(this->dataPtr_->command_interfaces_);
+ };
+-CallbackReturn MujocoRos2System::on_activate(const rclcpp_lifecycle::State & previous_state){
++CallbackReturn MujocoRos2System::on_activate(const rclcpp_lifecycle::State &){
+   RCLCPP_DEBUG(this->nh_->get_logger(), "on_activate");
+   return CallbackReturn::SUCCESS;
+ };
+-CallbackReturn MujocoRos2System::on_deactivate(const rclcpp_lifecycle::State & previous_state){
++CallbackReturn MujocoRos2System::on_deactivate(const rclcpp_lifecycle::State &){
+   RCLCPP_DEBUG(this->nh_->get_logger(), "on_deactivate");
+   return CallbackReturn::SUCCESS;
+ };
+@@ -239,8 +230,9 @@ hardware_interface::return_type MujocoRos2System::prepare_command_mode_switch(
+     std::vector<std::string> started_joints;
+     for(auto& start : start_interfaces){
+       for(auto& joint : this->dataPtr_->joints_){
+-        if(startsWith(start, joint.name)){
++        if(startsWith(start, joint.name + "/")){
+           if(!stringExistsInVector(started_joints,joint.name)){
++            started_joints.push_back(joint.name);
+             filtered_starts.push_back(start);
+             break;
+           }
+@@ -249,7 +241,7 @@ hardware_interface::return_type MujocoRos2System::prepare_command_mode_switch(
+                                             " started! Check that you are not trying to start"
+                                             " two command interfaces on the same joint together."
+                                             " Given: %s, target joint: %s", 
+-                                            start.c_str(), joint.name.c_str());
++                                            joint.name.c_str(), start.c_str(), joint.name.c_str());
+             return hardware_interface::return_type::ERROR;
+           }
+         }
+@@ -259,14 +251,14 @@ hardware_interface::return_type MujocoRos2System::prepare_command_mode_switch(
+     if(filtered_starts.size() > this->dataPtr_->joints_.size()){
+       RCLCPP_ERROR(this->nh_->get_logger(), "The number of start interfaces is"
+                                             " greater than the number of joints in this system!"
+-                                            " start interfaces: %d, system joint size: %d", 
++                                            " start interfaces: %zu, system joint size: %zu",
+                                             filtered_starts.size(), this->dataPtr_->joints_.size());
+       return hardware_interface::return_type::ERROR;
+     }
+     // If things have progressed to this point, we can safely set the joint's command mode
+     for(auto& start : filtered_starts){
+       for(auto& joint : this->dataPtr_->joints_){
+-        if(startsWith(start, joint.name)){
++        if(startsWith(start, joint.name + "/")){
+           if(!joint.is_actuated){
+             RCLCPP_WARN(this->nh_->get_logger(), "Joint %s has received a start interface, but"
+                                                  " it is not actuated! Skipping the joint.", joint.name.c_str());
+@@ -298,8 +290,9 @@ hardware_interface::return_type MujocoRos2System::prepare_command_mode_switch(
+     std::vector<std::string> stopped_joints;
+     for(auto& stop : stop_interfaces){
+       for(auto& joint : this->dataPtr_->joints_){
+-        if(startsWith(stop, joint.name)){
++        if(startsWith(stop, joint.name + "/")){
+           if(!stringExistsInVector(stopped_joints,joint.name)){
++            stopped_joints.push_back(joint.name);
+             filtered_stops.push_back(stop);
+             break;
+           }
+@@ -308,7 +301,7 @@ hardware_interface::return_type MujocoRos2System::prepare_command_mode_switch(
+                                             " stopped! Check that you are not trying to stop"
+                                             " two command interfaces on the same joint together."
+                                             " Given: %s, target joint: %s", 
+-                                            stop.c_str(), joint.name.c_str());
++                                            joint.name.c_str(), stop.c_str(), joint.name.c_str());
+             return hardware_interface::return_type::ERROR;
+           }
+         }
+@@ -321,14 +314,14 @@ hardware_interface::return_type MujocoRos2System::prepare_command_mode_switch(
+     if(filtered_stops.size() > this->dataPtr_->joints_.size()){
+       RCLCPP_ERROR(this->nh_->get_logger(), "The number of stop interfaces is"
+                                             " greater than the number of joints in this system!"
+-                                            " stop interfaces: %d, system joint size: %d", 
++                                            " stop interfaces: %zu, system joint size: %zu",
+                                             filtered_stops.size(), this->dataPtr_->joints_.size());
+       return hardware_interface::return_type::ERROR;
+     }
+     // If things have progressed to this point, we can safely set the joint's command mode
+     for(auto& stop : filtered_stops){
+       for(auto& joint : this->dataPtr_->joints_){
+-        if(startsWith(stop, joint.name)){
++        if(startsWith(stop, joint.name + "/")){
+           if(!joint.is_actuated){
+             RCLCPP_WARN(this->nh_->get_logger(), "Joint %s has received a stop interface, but"
+                                                  " it is not actuated! Skipping the joint.", joint.name.c_str());
+@@ -337,7 +330,7 @@ hardware_interface::return_type MujocoRos2System::prepare_command_mode_switch(
+           // extract the command mode
+           auto interface = getLastElement(stop, '/');
+           joint.joint_control_method &= NONE; // mask to none
+-          RCLCPP_INFO(this->nh_->get_logger(), "Joint %s has been set to STOP", joint.name.c_str(), interface.c_str());
++          RCLCPP_INFO(this->nh_->get_logger(), "Joint %s has been set to STOP (%s)", joint.name.c_str(), interface.c_str());
+           break;
+         }
+       }
+@@ -348,8 +341,8 @@ hardware_interface::return_type MujocoRos2System::prepare_command_mode_switch(
+ 
+ // Documentation Inherited
+ hardware_interface::return_type MujocoRos2System::perform_command_mode_switch(
+-  const std::vector<std::string> & start_interfaces,
+-  const std::vector<std::string> & stop_interfaces){
++  const std::vector<std::string> &,
++  const std::vector<std::string> &){
+ 
+     RCLCPP_DEBUG(this->nh_->get_logger(), "perform_command_mode_switch");
+     // This is a simple for loop over joints with a switch case over the control mode enum.
+@@ -406,7 +399,7 @@ hardware_interface::return_type MujocoRos2System::read(
+ // Documentation Inherited
+ hardware_interface::return_type MujocoRos2System::write(
+   const rclcpp::Time & time,
+-  const rclcpp::Duration & period){
++  const rclcpp::Duration &){
+     
+     if(epsilonComp(time, this->dataPtr_->last_update_sim_time_mj_, static_cast<double>(*this->dataPtr_->update_rate))){
+       for(uint i = 0; i < this->dataPtr_->joints_.size(); i++){
+diff --git a/mujoco_ros2_dummy_plugin/src/dummy_ros2_plugin.cpp b/mujoco_ros2_dummy_plugin/src/dummy_ros2_plugin.cpp
+index 05cda2a..b0d101c 100644
+--- a/mujoco_ros2_dummy_plugin/src/dummy_ros2_plugin.cpp
++++ b/mujoco_ros2_dummy_plugin/src/dummy_ros2_plugin.cpp
+@@ -10,7 +10,7 @@ namespace mujoco_ros {
+         env_ptr_->RemoveNodeFromExecutor(child_node_->get_node_base_interface());
+     }
+ 
+-    void DummyRos2Plugin::ControlCallback(const mjModel* model, mjData* data){
++    void DummyRos2Plugin::ControlCallback(const mjModel*, mjData*){
+         auto message = std_msgs::msg::String();
+         message.data = "Hello, world! " + std::to_string(count_++);
+         publisher_->publish(message);
+diff --git a/mujoco_ros_msgs/cmake/Ros2.cmake b/mujoco_ros_msgs/cmake/Ros2.cmake
+index 0251c39..0f34cff 100644
+--- a/mujoco_ros_msgs/cmake/Ros2.cmake
++++ b/mujoco_ros_msgs/cmake/Ros2.cmake
+@@ -2,7 +2,6 @@ find_package(ament_cmake REQUIRED)
+ find_package(rosidl_default_generators REQUIRED)
+ find_package(std_msgs REQUIRED)
+ find_package(geometry_msgs REQUIRED)
+-find_package(actionlib_msgs REQUIRED)
+ 
+ rosidl_generate_interfaces(${PROJECT_NAME}
+     "msg/StateUint.msg"
+@@ -37,7 +36,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
+     "srv/GetPluginStats.srv"
+ 
+     "action/Step.action"
+-    DEPENDENCIES std_msgs geometry_msgs actionlib_msgs
++    DEPENDENCIES std_msgs geometry_msgs
+ )
+ 
+ ament_package()
+diff --git a/mujoco_ros_msgs/package.xml b/mujoco_ros_msgs/package.xml
+index d0da0c9..c62971f 100644
+--- a/mujoco_ros_msgs/package.xml
++++ b/mujoco_ros_msgs/package.xml
+@@ -19,7 +19,7 @@
+ 
+   <depend>std_msgs</depend>
+   <depend>geometry_msgs</depend>
+-  <depend>actionlib_msgs</depend>
++  <depend condition="$ROS_VERSION == 1">actionlib_msgs</depend>
+ 
+   <exec_depend condition="$ROS_VERSION == 1">message_runtime</exec_depend>
+   <build_export_depend condition="$ROS_VERSION == 1">message_runtime</build_export_depend>
+diff --git a/mujoco_ros_pkgs/package.xml b/mujoco_ros_pkgs/package.xml
+index 44b67cd..94bcb49 100644
+--- a/mujoco_ros_pkgs/package.xml
++++ b/mujoco_ros_pkgs/package.xml
+@@ -22,7 +22,6 @@
+     <exec_depend condition="$ROS_VERSION == 1">mujoco_ros_mocap</exec_depend>
+ 
+     <export>
+-        <metapackage condition="$ROS_VERSION == 1" />
+         <build_type condition="$ROS_VERSION == 1">catkin</build_type>
+         <build_type condition="$ROS_VERSION == 2">ament_cmake</build_type>
+     </export>

@@ -181,11 +181,12 @@ colcon test-result --verbose
 
 ## MuJoCo 子模块补丁
 
-上游子模块仍基于 Humble。本分支保留固定提交，并将 Jazzy 差异保存在
-`tools/patches/mujoco_ros_pkgs-jazzy.patch`，由 `tools/prepare_jazzy` 幂等应用。
+上游子模块仍基于 Humble。本分支固定子模块版本，`tools/prepare_jazzy` 依次应用
+`tools/patches/mujoco_ros_pkgs-jazzy.patch` 和 `tools/patches/mujoco_ros_pkgs-jazzy-warnings.patch`。
+已应用第一份补丁的工作区可以直接运行 `./tools/prepare_jazzy` 补齐第二份，再运行 `./panda build`。
 因此初始化后，`git status` 显示 MuJoCo 子模块有修改是预期行为。
 
-这个补丁随主仓库一起保存；不依赖未发布的子模块提交。更新或重置子模块后需要重新运行准备脚本。
+两份补丁随主仓库一起保存。更新或重置子模块后需要重新运行准备脚本。
 如果补丁与自己的修改冲突，脚本会停止并保留现有修改。
 
 ## 控制器与启动配置的变化
