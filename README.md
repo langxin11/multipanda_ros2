@@ -84,7 +84,7 @@ For Docker, use `./panda --docker setup`, then `./panda --docker doctor` and
 When upgrading an existing Docker workspace to the `packages/` layout, run
 `./src/tools/build_jazzy --cmake-clean-cache` once in that container.
 
-The MuJoCo submodule is pinned and adapted by `./tools/prepare_jazzy`. Both patches are
+The MuJoCo submodule is pinned and adapted by `./tools/prepare_jazzy`. The patches are
 tracked in this repository. See the Chinese guide for dependency versions, launch
 commands, and the distinction between simulation tests and real-hardware validation.
 

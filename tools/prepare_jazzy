@@ -3,8 +3,12 @@
 set -euo pipefail
 REPO_PATH=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 SUBMODULE="$REPO_PATH/mujoco_ros_pkgs"
-PATCH="$REPO_PATH/tools/patches/mujoco_ros_pkgs-jazzy.patch"
-WARNINGS="$REPO_PATH/tools/patches/mujoco_ros_pkgs-jazzy-warnings.patch"
+PATCH_DIR="$REPO_PATH/tools/patches"
+patches=(
+    "$PATCH_DIR/mujoco_ros_pkgs-jazzy.patch"
+    "$PATCH_DIR/mujoco_ros_pkgs-jazzy-warnings.patch"
+    "$PATCH_DIR/mujoco_ros_pkgs-jazzy-shutdown.patch"
+)
 EXPECTED_REV=b3a65f389f8fb47aba6f3479028138242d877867
 if [[ ! -f "$REPO_PATH/adaptive_tactile_gripper_description/.git" && ! -d "$REPO_PATH/adaptive_tactile_gripper_description/.git" ]]; then
     git -C "$REPO_PATH" submodule update --init adaptive_tactile_gripper_description
@@ -16,22 +20,21 @@ if [[ $(git -C "$SUBMODULE" rev-parse HEAD) != "$EXPECTED_REV" ]]; then
     echo "错误：MuJoCo 子模块版本与 Jazzy 补丁不匹配。请先保留自己的修改，再切换到 $EXPECTED_REV。" >&2
     exit 1
 fi
-# Read both patches as one stream so git also checks overlapping file changes in order.
-patch_series() {
-    cat "$PATCH" "$WARNINGS" | git -C "$SUBMODULE" apply "$@" -
-}
-
-if patch_series --reverse --check 2>/dev/null; then
-    echo "MuJoCo Jazzy 补丁已应用。"
-elif git -C "$SUBMODULE" apply --reverse --check "$PATCH" 2>/dev/null &&
-     git -C "$SUBMODULE" apply --check "$WARNINGS"; then
-    # Existing checkout prepared with the original Jazzy patch.
-    git -C "$SUBMODULE" apply "$WARNINGS"
-    echo "MuJoCo Jazzy 补丁已更新。"
-elif patch_series --check; then
-    patch_series
-    echo "MuJoCo Jazzy 补丁应用完成。"
-else
-    echo "错误：补丁与现有修改冲突。请检查子模块差异；脚本不会丢弃你的修改。" >&2
-    exit 1
-fi
+# Check overlapping patches in order. Existing workspaces may already have a prefix.
+for ((n=${#patches[@]}; n>=0; n--)); do
+    if (( n )) && ! cat "${patches[@]:0:n}" | git -C "$SUBMODULE" apply --reverse --check - 2>/dev/null; then
+        continue
+    fi
+    if (( n == ${#patches[@]} )); then
+        echo "MuJoCo Jazzy 补丁已应用。"
+        exit 0
+    fi
+    if cat "${patches[@]:n}" | git -C "$SUBMODULE" apply --check -; then
+        cat "${patches[@]:n}" | git -C "$SUBMODULE" apply -
+        echo "MuJoCo Jazzy 补丁应用完成。"
+        exit 0
+    fi
+    break
+done
+echo "错误：补丁与现有修改冲突。请检查子模块差异；脚本不会丢弃你的修改。" >&2
+exit 1

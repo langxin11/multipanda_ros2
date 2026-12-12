@@ -110,9 +110,12 @@ rclpy.shutdown()
             result = json.loads((target / 'data/summary.json').read_text())
             assert result['status'] == 'failed' and result['fraction'] is not None and result['fraction'] < 1.
             assert not result['execution_success'] and result['samples'] == 0
-            return result
         finally:
             stop(simulation)
+    logs = (root / 'blocked-simulation.log').read_text()
+    result['shutdown_clean'] = 'failed to terminate' not in logs and 'process has died' not in logs
+    assert result['shutdown_clean'] and simulation.returncode == 0, 'Blocked simulation shutdown failed'
+    return result
 
 
 def main():
@@ -128,7 +131,7 @@ def main():
     results = {}
     full = launch_case(root, 'circle', [], args.domain_id, args.gui, args.screenshot)
     assert full['status'] == 'completed' and full['execution_success'] and full['fraction'] == 1.
-    assert full['demo_shutdown_clean'] and not full['shutdown_escalated'], 'Demo exit failed or a child required forced termination'
+    assert full['demo_shutdown_clean'] and full['shutdown_clean'], 'Demo exit failed or a child required forced termination'
     assert 0.9 <= full['recorded_time_coverage'] <= 1.
     assert full['fk_crosscheck_max_error'] < 1e-6
     data = np.genfromtxt(root / 'circle/data/tracking.csv', delimiter=',', names=True)
@@ -147,6 +150,7 @@ def main():
     planned = launch_case(root, 'plan-only', ['plan_only:=true'], args.domain_id + 1)
     assert planned['status'] == 'planned_only' and planned['fraction'] == 1.
     assert not planned['execution_success'] and planned['samples'] == 0
+    assert planned['shutdown_clean'], 'Plan-only simulation shutdown failed'
     results['plan_only'] = planned
     results['blocked'] = blocked_case(root, args.domain_id + 2)
     for name, parameter in [('invalid-radius', 'radius:=-0.01'), ('reject-non-simulation', 'use_sim_time:=false')]:

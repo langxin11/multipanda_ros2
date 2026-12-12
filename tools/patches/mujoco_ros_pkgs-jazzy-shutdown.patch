@@ -1,0 +1,93 @@
+diff --git a/mujoco_ros/src/main.cpp b/mujoco_ros/src/main.cpp
+index 44a5e11..8ad722f 100644
+--- a/mujoco_ros/src/main.cpp
++++ b/mujoco_ros/src/main.cpp
+@@ -34,6 +34,7 @@
+ 
+ /* Authors: David P. Leins */
+ 
++#include <atomic>
+ #include <csignal>
+ #include <thread>
+ 
+@@ -57,12 +58,18 @@ namespace {
+ 
+ std::shared_ptr<mujoco_ros::MujocoEnv> env;
+ 
++#if MJR_ROS_VERSION == ROS_2
++std::atomic_bool stop_requested{false};
++static_assert(std::atomic_bool::is_always_lock_free);
++#endif
++
+ void sigint_handler(int /*sig*/)
+ {
+-	std::printf("Registered C-c. Shutting down MuJoCo ROS Server ...\n");
+-	env->settings_.exit_request.store(1);
+ #if MJR_ROS_VERSION == ROS_2
+-	rclcpp::shutdown();
++	// Do not run ROS shutdown callbacks in a signal handler or during a physics step.
++	stop_requested.store(true);
++#else
++	env->settings_.exit_request.store(1);
+ #endif
+ }
+ 
+@@ -83,7 +90,8 @@ int main(int argc, char **argv)
+ 	ros::AsyncSpinner spinner(4);
+ 	spinner.start();
+ #else // MJR_ROS_VERSION == ROS_2
+-	rclcpp::init(argc, argv);
++	rclcpp::init(argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
++	signal(SIGTERM, sigint_handler);
+ #endif
+ 
+ 	signal(SIGINT, sigint_handler);
+@@ -127,6 +135,11 @@ int main(int argc, char **argv)
+ 	    std::make_shared<rclcpp::executors::MultiThreadedExecutor>();
+ 	env = std::make_shared<mujoco_ros::MujocoEnv>(executor, admin_hash);
+ 	executor->add_node(env);
++	auto stop_timer = env->create_wall_timer(std::chrono::milliseconds(20), []() {
++		if (stop_requested.load()) {
++			env->settings_.exit_request.store(1);
++		}
++	});
+ #endif
+ 
+ #if MJR_ROS_VERSION == ROS_2
+@@ -154,6 +167,9 @@ int main(int argc, char **argv)
+ 	env->WaitForPhysicsJoin();
+ 	env->WaitForEventsJoin();
+ #if MJR_ROS_VERSION == ROS_2
++  // Both simulation threads have stopped calling controller_manager::update/write.
++  stop_timer->cancel();
++  rclcpp::shutdown();
+   executor->cancel();
+   executor_thread.join();
+ #endif
+@@ -164,8 +180,6 @@ int main(int argc, char **argv)
+ #if MJR_ROS_VERSION == ROS_1
+ 	spinner.stop();
+ 	ros::shutdown();
+-#else // MJR_ROS_VERSION == ROS_2
+-	rclcpp::shutdown();
+ #endif
+ 	exit(0);
+ }
+diff --git a/mujoco_ros2_control/src/mujoco_ros2_control.cpp b/mujoco_ros2_control/src/mujoco_ros2_control.cpp
+index 7e4174c..c85140c 100644
+--- a/mujoco_ros2_control/src/mujoco_ros2_control.cpp
++++ b/mujoco_ros2_control/src/mujoco_ros2_control.cpp
+@@ -100,10 +100,11 @@ bool MujocoRos2ControlPlugin::Load(const mjModel * model, mjData * data) {
+   dataPtr_->last_update_sim_time_mj_ = rclcpp::Time(static_cast<int64_t>(data->time * 1e9), RCL_ROS_TIME);
+   // The server's executor runs independently in both GUI and headless modes.
+   // Do not start physics callbacks until the URDF has initialized the hardware.
+-  while (rclcpp::ok() && !dataPtr_->controller_manager_->is_resource_manager_initialized()) {
++  while (rclcpp::ok() && !env_ptr_->settings_.exit_request.load() &&
++         !dataPtr_->controller_manager_->is_resource_manager_initialized()) {
+     std::this_thread::sleep_for(std::chrono::milliseconds(10));
+   }
+-  return rclcpp::ok();
++  return rclcpp::ok() && !env_ptr_->settings_.exit_request.load();
+ }
+ 
+ void MujocoRos2ControlPlugin::PassiveCallback(const mjModel *, mjData * data) {
