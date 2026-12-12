@@ -10,10 +10,11 @@ namespace panda_controllers {
 template <typename ServiceType>
 class ExecutorNode : public rclcpp::Node {
  public:
-  ExecutorNode(const std::string& service_name) : service_name_(service_name), 
-      Node( service_name.find_last_of('/') != std::string::npos ?
+  ExecutorNode(const std::string& service_name)
+      : Node(service_name.find_last_of('/') != std::string::npos ?
             service_name.substr(service_name.find_last_of('/') + 1) + "_executor_node" :
-            service_name + "_executor_node") {
+            service_name + "_executor_node"),
+        service_name_(service_name) {
     client_ptr_ = this->create_client<ServiceType>(service_name);
     executor_.add_node(this->get_node_base_interface());
     auto spin = [&]() {

@@ -47,8 +47,8 @@ bool Controller::desiredPoseCallbackImpl(Pose& p_d,
   return true;
 }
 
-bool Controller::setParametersCallbackImpl(Params& p_d, const Params& p,
-    const ConfigRequest::SharedPtr& request, const ConfigResponse::SharedPtr& response) {
+bool Controller::setParametersCallbackImpl(Params& p_d, const Params& /*p*/,
+    const ConfigRequest::SharedPtr& request, const ConfigResponse::SharedPtr& /*response*/) {
   p_d = request->stiffness_scale;
   return true;
 }

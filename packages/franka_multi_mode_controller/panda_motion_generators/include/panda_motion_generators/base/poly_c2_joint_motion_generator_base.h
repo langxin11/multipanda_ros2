@@ -48,7 +48,7 @@ class PolyC2JointMotionGeneratorBase :
     }
     VectorSd v_start = VectorSd::Zero();
     end_times.push_back(getTime(via_poses, v_scale, 0));
-    for (int i=0;i<via_poses.size();++i) {
+    for (std::size_t i=0;i<via_poses.size();++i) {
       VectorSd v_end = getEndVel(end_times, via_poses, v_scale, i);
       Matrix6d A = CoeffMatrix(end_times[i]);
       MatrixS6d coeffs;
@@ -68,8 +68,8 @@ class PolyC2JointMotionGeneratorBase :
     return true;
   }
   VectorSd getEndVel(std::vector<double>& end_times,
-      const std::vector<VectorSd>& via_poses, double v_scale, int i) {
-    assert(i >= 0 && i<= via_poses.size()-1);
+      const std::vector<VectorSd>& via_poses, double v_scale, std::size_t i) {
+    assert(i < via_poses.size());
     if (i == via_poses.size()-1) {
       return VectorSd::Zero();
     }
@@ -83,10 +83,10 @@ class PolyC2JointMotionGeneratorBase :
     return 0.5*((end-start)/(t_end-t_start) + (next-end)/(t_next-t_end));
   }
   double getTime(const std::vector<VectorSd>& via_poses, double v_scale,
-                 int i) {
-    assert(i >= 0 && i<= via_poses.size()-1);
+                 std::size_t i) {
+    assert(i < via_poses.size());
     double t = 0.05;
-    const VectorSd& start = i<=0 ? this->current_pose_ : via_poses[i-1];
+    const VectorSd& start = i == 0 ? this->current_pose_ : via_poses[i-1];
     const VectorSd& end = via_poses[i];
     for (int j=0;j<size;++j) {
       double s = std::abs(end[j]-start[j]);
@@ -97,7 +97,7 @@ class PolyC2JointMotionGeneratorBase :
     }
     return t;
   }
-  virtual JointGoal<size> stepImpl(int section, double t) override final {
+  virtual JointGoal<size> stepImpl(std::size_t section, double t) override final {
     JointGoal<size> g;
     Vector6d t_q = (Vector6d() << 1, t, std::pow(t,2), std::pow(t,3),
                                   std::pow(t,4), std::pow(t,5)).finished();

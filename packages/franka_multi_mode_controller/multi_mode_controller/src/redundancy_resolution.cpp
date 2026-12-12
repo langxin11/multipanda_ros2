@@ -52,10 +52,7 @@ Matrix4d FK(const VectorXd& Q, int index, bool isRightArm) {  // forward kinemat
     VectorXd q_arm = (isRightArm) ? Q.segment(3, 7) : Q.segment(10, 7);
 
     // Parameters Definition
-    double width = 0.75; // base plotting
     double height = 0; //0.2; // base plotting
-    double depth = 0.75; // base plotting
-    double wheelRadius = height / 2; 
     double spineHeight = 0; // 1.05;
     double spineOffset = 0; // 0.1;
     double shoulderWidth = 0.52; // full y-offset of the arms -- place arms 52cm away from each other
@@ -297,7 +294,7 @@ MatrixXd JacobianWholeBody_cg(const VectorXd& Q, int index, bool isRightArm) {
     return J_wb;
 }
 
-void computeDynamics(const VectorXd& Q, const VectorXd& Qdot, MatrixXd& M, MatrixXd& C, VectorXd& G) {
+void computeDynamics(const VectorXd& Q, const VectorXd& /*Qdot*/, MatrixXd& M, MatrixXd& C, VectorXd& G) {
     // Dynamic parameters
     Vector3d g(0, 0, -9.81);
 
@@ -616,10 +613,6 @@ ControlOutput wholeBodyController(const Matrix<double, 6, 2>& X_task, const Vect
     // compute null-space torques
     MatrixXd Qdot_null = MatrixXd::Zero(17, 1);
     VectorXd tau_null = K_null * (Q_null - Q) + D_null * (Qdot_null - Qdot) + tau_manipulability;
-
-    // Adjustable gains for simulating disturbances in x and theta directions
-    double gain_x = 10.0; // Gain for disturbance in the x direction
-    double gain_theta = 12.0; // Gain for disturbance in the theta direction
 
     // Assuming computeDynamics, JacobianWholeBody, and pose_arm are defined elsewhere
     computeDynamics(Q, Qdot, M, C, G); // Compute dynamics

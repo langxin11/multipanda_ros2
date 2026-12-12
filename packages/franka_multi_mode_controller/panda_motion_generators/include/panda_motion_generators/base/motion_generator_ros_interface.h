@@ -49,8 +49,8 @@ class MotionGeneratorRosInterface :
   MotionGeneratorRosInterface(std::string action_name, 
                               std::string robot_state_srv_name, 
                               std::string controller_name, 
-                              std::string desired_pose_name) : get_robot_state_node_(robot_state_srv_name),
-                                                               set_controllers_node_("set_controllers") {
+                              std::string desired_pose_name)
+      : set_controllers_node_("set_controllers"), get_robot_state_node_(robot_state_srv_name) {
     // TODO: Remember to resolve namespaces later
     // TODO: Look into how to make service calls cleaner with a single neat executor
     name_ = action_name;
@@ -268,9 +268,14 @@ class MotionGeneratorRosInterface :
         }
         break;
       }
-      case State::IDLE: {
+      case State::RECOVERY:
+      case State::WAIT_FOR_RECOVERY:
+        // This generator does not implement recovery transitions.
+        goal_handle->abort(generateAbortedResult());
+        state_ = State::IDLE;
+        return false;
+      case State::IDLE:
         break;
-      }
       
     }
     return true;
@@ -295,7 +300,7 @@ class MotionGeneratorRosInterface :
    * It should, at the minimum, ensure that the correct controller is running.
   */
   virtual void prepareMotion() = 0;
-  virtual std::string printGoal(shared_ptr<const typename Action::Goal>& goal) {
+  virtual std::string printGoal(shared_ptr<const typename Action::Goal>& /*goal*/) {
     return "";
   }
   

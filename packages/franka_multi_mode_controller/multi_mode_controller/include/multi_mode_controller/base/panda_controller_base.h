@@ -99,7 +99,7 @@ class PandaControllerBase : public PandaControllerInterface {
   virtual bool hasOffsetImpl() {
     return false;
   }
-  virtual bool initImpl(const std::vector<RobotData*>& robot_data, rclcpp_lifecycle::LifecycleNode::SharedPtr& node, std::string name, std::string resource) {
+  virtual bool initImpl(const std::vector<RobotData*>& /*robot_data*/, rclcpp_lifecycle::LifecycleNode::SharedPtr& /*node*/, std::string /*name*/, std::string /*resource*/) {
     return true;
   }
   virtual bool moving_() override final {

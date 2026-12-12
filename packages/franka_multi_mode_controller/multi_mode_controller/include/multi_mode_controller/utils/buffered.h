@@ -34,7 +34,7 @@ class Buffered {
   operator const T&() {
     return content_;
   }
-  const T* const operator->() {
+  const T* operator->() {
     return &content_;
   }
  private:
@@ -73,7 +73,7 @@ class Buffered<T*> {
   operator T* const&() {
     return content_;
   }
-  T* const operator->() {
+  T* operator->() {
     return content_;
   }
  private:

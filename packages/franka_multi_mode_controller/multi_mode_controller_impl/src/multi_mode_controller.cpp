@@ -37,7 +37,7 @@ MultiModeController::command_interface_configuration() const {
   config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
   for(auto& arm : arms_){
     
-    for (size_t i = 1; i <= num_joints; ++i) {
+    for (int i = 1; i <= num_joints; ++i) {
       config.names.push_back(arm.arm_id_ + "_joint" + std::to_string(i) + "/effort");
     }
   }

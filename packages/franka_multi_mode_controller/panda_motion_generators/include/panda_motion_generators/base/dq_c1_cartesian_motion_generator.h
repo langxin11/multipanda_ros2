@@ -82,7 +82,7 @@ class DqC1CartesianMotionGenerator :
   }
   virtual std::vector<DQ> getViaPoses(shared_ptr<const Action::Goal>& goal) override {
     std::vector<DQ> result;
-    for (int i=0;i<goal->via_poses.size();++i) {
+    for (std::size_t i=0;i<goal->via_poses.size();++i) {
       DQ r(goal->via_poses[i].orientation.w,
            goal->via_poses[i].orientation.x,
            goal->via_poses[i].orientation.y,

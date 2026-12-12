@@ -65,7 +65,7 @@ class PolyC2JointMotionGenerator :
       this->error_ = "v_scale (%f) out of range, must be inside (0,1].";
       return false;
     }
-    for (int i=0;i<goal->via_poses.size();++i) {
+    for (std::size_t i=0;i<goal->via_poses.size();++i) {
       for (int j=0;j<size;++j) {
         if (goal->via_poses[i].q[j] > q_max_[j] ||
             goal->via_poses[i].q[j] < q_min_[j]) {
@@ -119,7 +119,7 @@ class PolyC2JointMotionGenerator :
   }
   virtual std::vector<VectorSd> getViaPoses(shared_ptr<const Action::Goal>& goal) override {
     std::vector<VectorSd> result;
-    for (int i=0;i<goal->via_poses.size();++i) {
+    for (std::size_t i=0;i<goal->via_poses.size();++i) {
       result.push_back((VectorSd() << goal->via_poses[i].q[0],
           goal->via_poses[i].q[1], goal->via_poses[i].q[2],
           goal->via_poses[i].q[3], goal->via_poses[i].q[4],
@@ -133,7 +133,7 @@ class PolyC2JointMotionGenerator :
                   "poses to ");
     char buffer[100];
     s += "[";
-    for (int i=0;i<goal->via_poses.back().q.size()-1;++i) {
+    for (std::size_t i=0;i + 1 < goal->via_poses.back().q.size();++i) {
       std::sprintf(buffer, "%5.2f ", goal->via_poses.back().q[i]);
       s += buffer;
     }

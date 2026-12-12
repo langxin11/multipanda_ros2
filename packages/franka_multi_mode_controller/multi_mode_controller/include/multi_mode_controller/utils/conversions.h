@@ -29,7 +29,7 @@ inline std::string vectorToResource(const std::vector<std::string>& vec) {
   }
   std::stringstream ss;
   ss << vec[0];
-  for (int i=1;i<vec.size();++i) {
+  for (std::size_t i=1;i<vec.size();++i) {
     ss << "&" << vec[i];
   }
   return ss.str();

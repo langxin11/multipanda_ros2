@@ -31,7 +31,7 @@ class DqC1CartesianMotionGeneratorBase :
     }
     DQ v_start(0), v_end(0);
     double t_ges = 0;
-    for (int i=0;i<via_poses.size();++i) {
+    for (std::size_t i=0;i<via_poses.size();++i) {
       t_ges += getTime(via_poses, v_scale, i);
       end_times.push_back(t_ges);
       if (i==0) {
@@ -44,9 +44,9 @@ class DqC1CartesianMotionGeneratorBase :
     }
     return true;
   }
-  double getTime(const std::vector<DQ>& via_poses, double v_scale, int i) {
-    assert(i >= 0 && i <= via_poses.size()-1);
-    const DQ& start = i<=0 ? this->current_pose_ : via_poses[i-1];
+  double getTime(const std::vector<DQ>& via_poses, double v_scale, std::size_t i) {
+    assert(i < via_poses.size());
+    const DQ& start = i == 0 ? this->current_pose_ : via_poses[i-1];
     const DQ& end = via_poses[i];
     DQ q_rel = start.inv()*end;
     double theta = q_rel.rotation_angle();
@@ -64,7 +64,7 @@ class DqC1CartesianMotionGeneratorBase :
     return std::max(std::max(3*theta/(2*omega_max_*v_scale), 0.05),
                     3*std::sqrt(r*r*theta*theta+d*d)/(2*v_max_*v_scale));
   }
-  virtual CartesianGoal stepImpl(int section, double t) override final {
+  virtual CartesianGoal stepImpl(std::size_t section, double t) override final {
     CartesianGoal g;
     double T = section==0 ? end_times_[0] :
                             end_times_[section] - end_times_[section-1];

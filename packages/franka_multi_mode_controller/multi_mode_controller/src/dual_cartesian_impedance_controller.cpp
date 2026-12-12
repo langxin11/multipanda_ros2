@@ -68,8 +68,8 @@ bool Controller::desiredPoseCallbackImpl(Pose& p_d,
   return true;
 }
 
-bool Controller::setParametersCallbackImpl(Parameters& p_d, const Parameters& p,
-            const std::shared_ptr<ConfigRequest>& request, const std::shared_ptr<ConfigResponse>& response) {
+bool Controller::setParametersCallbackImpl(Parameters& p_d, const Parameters& /*p*/,
+            const std::shared_ptr<ConfigRequest>& request, const std::shared_ptr<ConfigResponse>& /*response*/) {
   for(int i=0; i<2; i++){
     p_d.params[i].stiffness = Matrix6d(request->stiffness.data());
     p_d.params[i].damping_ratio = Vector6d(request->damping_ratio.data());

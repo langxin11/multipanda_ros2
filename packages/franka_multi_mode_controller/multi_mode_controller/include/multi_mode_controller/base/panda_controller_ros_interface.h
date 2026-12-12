@@ -26,7 +26,7 @@ class ControllerRosInterface : public virtual PandaControllerBase<Parameters, Po
                     //                  this->
     std::string resource = PandaControllerInterface::resource_;
     std::string amps("&");
-    int pos;
+    std::string::size_type pos;
     while ((pos = resource.find(amps)) != std::string::npos)
         resource.replace(pos, amps.length(), "_and_");
     des_pose_sub_ = PandaControllerInterface::node_->create_subscription<DesPoseMsg>(

@@ -54,8 +54,8 @@ target_include_directories(
         PUBLIC
         include
         ${EIGEN3_INCLUDE_DIRS}
-        ${DQROBOTICS_INCLUDE_DIR}
 )
+target_include_directories(${PROJECT_NAME} SYSTEM PUBLIC ${DQROBOTICS_INCLUDE_DIR})
 # Cartesian motion generator
 add_executable(panda_dq_c1_cartesian_motion_generator_node
   src/panda_dq_c1_cartesian_motion_generator_node.cpp

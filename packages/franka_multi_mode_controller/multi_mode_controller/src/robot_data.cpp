@@ -5,8 +5,8 @@
 
 using namespace panda_controllers;
 
-RobotData::RobotData(RobotData&& rd) : frm_(std::move(rd.frm_)), 
-    resource_(std::move(rd.resource_)) {}
+RobotData::RobotData(RobotData&& rd)
+    : resource_(rd.resource_), frm_(std::move(rd.frm_)) {}
 
 RobotData::RobotData(const std::string& resource) : resource_(resource) {};
 

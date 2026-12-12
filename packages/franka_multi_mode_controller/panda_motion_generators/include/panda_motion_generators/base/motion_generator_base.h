@@ -83,7 +83,7 @@ class MotionGeneratorBase {
         t_ -= T*scaling_;
         scaling_progress_ -= scaling_increment_;
         return false;
-      } else if (current_section_ < via_poses_.size()-1) {
+      } else if (current_section_ + 1 < via_poses_.size()) {
         ++current_section_;
         t_start_ = end_times_[current_section_-1];
       }
@@ -101,7 +101,7 @@ class MotionGeneratorBase {
  private:
   std::vector<ViaPose> via_poses_;
   Config last_config_;
-  int current_section_;
+  std::size_t current_section_ = 0;
   double scaling_ = 1;
   double scaling_goal_ = 1;
   double last_scaling_ = 1;
@@ -128,7 +128,7 @@ class MotionGeneratorBase {
     return 10*std::pow(progress, 3) - 15*std::pow(progress, 4) +
            6*std::pow(progress, 5);
   }
-  virtual ControlGoal stepImpl(int section, double t_section) = 0;
+  virtual ControlGoal stepImpl(std::size_t section, double t_section) = 0;
 };
 
 }
