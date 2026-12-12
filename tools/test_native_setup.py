@@ -1,0 +1,76 @@
+"""原生安装入口的离线测试。不会调用 sudo 或安装软件包。"""
+from contextlib import redirect_stdout
+import io
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+from native import apt_setup as apt  # noqa: E402
+
+
+class AptSetup(unittest.TestCase):
+    def test_auto_prefers_current_security_index_then_speed(self):
+        ranks = {'ustc': (-10, -8, -6, 0.7), 'tuna': (-10, -8, -6, 0.9),
+                 'huawei': (-9, -8, -6, 0.1)}
+        with patch.object(apt, 'probe', side_effect=lambda name, _: (ranks[name], 'ok')):
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(apt.choose('auto', apt.ROS_KEY), 'ustc')
+                self.assertEqual(apt.choose('tuna', apt.ROS_KEY), 'tuna')
+
+    def test_reject_bad_signature(self):
+        with patch.object(subprocess, 'check_output', return_value=b'not signed'), \
+             patch.object(subprocess, 'run', side_effect=subprocess.CalledProcessError(1, ['gpgv'])):
+            with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()):
+                apt.choose('auto', apt.ROS_KEY)
+
+    def test_system_check_uses_cache_only(self):
+        with patch.object(apt, 'inspect_system'), patch.object(subprocess, 'run') as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = '0 upgraded, 3 newly installed, 0 to remove'
+            with redirect_stdout(io.StringIO()):
+                apt.main('--check', 'system', '', 'ros-jazzy-desktop')
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0], ['apt-get', '-s', *apt.INSTALL, 'ros-jazzy-desktop'])
+
+    def test_check_uses_temporary_signed_sources_and_retains_esm(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tmp = Path(folder)
+            with patch.object(apt, 'refresh') as update:
+                options = apt.check_options(tmp, apt.sources('ustc', apt.ROS_KEY), '\n# ESM marker\n')
+            update.assert_called_once_with(options)
+            self.assertIn('Dir::Etc::sourceparts=-', options)
+            self.assertIn(f'Dir::State::lists={tmp}/lists/', options)
+            text = (tmp / 'mirror.sources').read_text()
+            for required in ['noble-updates', 'noble-security', 'universe', 'ESM marker',
+                             str(apt.UBUNTU_KEY), str(apt.ROS_KEY)]:
+                self.assertIn(required, text)
+
+    def test_failed_plan_stops_before_install_and_cleans_up(self):
+        with patch.object(apt, 'ROS_KEY', Path(__file__)), patch.object(apt, 'inspect_system'), \
+             patch.object(apt, 'choose', return_value='ustc'), patch.object(apt, 'refresh'), \
+             patch.object(apt, 'output', return_value='/run/temp.sources'), \
+             patch.object(apt, 'plan', side_effect=SystemExit(1)), patch.object(subprocess, 'run') as run:
+            with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()):
+                apt.main('install', 'ustc', '', 'ros-jazzy-desktop')
+            self.assertEqual([call.args[0] for call in run.call_args_list], [
+                ['sudo', 'tee', '/run/temp.sources'], ['sudo', 'unlink', '/run/temp.sources']])
+
+    def test_cli_dry_run_invalid_options_and_docker(self):
+        cli = TOOLS.parent / 'panda'
+        result = subprocess.run([cli, 'setup', '--mirror', 'auto', '--dry-run'],
+                                text=True, capture_output=True, check=True)
+        self.assertIn('ros-jazzy-moveit', result.stdout.splitlines())
+        for args in [('setup', '--check', '--mirror', 'bad'), ('setup', '--check', '--mirror'),
+                     ('setup', '--dry-run', '--check'), ('--docker', 'setup', '--check')]:
+            result = subprocess.run([cli, *args], capture_output=True, env={'PATH': os.defpath})
+            self.assertEqual(result.returncode, 2, args)
+
+
+if __name__ == '__main__':
+    unittest.main()

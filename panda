@@ -6,7 +6,9 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/tools/workspace.bash"
 usage() {
     cat <<'HELP'
 用法：./panda [--docker] 命令 [参数]    默认使用宿主机 Jazzy
-  setup [--dry-run]               准备依赖并编译，原生系统安装需要 sudo
+  setup [--dry-run | --check] [--mirror 名称]
+                                  原生安装、编译并检查。--dry-run 只列包，--check 模拟安装
+                                  system 系统源，auto 自动测速，ustc / tuna / huawei 临时镜像
   doctor                          检查工作区和依赖，不启动节点
   build [包名 ...]                全量增量编译或编译指定包及依赖
   sim [--dual] [--moveit] [--headless]     启动独立 MuJoCo 仿真
@@ -27,7 +29,10 @@ if (( $# )); then shift; fi
 if [[ ${1:-} == --docker ]]; then docker_mode=true; shift; fi
 case "$action" in
     -h|--help|help) usage; exit 0 ;;
-    setup) [[ $# == 0 || ( $# == 1 && $1 == --dry-run ) ]] || invalid "$@" ;;
+    setup)
+        if $docker_mode; then
+            [[ $# == 0 || ( $# == 1 && $1 == --dry-run ) ]] || invalid "$@"
+        fi ;;
     doctor|shell|status) [[ $# == 0 ]] || invalid "$@" ;;
     run|ctl|ros2) (( $# )) || invalid "$action 缺少参数" ;;
     demo) [[ ${1:-} == circle && ( $# == 1 || ( $# == 2 && $2 == --headless ) ) ]] || invalid "$@" ;;
@@ -70,15 +75,22 @@ unset AMENT_PREFIX_PATH COLCON_PREFIX_PATH CMAKE_PREFIX_PATH PYTHONHOME PYTHONPA
 export MULTIPANDA_WS="$ws"
 case "$action" in
     setup)
-        if [[ ${1:-} == --dry-run ]]; then
-            echo "计划安装以下 apt 包，并在 $ws 创建 uv 环境、安装本地依赖和编译："
-            exec "$repo/tools/native/install_system" --dry-run
-        fi
+        for opt in "$@"; do
+            case "$opt" in
+                --dry-run|--check) exec "$repo/tools/native/install_system" "$@" ;;
+            esac
+        done
         command -v uv >/dev/null || { echo '请先安装 uv。' >&2; exit 1; }
+        echo '[1/5] 检查并安装 Jazzy 系统依赖'
+        "$repo/tools/native/install_system" "$@"
+        echo '[2/5] 准备固定版本的子模块'
         "$repo/tools/prepare_jazzy"
-        "$repo/tools/native/install_system"
+        echo '[3/5] 创建 uv 环境并准备本地 C++ 依赖'
         "$repo/tools/native/setup_deps"
-        exec "$repo/tools/build_jazzy" ;;
+        echo '[4/5] 编译 colcon 工作区'
+        "$repo/tools/build_jazzy"
+        echo '[5/5] 核对 Python 和 ROS 包'
+        exec "$repo/panda" doctor ;;
     build)
         if (( $# )); then set -- --packages-up-to "$@"; fi
         exec "$repo/tools/build_jazzy" "$@" ;;
