@@ -93,7 +93,8 @@ class FrankaMjHardwareSystem : public mujoco_ros2_control::MujocoRos2SystemInter
                                        const rclcpp::Duration& period) override;
   hardware_interface::return_type write(const rclcpp::Time& time,
                                         const rclcpp::Duration& period) override;
-  CallbackReturn on_init(const hardware_interface::HardwareInfo& info) override;
+  CallbackReturn on_init(
+    const hardware_interface::HardwareComponentInterfaceParams& params) override;
   
   bool initSim(
     rclcpp_lifecycle::LifecycleNode::SharedPtr & model_nh,

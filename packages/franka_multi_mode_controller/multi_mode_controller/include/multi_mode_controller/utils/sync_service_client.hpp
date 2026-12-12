@@ -14,8 +14,7 @@ class ExecutorNode : public rclcpp::Node {
       Node( service_name.find_last_of('/') != std::string::npos ?
             service_name.substr(service_name.find_last_of('/') + 1) + "_executor_node" :
             service_name + "_executor_node") {
-    client_ptr_ = this->create_client<ServiceType>(service_name, 
-      rmw_qos_profile_services_default);
+    client_ptr_ = this->create_client<ServiceType>(service_name);
     executor_.add_node(this->get_node_base_interface());
     auto spin = [&]() {
       executor_.spin();
@@ -28,14 +27,14 @@ class ExecutorNode : public rclcpp::Node {
   bool callWithTimeout(typename ServiceType::Request::SharedPtr& request,
                        typename ServiceType::Response::SharedPtr& response,
                        double timeout_s) {
-    std::shared_future<typename ServiceType::Response::SharedPtr> res_future = 
-        client_ptr_->async_send_request(request);
+    auto res_future = client_ptr_->async_send_request(request);
     std::future_status status = res_future.wait_for(
         std::chrono::duration<double>(timeout_s));
     if (status == std::future_status::ready) {
       response = res_future.get();
       return true;
     } else if (status == std::future_status::timeout) {
+      client_ptr_->remove_pending_request(res_future);
       RCLCPP_WARN(this->get_logger(), "Service %s timed out.", 
           service_name_.c_str());
       return false;

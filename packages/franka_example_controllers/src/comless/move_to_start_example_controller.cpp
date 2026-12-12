@@ -21,6 +21,8 @@
 #include <Eigen/Eigen>
 #include <controller_interface/controller_interface.hpp>
 
+#include "franka_example_controllers/joint_state_reader.hpp"
+
 namespace franka_example_controllers {
 
 controller_interface::InterfaceConfiguration
@@ -48,7 +50,9 @@ MoveToStartExampleController::state_interface_configuration() const {
 controller_interface::return_type MoveToStartExampleController::update(
     const rclcpp::Time& /*time*/,
     const rclcpp::Duration& /*period*/) {
-  updateJointStates();
+  if (!updateJointStates()) {
+    return controller_interface::return_type::ERROR;
+  }
   auto trajectory_time = this->get_node()->now() - start_time_;
   auto motion_generator_output = motion_generator_->getDesiredJointPositions(trajectory_time);
   Vector7d q_desired = motion_generator_output.first;
@@ -119,23 +123,16 @@ CallbackReturn MoveToStartExampleController::on_configure(
 
 CallbackReturn MoveToStartExampleController::on_activate(
     const rclcpp_lifecycle::State& /*previous_state*/) {
-  updateJointStates();
+  if (!updateJointStates()) {
+    return CallbackReturn::ERROR;
+  }
   motion_generator_ = std::make_unique<MotionGenerator>(0.2, q_, q_goal_);
   start_time_ = this->get_node()->now();
   return CallbackReturn::SUCCESS;
 }
 
-void MoveToStartExampleController::updateJointStates() {
-  for (auto i = 0; i < num_joints; ++i) {
-    const auto& position_interface = state_interfaces_.at(2 * i);
-    const auto& velocity_interface = state_interfaces_.at(2 * i + 1);
-
-    assert(position_interface.get_interface_name() == "position");
-    assert(velocity_interface.get_interface_name() == "velocity");
-
-    q_(i) = position_interface.get_value();
-    dq_(i) = velocity_interface.get_value();
-  }
+bool MoveToStartExampleController::updateJointStates() {
+  return readJointStates(state_interfaces_, q_, dq_);
 }
 }  // namespace franka_example_controllers
 #include "pluginlib/class_list_macros.hpp"

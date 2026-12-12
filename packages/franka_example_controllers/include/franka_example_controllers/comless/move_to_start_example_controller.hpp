@@ -51,6 +51,6 @@ class MoveToStartExampleController : public controller_interface::ControllerInte
   rclcpp::Time start_time_;
   std::unique_ptr<MotionGenerator> motion_generator_;
 
-  void updateJointStates();
+  bool updateJointStates();
 };
 }  // namespace franka_example_controllers

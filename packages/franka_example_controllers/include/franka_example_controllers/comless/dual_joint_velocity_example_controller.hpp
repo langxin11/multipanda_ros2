@@ -56,7 +56,7 @@ class DualJointVelocityExampleController : public controller_interface::Controll
   rclcpp::Time start_time_;
   rclcpp::Duration init_time_ = rclcpp::Duration(0, 0);
   std::map<std::string, ArmContainer> arms_;
-  void updateJointStates();
+  bool updateJointStates();
 };
 
 }  // namespace franka_example_controllers

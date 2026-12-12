@@ -50,7 +50,7 @@ class JointImpedanceExampleController : public controller_interface::ControllerI
   Vector7d k_gains_;
   Vector7d d_gains_;
   rclcpp::Time start_time_;
-  void updateJointStates();
+  bool updateJointStates();
 };
 
 }  // namespace franka_example_controllers

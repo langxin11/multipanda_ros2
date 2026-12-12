@@ -92,7 +92,11 @@ CallbackReturn CartesianPoseExampleController::on_configure(
 CallbackReturn CartesianPoseExampleController::on_activate(
     const rclcpp_lifecycle::State& /*previous_state*/) {
   for (int i = 0; i < kPoseSize; ++i) {
-    initial_pose_[i] = state_interfaces_[i].get_value();
+    const auto value = state_interfaces_[i].get_optional();
+    if (!value || !std::isfinite(*value)) {
+      return CallbackReturn::ERROR;
+    }
+    initial_pose_[i] = *value;
   }
   // Command the start pose right away, so the hardware never forwards a stale command
   if (!setPose(initial_pose_)) {

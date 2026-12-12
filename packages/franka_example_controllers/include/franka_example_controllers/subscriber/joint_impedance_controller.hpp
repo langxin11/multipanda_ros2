@@ -36,7 +36,7 @@ class JointImpedanceController : public controller_interface::ControllerInterfac
   Vector7d k_gains_;
   Vector7d d_gains_;
   rclcpp::Time start_time_;
-  void updateJointStates();
+  bool updateJointStates();
   
   Vector7d q_d_;
   rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr sub_desired_joint_; 

@@ -158,8 +158,9 @@ bool FrankaMjHardwareSystem::initSim(
     RCLCPP_INFO(getLogger(), "Robot successfully initialized!");
     return true;
   }
-CallbackReturn FrankaMjHardwareSystem::on_init(const hardware_interface::HardwareInfo& info) {
-  if (hardware_interface::SystemInterface::on_init(info) != CallbackReturn::SUCCESS) {
+CallbackReturn FrankaMjHardwareSystem::on_init(
+    const hardware_interface::HardwareComponentInterfaceParams& params) {
+  if (hardware_interface::SystemInterface::on_init(params) != CallbackReturn::SUCCESS) {
     return CallbackReturn::ERROR;
   }
 

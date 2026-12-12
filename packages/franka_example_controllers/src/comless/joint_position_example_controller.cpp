@@ -21,6 +21,8 @@
 
 #include <Eigen/Eigen>
 
+#include "franka_example_controllers/joint_state_reader.hpp"
+
 namespace franka_example_controllers {
 
 controller_interface::InterfaceConfiguration
@@ -92,7 +94,9 @@ CallbackReturn JointPositionExampleController::on_configure(
 CallbackReturn JointPositionExampleController::on_activate(
     const rclcpp_lifecycle::State& /*previous_state*/) {
   franka_robot_state_->assign_loaned_state_interfaces(state_interfaces_);
-  updateJointStates();
+  if (!updateJointStates()) {
+    return CallbackReturn::ERROR;
+  }
   initial_q_ = q_;
   // Start from the robot's own setpoint q_d, which the motion starts from and can differ from the
   // measured position by ~1e-4 rad. The simulation does not provide q_d, so keep q there.
@@ -121,17 +125,8 @@ CallbackReturn JointPositionExampleController::on_deactivate(
   return CallbackReturn::SUCCESS;
 }
 
-void JointPositionExampleController::updateJointStates() {
-  for (auto i = 0; i < num_joints; ++i) {
-    const auto& position_interface = state_interfaces_.at(2 * i);
-    const auto& velocity_interface = state_interfaces_.at(2 * i + 1);
-
-    assert(position_interface.get_interface_name() == "position");
-    assert(velocity_interface.get_interface_name() == "velocity");
-
-    q_(i) = position_interface.get_value();
-    dq_(i) = velocity_interface.get_value();
-  }
+bool JointPositionExampleController::updateJointStates() {
+  return readJointStates(state_interfaces_, q_, dq_);
 }
 
 }  // namespace franka_example_controllers

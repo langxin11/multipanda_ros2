@@ -21,6 +21,8 @@
 
 #include <Eigen/Eigen>
 
+#include "franka_example_controllers/joint_state_reader.hpp"
+
 namespace franka_example_controllers {
 
 controller_interface::InterfaceConfiguration
@@ -50,7 +52,9 @@ JointImpedanceExampleController::state_interface_configuration() const {
 controller_interface::return_type JointImpedanceExampleController::update(
     const rclcpp::Time& /*time*/,
     const rclcpp::Duration& /*period*/) {
-  updateJointStates();
+  if (!updateJointStates()) {
+    return controller_interface::return_type::ERROR;
+  }
   Vector7d q_goal = initial_q_;
   auto time = this->get_node()->now() - start_time_;
   double delta_angle = M_PI / 8.0 * (1 - std::cos(M_PI / 2.5 * time.seconds()));
@@ -118,24 +122,17 @@ CallbackReturn JointImpedanceExampleController::on_configure(
 
 CallbackReturn JointImpedanceExampleController::on_activate(
     const rclcpp_lifecycle::State& /*previous_state*/) {
-  updateJointStates();
+  if (!updateJointStates()) {
+    return CallbackReturn::ERROR;
+  }
   franka_robot_model_->assign_loaned_state_interfaces(state_interfaces_);
   initial_q_ = q_;
   start_time_ = this->get_node()->now();
   return CallbackReturn::SUCCESS;
 }
 
-void JointImpedanceExampleController::updateJointStates() {
-  for (auto i = 0; i < num_joints; ++i) {
-    const auto& position_interface = state_interfaces_.at(2 * i);
-    const auto& velocity_interface = state_interfaces_.at(2 * i + 1);
-
-    assert(position_interface.get_interface_name() == "position");
-    assert(velocity_interface.get_interface_name() == "velocity");
-
-    q_(i) = position_interface.get_value();
-    dq_(i) = velocity_interface.get_value();
-  }
+bool JointImpedanceExampleController::updateJointStates() {
+  return readJointStates(state_interfaces_, q_, dq_);
 }
 
 }  // namespace franka_example_controllers

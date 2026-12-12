@@ -7,6 +7,8 @@
 
 #include <Eigen/Eigen>
 
+#include "franka_example_controllers/joint_state_reader.hpp"
+
 namespace franka_example_controllers {
 
 controller_interface::InterfaceConfiguration
@@ -38,7 +40,9 @@ controller_interface::return_type
 JointImpedanceController::update(
     const rclcpp::Time& /*time*/,
     const rclcpp::Duration& /*period*/) {
-  updateJointStates();
+  if (!updateJointStates()) {
+    return controller_interface::return_type::ERROR;
+  }
   Eigen::Map<const Vector7d> coriolis(
     franka_robot_model_->getCoriolisForceVector().data());
   Vector7d q_goal = q_d_;
@@ -110,23 +114,16 @@ JointImpedanceController::on_configure(
 CallbackReturn
 JointImpedanceController::on_activate(
     const rclcpp_lifecycle::State& /*previous_state*/) {
-  updateJointStates();
+  if (!updateJointStates()) {
+    return CallbackReturn::ERROR;
+  }
   franka_robot_model_->assign_loaned_state_interfaces(state_interfaces_);
   q_d_ = q_;
   return CallbackReturn::SUCCESS;
 }
 
-void JointImpedanceController::updateJointStates() {
-  for (auto i = 0; i < num_joints; ++i) {
-    const auto& position_interface = state_interfaces_.at(2 * i);
-    const auto& velocity_interface = state_interfaces_.at(2 * i + 1);
-
-    assert(position_interface.get_interface_name() == "position");
-    assert(velocity_interface.get_interface_name() == "velocity");
-
-    q_(i) = position_interface.get_value();
-    dq_(i) = velocity_interface.get_value();
-  }
+bool JointImpedanceController::updateJointStates() {
+  return readJointStates(state_interfaces_, q_, dq_);
 }
 
 void JointImpedanceController::desiredJointCallback(

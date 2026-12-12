@@ -21,6 +21,8 @@
 
 #include <Eigen/Eigen>
 
+#include "franka_example_controllers/joint_state_reader.hpp"
+
 namespace franka_example_controllers {
 
 controller_interface::InterfaceConfiguration
@@ -77,7 +79,9 @@ CallbackReturn JointVelocityExampleController::on_configure(
 
 CallbackReturn JointVelocityExampleController::on_activate(
     const rclcpp_lifecycle::State& /*previous_state*/) {
-  updateJointStates();
+  if (!updateJointStates()) {
+    return CallbackReturn::ERROR;
+  }
   initial_q_ = q_;
   start_time_ = this->get_node()->now();
   init_time_ = rclcpp::Duration(0, 0);
@@ -90,17 +94,8 @@ CallbackReturn JointVelocityExampleController::on_error(
     return CallbackReturn::ERROR;
   }
 
-void JointVelocityExampleController::updateJointStates() {
-  for (auto i = 0; i < num_joints; ++i) {
-    const auto& position_interface = state_interfaces_.at(2 * i);
-    const auto& velocity_interface = state_interfaces_.at(2 * i + 1);
-
-    assert(position_interface.get_interface_name() == "position");
-    assert(velocity_interface.get_interface_name() == "velocity");
-
-    q_(i) = position_interface.get_value();
-    dq_(i) = velocity_interface.get_value();
-  }
+bool JointVelocityExampleController::updateJointStates() {
+  return readJointStates(state_interfaces_, q_, dq_);
 }
 
 }  // namespace franka_example_controllers

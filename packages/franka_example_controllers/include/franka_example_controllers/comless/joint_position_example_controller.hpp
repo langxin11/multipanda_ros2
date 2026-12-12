@@ -56,7 +56,7 @@ class JointPositionExampleController : public controller_interface::ControllerIn
   // Time the start position is held after activation, before the motion begins
   const rclcpp::Duration hold_duration_ = rclcpp::Duration::from_seconds(0.1);
   rclcpp::Duration hold_elapsed_ = rclcpp::Duration(0, 0);
-  void updateJointStates();
+  bool updateJointStates();
 };
 
 }  // namespace franka_example_controllers

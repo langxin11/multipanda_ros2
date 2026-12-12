@@ -21,6 +21,8 @@
 
 #include <Eigen/Eigen>
 
+#include "franka_example_controllers/joint_state_reader.hpp"
+
 namespace franka_example_controllers {
 
 controller_interface::InterfaceConfiguration
@@ -52,7 +54,9 @@ MultiJointImpedanceExampleController::state_interface_configuration() const {
 controller_interface::return_type MultiJointImpedanceExampleController::update(
     const rclcpp::Time& /*time*/,
     const rclcpp::Duration& /*period*/) {
-  updateJointStates();
+  if (!updateJointStates()) {
+    return controller_interface::return_type::ERROR;
+  }
   size_t k = 0;
   for(auto& arm_container_pair : arms_){
     auto &arm = arm_container_pair.second;
@@ -143,7 +147,9 @@ CallbackReturn MultiJointImpedanceExampleController::on_configure(
 
 CallbackReturn MultiJointImpedanceExampleController::on_activate(
     const rclcpp_lifecycle::State& /*previous_state*/) {
-  updateJointStates();
+  if (!updateJointStates()) {
+    return CallbackReturn::ERROR;
+  }
   for(auto& arm_container_pair : arms_){
     auto &arm = arm_container_pair.second;
     arm.initial_q_ = arm.q_;
@@ -152,32 +158,13 @@ CallbackReturn MultiJointImpedanceExampleController::on_activate(
   return CallbackReturn::SUCCESS;
 }
 
-void MultiJointImpedanceExampleController::updateJointStates() {
-  
-  for(auto& arm_container_pair : arms_){
-    auto &arm = arm_container_pair.second;
-    size_t k = 0;
-    for (size_t i = 0; i < state_interfaces_.size(); i++) {
-      const auto& position_interface = state_interfaces_.at(2 * i);
-      const auto& velocity_interface = state_interfaces_.at(2 * i + 1);
-      if(position_interface.get_prefix_name().find(arm_container_pair.first) == std::string::npos || 
-         velocity_interface.get_prefix_name().find(arm_container_pair.first) == std::string::npos ){
-          // if either position or velocity interface does not contain the ID of the arm, skip
-          continue;
-      };
-
-      assert(position_interface.get_interface_name() == "position");
-      assert(velocity_interface.get_interface_name() == "velocity");
-
-      arm.q_(k) = position_interface.get_value();
-      arm.dq_(k) = velocity_interface.get_value();
-
-      k++;
-      if(k == 7){
-        break;
-      }
+bool MultiJointImpedanceExampleController::updateJointStates() {
+  for (auto& [id, arm] : arms_) {
+    if (!readJointStates(state_interfaces_, arm.q_, arm.dq_, id)) {
+      return false;
     }
   }
+  return true;
 }
 
 }  // namespace franka_example_controllers

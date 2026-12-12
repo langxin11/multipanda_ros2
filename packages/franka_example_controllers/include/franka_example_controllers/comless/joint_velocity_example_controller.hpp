@@ -47,7 +47,7 @@ class JointVelocityExampleController : public controller_interface::ControllerIn
   Vector7d dq_filtered_;
   rclcpp::Time start_time_;
   rclcpp::Duration init_time_ = rclcpp::Duration(0, 0);
-  void updateJointStates();
+  bool updateJointStates();
 };
 
 }  // namespace franka_example_controllers

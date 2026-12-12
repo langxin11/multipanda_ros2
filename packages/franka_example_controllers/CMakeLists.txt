@@ -82,6 +82,10 @@ install(
 )
 
 if(BUILD_TESTING)
+    find_package(ament_cmake_gtest REQUIRED)
+    ament_add_gtest(test_joint_state_reader test/test_joint_state_reader.cpp)
+    target_link_libraries(test_joint_state_reader ${PROJECT_NAME})
+
     find_package(ament_cmake_clang_format REQUIRED)
     find_package(ament_cmake_copyright REQUIRED)
     find_package(ament_cmake_cppcheck REQUIRED)

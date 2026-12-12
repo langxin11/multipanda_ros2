@@ -164,31 +164,19 @@ franka::RobotState* FrankaRobotState::get_robot_state_ptr(){
                    });
 
   if (franka_state_interface != state_interfaces_.end()) {
-    robot_state_ptr = bit_cast<franka::RobotState*>((*franka_state_interface).get().get_value());
+    const auto value = franka_state_interface->get().get_optional();
+    return value ? bit_cast<franka::RobotState*>(*value) : nullptr;
   } else {
     RCLCPP_ERROR(rclcpp::get_logger("franka_state_semantic_component"),
                  "Franka state interface does not exist! Did you assign the loaned state in the "
                  "controller?");
-    return NULL;
+    return nullptr;
   }
-  return robot_state_ptr;
 }
 
 bool FrankaRobotState::get_values_as_message(franka_msgs::msg::FrankaState& message) {
-  const std::string full_interface_name = robot_name_ + "/" + state_interface_name_;
-
-  auto franka_state_interface =
-      std::find_if(state_interfaces_.cbegin(), state_interfaces_.cend(),
-                   [&full_interface_name](const auto& interface) {
-                     return interface.get().get_name() == full_interface_name;
-                   });
-
-  if (franka_state_interface != state_interfaces_.end()) {
-    robot_state_ptr = bit_cast<franka::RobotState*>((*franka_state_interface).get().get_value());
-  } else {
-    RCLCPP_ERROR(rclcpp::get_logger("franka_state_semantic_component"),
-                 "Franka state interface does not exist! Did you assign the loaned state in the "
-                 "controller?");
+  robot_state_ptr = get_robot_state_ptr();
+  if (!robot_state_ptr) {
     return false;
   }
 

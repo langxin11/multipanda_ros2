@@ -55,7 +55,7 @@ class MultiJointImpedanceExampleController : public controller_interface::Contro
   const int num_joints = 7;
   std::map<std::string, ArmContainer> arms_;
   rclcpp::Time start_time_;
-  void updateJointStates();
+  bool updateJointStates();
 };
 
 }  // namespace franka_example_controllers

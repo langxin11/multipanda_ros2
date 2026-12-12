@@ -16,6 +16,7 @@
 
 #include <cstring>
 #include <iostream>
+#include <stdexcept>
 #include "rclcpp/logging.hpp"
 namespace {
 
@@ -63,22 +64,27 @@ bool FrankaRobotModel::update_state_and_model(){
 
   if (franka_state_interface != state_interfaces_.end() &&
       franka_model_interface != state_interfaces_.end()) {
-    robot_model = bit_cast<franka_hardware::ModelBase*>((*franka_model_interface).get().get_value());
-    robot_state = bit_cast<franka::RobotState*>((*franka_state_interface).get().get_value());
+    const auto model = franka_model_interface->get().get_optional();
+    const auto state = franka_state_interface->get().get_optional();
+    if (!model || !state) {
+      return false;
+    }
+    robot_model = bit_cast<franka_hardware::ModelBase*>(*model);
+    robot_state = bit_cast<franka::RobotState*>(*state);
   } else {
     RCLCPP_ERROR(rclcpp::get_logger("franka_model_semantic_component"),
                  "Franka interface does not exist! Did you assign the loaned state in the "
                  "controller? %s", arm_id_.c_str());
     return false;
   }
-  return true;
+  return robot_model && robot_state;
 };
 
 void FrankaRobotModel::initialize() {
-  if(update_state_and_model()){
-    initialized = true;
+  if (!update_state_and_model()) {
+    throw std::runtime_error("Franka model or state interface unavailable");
   }
-  // add an exception here to throw
+  initialized = true;
 }
 
 bool FrankaRobotModel::get_values_as_message(franka_msgs::msg::FrankaModel& message){
