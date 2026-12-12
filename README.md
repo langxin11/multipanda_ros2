@@ -62,11 +62,24 @@ remaining gaps are recorded in [the validation report](docs/jazzy-validation.zh-
 
 **中文安装与验证指南：[README.zh-CN.md](README.zh-CN.md)**
 
-This branch targets ROS 2 Jazzy on Ubuntu 24.04. Build the development image with
-`./tools/setup_env`, enter it with `./run`, then run `./src/tools/build_jazzy`.
-Use `./run --headless` for SSH or automated simulation checks.
-When upgrading an existing workspace to the `packages/` layout, run
-`./src/tools/build_jazzy --cmake-clean-cache` once to refresh cached source paths.
+Use Ubuntu 24.04 x86_64 with Git, curl and uv for native development.
+Run these commands from the repository root as a regular user.
+
+```bash
+./panda setup --dry-run
+./panda setup
+./panda doctor
+./panda demo circle --headless
+```
+
+Setup uses sudo for the ROS apt source and system packages. It keeps the pinned
+C++ dependencies, uv environment and colcon workspace under `.jazzy_ws/`.
+Use `./panda shell` for an interactive Bash session or `./panda verify` for simulation tests.
+
+For Docker, use `./panda --docker setup`, then `./panda --docker doctor` and
+`./panda --docker verify`. The original `./run` still opens the development container.
+When upgrading an existing Docker workspace to the `packages/` layout, run
+`./src/tools/build_jazzy --cmake-clean-cache` once in that container.
 
 The MuJoCo submodule is pinned and adapted by `./tools/prepare_jazzy`; its patch is
 tracked in this repository. See the Chinese guide for dependency versions, launch

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+* Added a native Ubuntu 24.04 setup with workspace-local dependencies, a uv
+  environment and a shared `./panda` CLI for native and Docker workflows.
 * Moved project ROS 2 packages under `packages/`. Package names, launch commands,
   submodule locations and experiment output directories are unchanged.
 

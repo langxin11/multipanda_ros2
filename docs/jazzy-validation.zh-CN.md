@@ -137,3 +137,14 @@ libfranka 构造连接和 `readOnce()`，不使用会写入默认参数的硬件
 - 从固定提交导出干净的 MuJoCo 子模块，应用补丁后与当前全部六个修改/新增文件逐字节一致，反向补丁检查也通过。
 
 完整机器可读结果：[提交前回归](validation/jazzy-precommit-results.json)。
+
+## 工作区独立依赖与统一入口（2026-12-12）
+
+宿主机为 Ubuntu 24.04 x86_64。使用 `tools/native/setup_deps` 在本地安装 libfranka 0.9.2、MuJoCo 3.2.0 和 DQ Robotics，并用 uv 创建 Python 3.12 环境。宿主机可加载三套动态库。系统级 Jazzy 安装需要 sudo，本轮未完成宿主机原生 ROS 2 端到端验证。
+
+在已有 Jazzy 容器中创建新的临时 colcon 工作区，引用上述依赖和 uv 环境。CMake 缓存确认三套库来自工作区的 `deps/`。本次验证未连接真机。
+
+- 本地启用的 25 个包完成编译。工作区原有的 `packages/garmi_packages/COLCON_IGNORE` 保持不变。
+- 在原 Docker 工作区单独运行单臂仿真时，一次等待关节反馈超时，复测通过。
+- 独立工作区运行 `./panda verify`，单臂与双臂的 mock、MuJoCo、MoveIt 共六项通过，所有场景的 `shutdown_clean` 均为 true。见[验证结果](validation/jazzy-local-deps-results.json)。
+- `verify_circle_demo.py --circle-only` 和离线分析通过，580 个采样点，位置跟踪 RMSE 约 0.487 mm。

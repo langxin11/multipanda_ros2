@@ -1,7 +1,7 @@
 # multipanda_ros2：Ubuntu 24.04 / ROS 2 Jazzy
 
 本分支面向 Franka Panda，提供单臂、双臂的 ros2_control 接口与 MuJoCo 仿真。
-开发脚本采用中文提示。依赖安装在 Docker 镜像内，源码在宿主机编辑，构建结果保存在 Docker 工作区卷中。
+推荐在 Ubuntu 24.04 x86_64 上原生开发。也可以用 Docker 复现，两种环境共用源码，分别保存依赖和编译结果。
 
 ## 按任务找入口
 
@@ -18,12 +18,57 @@ MuJoCo 和触觉夹爪模型是独立的 Git 子模块，仍位于仓库根目�
 
 ## 快速开始
 
-在本仓库的 `jazzy` 分支根目录执行：
+### 原生安装
+
+在 `jazzy` 分支仓库根目录执行。需要 Git、curl、[uv](https://docs.astral.sh/uv/getting-started/installation/) 和可使用 sudo 的普通用户。
+先检查 [Ubuntu 软件源](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)，尤其是 Universe 和 `noble-updates`。不要用 sudo 运行整个脚本。
 
 ```bash
-./tools/setup_env
-./run
+./panda setup --dry-run       # 可选，预览 apt 包清单
+./panda setup
+./panda doctor
+./panda demo circle --headless
 ```
+
+第一次安装会按需通过 sudo 添加 ROS 2 官方 apt 源和安装系统包，确认 apt 清单后再继续。
+脚本不修改内核、实时权限或 shell 启动文件。遇到网络中断可以重新运行。单独执行各阶段见[依赖与版本](#依赖与版本)。
+画圆会自行启动 MuJoCo，无须提前启动仿真。去掉 `--headless` 可以打开图形界面。
+
+### 日常命令
+
+在宿主机仓库根目录运行 `./panda --help` 查看完整用法。以下命令分别使用。
+
+| 任务 | 命令 |
+|---|---|
+| 单臂仿真 | `./panda sim` |
+| 双臂仿真与 MoveIt | `./panda sim --dual --moveit` |
+| 编译指定包及其依赖 | `./panda build franka_hardware` |
+| 环境诊断 | `./panda doctor` |
+| 运行项目脚本 | `./panda run tools/analyze_circle.py --help` |
+| 使用 ROS CLI | `./panda ros2 pkg prefix franka_bringup` |
+| 控制接口说明 | `./panda ctl --help` |
+| 进入已加载依赖与工作区的 Bash | `./panda shell` |
+
+`sim` 和 `demo circle` 默认使用 ROS 域 181 和本机发现范围，每次只运行一个。用 Ctrl+C 停止。
+`PANDA_SIM_DOMAIN_ID` 可以覆盖 `sim` 的域。其他终端使用 `ros2`、`ctl` 或 `status` 时需明确选择相同的域，例如：
+
+```bash
+ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ./panda ros2 topic list
+```
+
+### Docker 复现（可选）
+
+宿主机没有 Jazzy 时，在命令前加 `--docker`。原生入口不会自动切换环境。
+
+```bash
+./panda --docker setup
+./panda --docker doctor
+./panda --docker demo circle --headless
+```
+
+已构建的容器可以直接从 `doctor` 开始。默认容器为 `multipanda-jazzy`，挂载源码到 `~/multipanda_ws/src`。
+`./panda --docker run` 接受当前仓库内的脚本路径，后续参数里的文件路径按容器工作区解析。
+原有 `./tools/setup_env` 和 `./run` 仍可分别用于构建镜像和进入开发容器。
 
 首次构建需要从 Ubuntu、ROS 和 GitHub 下载依赖。脚本会传递终端中的 HTTP/HTTPS 代理变量；检测到 `127.0.0.1` 或 `localhost` 代理时，构建阶段使用宿主机网络。可用 `MULTIPANDA_BUILD_NETWORK` 覆盖这一选择。默认同时编译 4 个任务；内存较少时可以使用：
 
@@ -39,64 +84,38 @@ source install/setup.bash
 ros2 launch franka_bringup franka_sim.launch.py unpause:=true
 ```
 
-双臂仿真：
-
-```bash
-ros2 launch franka_bringup dual_franka_sim.launch.py unpause:=true
-```
-
-打开另一个容器终端：
-
-```bash
-docker exec -it --user developer multipanda-jazzy bash
-```
-
-容器启动后会自动加载 Jazzy 及已构建的工作区。修改 C++ 后重新运行构建脚本，并在启动节点前重新 `source install/setup.bash`。
+打开另一个容器终端时再次执行 `./run`。修改 C++ 后可在宿主机运行 `./panda --docker build`，在已有容器终端重新执行 `source install/setup.bash`。
 
 ## 学习演示：空中画圆与轨迹分析
 
-完成全工作区构建后，在容器工作区运行：
+完成全工作区构建后，在宿主机仓库根目录运行：
 
 ```bash
-source install/setup.bash
-ros2 launch franka_learning_demos circle.launch.py
+./panda demo circle
 ```
 
 此入口在独立 ROS 域中启动单臂 MuJoCo，自动画圆，并显示目标与实际轨迹，保存 CSV、
-误差指标及 PNG/SVG 图表。它仅支持仿真。无界面批处理加 `gui:=false keep_alive:=false`。
+误差指标及 PNG/SVG 图表。它仅支持仿真。无界面批处理加 `--headless`。
 操作步骤、结果解读和三个学习实验见[学习任务 1](packages/franka_learning_demos/README.md)。
 统一的数据目录、离线分析和 maniplot 绘图见[实验记录说明](docs/experiments.zh-CN.md)。
 已跑通单臂无夹爪 Panda 的 MoveIt 后，可用独立的[真机画圆入口](packages/franka_learning_demos/README.md#真机画圆)。
 
 ## 无界面运行与自动验证
 
-SSH 或不需要显示窗口时，在宿主机运行：
+在宿主机运行 `./panda sim --headless` 可启动无界面仿真。自动验证会自行启动 mock 硬件或 MuJoCo，使用独立的 ROS 域和本机发现范围。
 
 ```bash
-./run --headless
-```
-
-容器内可运行：
-
-```bash
-source install/setup.bash
-ros2 launch franka_bringup franka_sim.launch.py unpause:=true headless:=true no_render:=true
-```
-
-自动验证使用独立的 ROS_DOMAIN_ID 和本机发现范围，只启动 mock 硬件或 MuJoCo：
-
-```bash
-python3 src/tools/verify_jazzy.py
+./panda verify
 ```
 
 脚本检查单臂与双臂 mock 硬件启动、单臂控制器切换与关节指令响应、夹爪动作、双臂多模式切换与两臂运动，以及单臂/双臂 MoveIt 规划和轨迹执行。
 报告与完整启动日志位于 `log/jazzy-verification/`。`passed` 表示功能检查结果，`shutdown_clean` 单独记录关闭状态；加上 `--strict-shutdown` 后，子节点关闭异常也会使脚本返回失败。当前发行版自带的部分 Python 节点仍可能在关闭时报告异常，详见验证记录。单独运行一个场景：
 
 ```bash
-python3 src/tools/verify_jazzy.py --scenario single
+./panda verify --scenario single
 ```
 
-URDF 测试：
+URDF 测试在 `./panda shell` 中执行，原生环境先 `cd .jazzy_ws`，Docker 使用默认工作目录。
 
 ```bash
 colcon test --packages-select franka_description --ctest-args -R urdf_tests
@@ -125,17 +144,20 @@ colcon test-result --verbose
 教程中的 `franka_controllers/JointImpedanceController` 等名称是保留的插件别名，
 实际 ROS 包名仍是 `franka_example_controllers`。
 
-Docker 与原生安装使用同一份源码。如果已有原生 Jazzy 工作区，需要先安装与
-[Dockerfile](tools/Dockerfile) 一致的系统依赖、libfranka、MuJoCo 和 DQ Robotics，再运行：
+原生 `./panda setup` 依次执行以下步骤，排查错误时可分开运行。
 
 ```bash
 ./tools/prepare_jazzy
-./tools/build_jazzy
-source .jazzy_ws/install/setup.bash
+./tools/native/install_system
+./tools/native/setup_deps
+./panda build
 ```
 
-仓库直接位于工作区的 `src` 目录时，构建脚本使用其父目录作为工作区；否则默认使用仓库内的 `.jazzy_ws`。
-可以通过 `MULTIPANDA_WS` 指定工作区路径。
+- 工作区默认位于仓库内的 `.jazzy_ws/`。如需更换路径，在安装前 `export MULTIPANDA_WS=/绝对路径`，后续终端保持一致。
+- `deps/` 下按版本安装 libfranka、MuJoCo 与 DQ Robotics，下载包使用 SHA-256 校验。运行入口会加载动态库路径，单独 source colcon 的 setup 文件无法完成这一步。
+- `venv/` 由 uv 使用系统 Python 3.12 和 `--system-site-packages` 创建，可导入 apt 提供的 ROS 2 Python 模块。脚本通过 `./panda run` 使用该环境。
+- 若需在已有 Bash 会话中加载环境，从仓库根目录执行 `source tools/workspace.bash && load_panda_workspace`。zsh 用户可直接使用 `./panda shell`。
+- 可选的 D435i 相机需要另装 `ros-jazzy-realsense2-camera` 和 `ros-jazzy-realsense2-description`。独立夹爪控制包继续维护自己的依赖。
 
 ## MuJoCo 子模块补丁
 
@@ -168,6 +190,7 @@ ros2 run controller_manager spawner sim_multi_mode_controller \
 
 真机需要与 libfranka 0.9.2 匹配的 Panda 系统版本、已启用的 FCI、实时调度权限和满足控制周期的网络。
 Docker 使用宿主机内核，因此真机实时内核需要在 Ubuntu 宿主机配置。
+以下命令在 `./panda shell` 或 `./panda --docker shell` 中执行，每个终端分别设置 ROS 域和发现范围。
 
 ### 无夹爪 Panda：只读状态与 RViz
 
@@ -175,10 +198,9 @@ Docker 使用宿主机内核，因此真机实时内核需要在 Ubuntu 宿主�
 `/joint_states`，由 `robot_state_publisher` 生成 TF，并显示无夹爪模型。
 它不加载 controller_manager、运动控制器或夹爪节点，不写入阻抗、碰撞阈值或负载参数。
 
-停止其他真机 FCI 客户端，在已构建的容器工作区执行：
+停止其他真机 FCI 客户端，在已加载工作区的终端执行：
 
 ```bash
-source install/setup.bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch franka_bringup franka_read_only.launch.py robot_ip:=172.16.1.2
@@ -200,7 +222,6 @@ Panda 系统 4.2.2 / FCI 服务端 5 / libfranka 0.9.2 的真机只读通信、�
 单臂真机 MoveIt（无夹爪）：
 
 ```bash
-source install/setup.bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch franka_moveit_config moveit.launch.py \
@@ -211,7 +232,7 @@ ros2 launch franka_moveit_config moveit.launch.py \
 
 先关闭上述只读会话，避免同一机器人被多个 FCI 客户端占用。
 此 MoveIt 入口默认保留机器人现有参数，并将轨迹控制器加载为 inactive：可以看真实姿态和规划，尚不能执行。
-现场确认空间清空、人员在机器人旁且停止装置可立即操作后，在另一个相同 ROS 域的容器终端激活：
+现场确认空间清空、人员在机器人旁且停止装置可立即操作后，在另一个相同 ROS 域的终端激活：
 
 ```bash
 ros2 control set_controller_state panda_arm_controller active
@@ -245,7 +266,6 @@ ros2 launch franka_bringup franka.launch.py robot_ip:=你的机器人IP
 它直接使用 libfranka，不通过 MoveIt 或 ros2_control。先停止其他真机 FCI 客户端。
 
 ```bash
-source install/setup.bash
 # 仅查看状态，不启用控制
 ros2 run franka_control2 cartesian_impedance_demo 172.16.1.2 --check
 # 等待现场用户回车，随后进入阻抗控制
@@ -272,4 +292,4 @@ ros2 run franka_control2 cartesian_impedance_demo 172.16.1.2
 - **之前创建过无界面容器，后来想打开窗口**：容器的显示挂载在创建时确定。保留工作区卷，停止并删除开发容器后重新运行 `./run`。
 - **控制器提示参数缺失**：确认已经重新构建并加载本分支，手动 spawner 命令使用了正确的 `--param-file`。
 - **已有 Humble 构建缓存**：使用独立 Jazzy 工作区；不要混用两套发行版的 `build`、`install` 或环境。
-- **内存不足**：设置 `CMAKE_BUILD_PARALLEL_LEVEL=2 ./src/tools/build_jazzy`。
+- **内存不足**：设置 `CMAKE_BUILD_PARALLEL_LEVEL=2 ./panda build`。
