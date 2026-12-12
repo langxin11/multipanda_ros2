@@ -16,12 +16,11 @@
 """Publish or clear static workspace collision boxes in the MoveIt planning scene."""
 
 import argparse
-from dataclasses import dataclass
 import math
 import os
-from pathlib import Path
 import sys
-from typing import List, Tuple
+from dataclasses import dataclass
+from pathlib import Path
 
 import yaml
 
@@ -33,14 +32,14 @@ class SceneBoxSpec:
     object_id: str
     frame_id: str
     enabled: bool
-    size: Tuple[float, float, float]
-    position: Tuple[float, float, float]
-    rpy: Tuple[float, float, float]
+    size: tuple[float, float, float]
+    position: tuple[float, float, float]
+    rpy: tuple[float, float, float]
 
 
 def rpy_to_quaternion_xyzw(
     roll: float, pitch: float, yaw: float
-) -> Tuple[float, float, float, float]:
+) -> tuple[float, float, float, float]:
     """Convert ZYX Euler angles (roll, pitch, yaw) in radians to (x, y, z, w)."""
     cr = math.cos(roll * 0.5)
     sr = math.sin(roll * 0.5)
@@ -55,7 +54,7 @@ def rpy_to_quaternion_xyzw(
     return (qx, qy, qz, qw)
 
 
-def _as_vec3(values, field_name: str, obj_id: str) -> Tuple[float, float, float]:
+def _as_vec3(values, field_name: str, obj_id: str) -> tuple[float, float, float]:
     if not isinstance(values, (list, tuple)) or len(values) != 3:
         raise ValueError(f'{obj_id}.{field_name} must be a 3-element list')
     result = []
@@ -67,7 +66,7 @@ def _as_vec3(values, field_name: str, obj_id: str) -> Tuple[float, float, float]
     return (result[0], result[1], result[2])
 
 
-def load_scene_boxes(config_path: str) -> List[SceneBoxSpec]:
+def load_scene_boxes(config_path: str) -> list[SceneBoxSpec]:
     """Load and validate static collision box specifications from YAML."""
     path = Path(config_path)
     if not path.is_file():
@@ -78,7 +77,7 @@ def load_scene_boxes(config_path: str) -> List[SceneBoxSpec]:
     if not isinstance(raw_objects, list):
         raise ValueError("'objects' must be a list")
 
-    specs: List[SceneBoxSpec] = []
+    specs: list[SceneBoxSpec] = []
     seen_ids = set()
     for entry in raw_objects:
         if not isinstance(entry, dict):

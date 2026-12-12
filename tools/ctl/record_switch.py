@@ -38,10 +38,9 @@ class Observer:
     def __init__(self, node, stream, timeout):
         import rclpy
         from controller_manager_msgs.srv import ListControllers
+        from franka_msgs.msg import FrankaState
         from multi_mode_control_msgs.srv import GetControllers
         from rclpy.qos import qos_profile_sensor_data
-
-        from franka_msgs.msg import FrankaState
 
         self.node = node
         self.ros = rclpy

@@ -2,8 +2,8 @@
 import argparse
 import hashlib
 import os
-from pathlib import Path
 import platform
+from pathlib import Path
 
 import numpy as np
 
@@ -40,10 +40,14 @@ def write_report(directory, *, plots=False, figure_dir=None):
     radius = summary['config']['radius']
     radius_text = f'{radius * 1000:g} mm' if isinstance(radius, (int, float)) and np.isfinite(radius) else f'无效参数 `{radius}`'
     lines = ['# Panda 画圆实验分析', '',
-             f"模式：{'仿真' if summary.get('simulation_only', True) else '真机'}。"
-             f"状态：`{summary['status']}`。采样数：{len(run.tracking)}。", '',
-             f'半径：{radius_text}。'
-             f"参考点：`{summary['tip']}`，坐标系：`{summary['frame']}`。", '',
+             (
+                 f"模式：{'仿真' if summary.get('simulation_only', True) else '真机'}。"
+                 f"状态：`{summary['status']}`。采样数：{len(run.tracking)}。"
+             ), '',
+             (
+                 f'半径：{radius_text}。'
+                 f"参考点：`{summary['tip']}`，坐标系：`{summary['frame']}`。"
+             ), '',
              '| 指标 | 数值 |', '|---|---|']
     for key, label, scale, unit in [
             ('position_rmse_m', '位置跟踪 RMSE', 1000, 'mm'),
@@ -60,11 +64,16 @@ def write_report(directory, *, plots=False, figure_dir=None):
     if not run.completed:
         lines += ['', '**此记录未完成执行，不能作为成功实验或完整跟踪性能的证据。**',
                   f"原因：{summary.get('reason', summary['status'])}。"]
-    lines += ['', '误差来自同一控制器消息中参考与关节反馈的 URDF 正运动学，'
-              '不是外部绝对定位精度。跟踪误差包含相位滞后；到圆的距离包含径向和高度偏差。',
+    lines += ['',
+              (
+                  '误差来自同一控制器消息中参考与关节反馈的 URDF 正运动学，'
+                  '不是外部绝对定位精度。跟踪误差包含相位滞后；到圆的距离包含径向和高度偏差。'
+              ),
               '所有计算使用原始样本，不平滑、不插值、不移动时间原点。', '',
-              f'[原始摘要]({os.path.relpath(run.data / "summary.json", run.root)}) · '
-              '[数值指标](analysis/metrics.json) · [输入校验与软件版本](analysis/provenance.json)', '']
+              (
+                  f'[原始摘要]({os.path.relpath(run.data / "summary.json", run.root)}) · '
+                  '[数值指标](analysis/metrics.json) · [输入校验与软件版本](analysis/provenance.json)'
+              ), '']
     for label, paths in figure_paths.items():
         png, pdf = (os.path.relpath(path, run.root) for path in paths)
         lines += [f'![{label}]({png})', '', f'[{label} PDF]({pdf})', '']

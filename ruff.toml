@@ -1,0 +1,24 @@
+target-version = "py312"
+line-length = 100
+extend-exclude = [
+    ".jazzy_validation",
+    ".jazzy_ws",
+    "adaptive_tactile_gripper_description",
+    "build",
+    "docs/example_scripts",
+    "experiments",
+    "install",
+    "log",
+    "mujoco_ros_pkgs",
+]
+
+[lint]
+extend-ignore = [
+    # YAML/config parsers raise ValueError uniformly for schema validation errors.
+    "TRY004",
+]
+
+[lint.per-file-ignores]
+# ROS 2 ament_python packages with ament_flake8 tests (Google import order & template tests).
+"packages/franka_simple_publishers/**" = ["I001", "UP031"]
+"packages/tf2_publisher/**" = ["I001", "UP031"]

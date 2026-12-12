@@ -12,10 +12,11 @@ for candidate in (
         sys.path.insert(0, str(candidate))
 
 import matplotlib
+
 matplotlib.use('Agg')
+import maniplot as mplt
 import matplotlib.pyplot as plt
 import numpy as np
-import maniplot as mplt
 
 
 def plot_geometry(summary, time, reference, actual, requested, output):

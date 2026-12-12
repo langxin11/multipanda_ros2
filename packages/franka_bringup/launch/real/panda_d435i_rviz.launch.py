@@ -29,7 +29,6 @@ from launch.substitutions import Command, FindExecutable, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
-
 READY_ZEROS = {
     'panda_joint1': 0.0,
     'panda_joint2': -0.7854,

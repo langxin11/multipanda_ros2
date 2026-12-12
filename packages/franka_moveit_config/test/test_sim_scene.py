@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check collision geometry shared by the installed MuJoCo and MoveIt models."""
-from pathlib import Path
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
-from ament_index_python.packages import get_package_share_directory
 import pytest
 import xacro
-
+from ament_index_python.packages import get_package_share_directory
 
 DESCRIPTION = Path(get_package_share_directory('franka_description'))
 SRDF = Path(get_package_share_directory('franka_moveit_config')) / 'srdf'

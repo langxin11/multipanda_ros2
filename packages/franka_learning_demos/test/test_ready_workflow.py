@@ -1,16 +1,15 @@
 """Regressions for the boundary between preparation and circle execution."""
-from types import SimpleNamespace
-from pathlib import Path
 import sys
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, call
 
 import pytest
 import yaml
-from moveit_msgs.msg import RobotState, RobotTrajectory
-from sensor_msgs.msg import JointState
-
 from franka_learning_demos.circle_demo import CircleDemo
 from franka_learning_demos.records import read_run
+from moveit_msgs.msg import RobotState, RobotTrajectory
+from sensor_msgs.msg import JointState
 
 
 def test_node_saves_standard_run_without_importing_plotting(tmp_path, monkeypatch):

@@ -1,19 +1,19 @@
 """原生安装入口的离线测试。不会调用 sudo 或安装软件包。"""
-from contextlib import redirect_stdout
 import fcntl
 import hashlib
 import io
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
-from env import apt_setup as apt  # noqa: E402
+from env import apt_setup as apt
 
 
 class AptSetup(unittest.TestCase):
@@ -50,16 +50,16 @@ class AptSetup(unittest.TestCase):
     def test_auto_prefers_current_security_index_then_speed(self):
         ranks = {'ustc': (-10, -8, -6, 0.7), 'tuna': (-10, -8, -6, 0.9),
                  'huawei': (-9, -8, -6, 0.1)}
-        with patch.object(apt, 'probe', side_effect=lambda name, _: (ranks[name], 'ok')):
-            with redirect_stdout(io.StringIO()):
-                self.assertEqual(apt.choose('auto', apt.ROS_KEY), 'ustc')
-                self.assertEqual(apt.choose('tuna', apt.ROS_KEY), 'tuna')
+        with patch.object(apt, 'probe', side_effect=lambda name, _: (ranks[name], 'ok')), \
+             redirect_stdout(io.StringIO()):
+            self.assertEqual(apt.choose('auto', apt.ROS_KEY), 'ustc')
+            self.assertEqual(apt.choose('tuna', apt.ROS_KEY), 'tuna')
 
     def test_reject_bad_signature(self):
         with patch.object(subprocess, 'check_output', return_value=b'not signed'), \
-             patch.object(subprocess, 'run', side_effect=subprocess.CalledProcessError(1, ['gpgv'])):
-            with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()):
-                apt.choose('auto', apt.ROS_KEY)
+             patch.object(subprocess, 'run', side_effect=subprocess.CalledProcessError(1, ['gpgv'])), \
+             self.assertRaises(SystemExit), redirect_stdout(io.StringIO()):
+            apt.choose('auto', apt.ROS_KEY)
 
     def test_system_check_uses_cache_only(self):
         with patch.object(apt, 'inspect_system'), patch.object(subprocess, 'run') as run, \
@@ -102,7 +102,9 @@ class AptSetup(unittest.TestCase):
         self.assertIn('ros-jazzy-moveit', result.stdout.splitlines())
         for args in [('setup', '--check', '--mirror', 'bad'), ('setup', '--check', '--mirror'),
                      ('setup', '--dry-run', '--check'), ('--docker', 'setup', '--check')]:
-            result = subprocess.run([cli, *args], capture_output=True, env={'PATH': os.defpath})
+            result = subprocess.run(
+                [cli, *args], capture_output=True, env={'PATH': os.defpath}, check=False
+            )
             self.assertEqual(result.returncode, 2, args)
 
 
@@ -126,7 +128,7 @@ class Download(unittest.TestCase):
             subprocess.run(cmd, check=True, capture_output=True)  # 断网复用
             src.write_bytes(b'tampered')
             dest.unlink()
-            self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+            self.assertNotEqual(subprocess.run(cmd, capture_output=True, check=False).returncode, 0)
             self.assertFalse(dest.exists())
 
 

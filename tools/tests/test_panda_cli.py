@@ -1,11 +1,10 @@
 """CLI 路由回归测试。使用临时工作区，不依赖 ROS、Docker 或实际设备。"""
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -32,7 +31,8 @@ class PandaCLI(unittest.TestCase):
 
     def cli(self, *args, expected=0):
         result = subprocess.run([self.repo / 'panda', *args], cwd=self.repo.parent,
-                                env={'PATH': os.defpath, 'DISPLAY': ':77'}, capture_output=True, text=True)
+                                env={'PATH': os.defpath, 'DISPLAY': ':77'}, capture_output=True,
+                                text=True, check=False)
         self.assertEqual(result.returncode, expected, result.stderr)
         return result.stdout.splitlines()
 

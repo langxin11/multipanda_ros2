@@ -3,9 +3,7 @@ import math
 
 import numpy as np
 import pytest
-
 from franka_learning_demos.kinematics import SerialChain
-
 
 MODEL = '''<robot name="test">
 <joint name="mount" type="fixed">

@@ -19,7 +19,7 @@ import argparse
 import math
 import sys
 import time
-from typing import List, Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 ROBOT_MODE_NAMES = {
     0: 'OTHER',
@@ -46,7 +46,7 @@ CONTROL_MODES = ['idle', 'moveit', 'joint-impedance', 'cartesian-impedance']
 
 def normalize_quat_xyzw(
     qx: float, qy: float, qz: float, qw: float
-) -> Tuple[float, float, float, float]:
+) -> tuple[float, float, float, float]:
     """Normalize an (x, y, z, w) quaternion."""
     norm = math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
     if norm <= 1e-12:
@@ -56,7 +56,7 @@ def normalize_quat_xyzw(
 
 def pose_from_o_t_ee(
     o_t_ee_col_major: Sequence[float],
-) -> Tuple[Tuple[float, float, float], Tuple[float, float, float, float]]:
+) -> tuple[tuple[float, float, float], tuple[float, float, float, float]]:
     """Extract (position_xyz, quat_xyzw) from libfranka's 16-element column-major O_T_EE."""
     if len(o_t_ee_col_major) != 16:
         raise ValueError(f'Expected 16 elements in O_T_EE, got {len(o_t_ee_col_major)}')
@@ -101,7 +101,7 @@ def pose_from_o_t_ee(
 
 def rpy_to_quat_xyzw(
     roll: float, pitch: float, yaw: float
-) -> Tuple[float, float, float, float]:
+) -> tuple[float, float, float, float]:
     """Convert ZYX Euler angles (roll, pitch, yaw) in rad to normalized (x, y, z, w)."""
     cr = math.cos(0.5 * roll)
     sr = math.sin(0.5 * roll)
@@ -118,7 +118,7 @@ def rpy_to_quat_xyzw(
 
 def quat_to_rpy_xyz(
     qx: float, qy: float, qz: float, qw: float
-) -> Tuple[float, float, float]:
+) -> tuple[float, float, float]:
     """Convert (x, y, z, w) quaternion to ZYX Euler angles (roll, pitch, yaw) in rad."""
     qx, qy, qz, qw = normalize_quat_xyzw(qx, qy, qz, qw)
     sinr_cosp = 2.0 * (qw * qx + qy * qz)
@@ -139,7 +139,7 @@ def quat_to_rpy_xyz(
 
 def quat_mul_xyzw(
     q_a: Sequence[float], q_b: Sequence[float]
-) -> Tuple[float, float, float, float]:
+) -> tuple[float, float, float, float]:
     """Multiply two (x, y, z, w) quaternions."""
     ax, ay, az, aw = q_a
     bx, by, bz, bw = q_b
@@ -162,7 +162,7 @@ def quat_angle_distance(q_a: Sequence[float], q_b: Sequence[float]) -> float:
 
 def slerp_xyzw(
     q0: Sequence[float], q1: Sequence[float], alpha: float
-) -> Tuple[float, float, float, float]:
+) -> tuple[float, float, float, float]:
     """Shortest-arc SLERP between two (x, y, z, w) quaternions for alpha in [0, 1]."""
     x0, y0, z0, w0 = normalize_quat_xyzw(*q0)
     x1, y1, z1, w1 = normalize_quat_xyzw(*q1)
@@ -194,7 +194,7 @@ def slerp_xyzw(
     )
 
 
-def min_jerk_profile(s: float) -> Tuple[float, float]:
+def min_jerk_profile(s: float) -> tuple[float, float]:
     """Return (position_scale, d_pos_ds) for normalized time s in [0, 1]."""
     u = min(1.0, max(0.0, float(s)))
     u2 = u * u
@@ -206,7 +206,7 @@ def min_jerk_profile(s: float) -> Tuple[float, float]:
     return (pos_scale, vel_scale)
 
 
-def expand_values(values: Sequence[float], count: int, label: str) -> List[float]:
+def expand_values(values: Sequence[float], count: int, label: str) -> list[float]:
     """Expand 1 value to `count` copies or validate exact length `count`."""
     nums = [float(v) for v in values]
     if not all(math.isfinite(v) for v in nums):
@@ -220,7 +220,7 @@ def expand_values(values: Sequence[float], count: int, label: str) -> List[float
 
 def build_cartesian_stiffness_matrix(
     trans_3: Sequence[float], rot_3: Sequence[float]
-) -> List[float]:
+) -> list[float]:
     """Build 36-element column-major diagonal stiffness matrix with safety bounds."""
     trans = expand_values(trans_3, 3, 'translational stiffness')
     rot = expand_values(rot_3, 3, 'rotational stiffness')
@@ -237,7 +237,7 @@ def build_cartesian_stiffness_matrix(
     return mat
 
 
-def _active_errors_list(errors_msg) -> List[str]:
+def _active_errors_list(errors_msg) -> list[str]:
     active = []
     for slot in getattr(errors_msg, '__slots__', []):
         field = slot.lstrip('_')
@@ -259,8 +259,8 @@ class _PandaCtlClient:
         self.timeout_s = timeout_s
         rclpy.init()
         self.node = rclpy.create_node('panda_ctl')
-        self.latest_joint_state: Optional[JointState] = None
-        self.latest_franka_state: Optional[FrankaState] = None
+        self.latest_joint_state: JointState | None = None
+        self.latest_franka_state: FrankaState | None = None
         self.node.create_subscription(
             JointState, '/joint_states', self._on_joint_state, qos_profile_sensor_data
         )
@@ -281,7 +281,7 @@ class _PandaCtlClient:
         self.node.destroy_node()
         self._rclpy.shutdown()
 
-    def call_service(self, srv_type, name: str, request, timeout_s: Optional[float] = None):
+    def call_service(self, srv_type, name: str, request, timeout_s: float | None = None):
         wait_s = self.timeout_s if timeout_s is None else timeout_s
         cli = self.node.create_client(srv_type, name)
         try:
@@ -307,7 +307,7 @@ class _PandaCtlClient:
         )
         return {c.name: c.state for c in reply.controller}
 
-    def switch_controllers(self, activate: List[str], deactivate: List[str]) -> None:
+    def switch_controllers(self, activate: list[str], deactivate: list[str]) -> None:
         from controller_manager_msgs.srv import SwitchController
 
         if not activate and not deactivate:
@@ -325,7 +325,7 @@ class _PandaCtlClient:
                 f'switch_controller failed (activate={activate}, deactivate={deactivate})'
             )
 
-    def get_mmc_controllers(self) -> List[Tuple[str, List[str]]]:
+    def get_mmc_controllers(self) -> list[tuple[str, list[str]]]:
         from multi_mode_control_msgs.srv import GetControllers
 
         reply = self.call_service(
@@ -361,7 +361,7 @@ class _PandaCtlClient:
             )
         return reply.states[0]
 
-    def read_joint_positions(self, wait_s: float = 2.0) -> Optional[List[float]]:
+    def read_joint_positions(self, wait_s: float = 2.0) -> list[float] | None:
         deadline = time.monotonic() + wait_s
         while time.monotonic() < deadline and self.latest_joint_state is None:
             self._rclpy.spin_once(self.node, timeout_sec=0.05)
@@ -388,7 +388,7 @@ def _cmd_status(client: _PandaCtlClient, _args) -> int:
             print('multi_mode_controller controllets:')
             for cname, res in mmc_active:
                 print(f'  - {cname}: {res}')
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f'multi_mode_controller controllets: unavailable ({exc})')
 
     try:
@@ -404,7 +404,7 @@ def _cmd_status(client: _PandaCtlClient, _args) -> int:
             f'O_T_EE pos (m): [{pos[0]:.4f}, {pos[1]:.4f}, {pos[2]:.4f}]  '
             f'rpy (rad): [{rpy[0]:.4f}, {rpy[1]:.4f}, {rpy[2]:.4f}]'
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         joints = client.read_joint_positions(wait_s=1.0)
         if joints is not None:
             print('joints (rad): [' + ', '.join(f'{v:.4f}' for v in joints) + ']')
@@ -559,7 +559,7 @@ def _cmd_cartesian_delta(client: _PandaCtlClient, args) -> int:
                 'No subscriber on /panda/panda_cartesian_impedance_controller/desired_pose'
             )
 
-        steps = max(2, int(round(args.duration * args.rate)))
+        steps = max(2, round(args.duration * args.rate))
         dt = args.duration / steps
         t_start = time.monotonic()
         for step in range(1, steps + 1):
@@ -631,7 +631,7 @@ def _cmd_joint_delta(client: _PandaCtlClient, args) -> int:
                 'No subscriber on /panda/panda_joint_impedance_controller/desired_pose'
             )
 
-        steps = max(2, int(round(args.duration * args.rate)))
+        steps = max(2, round(args.duration * args.rate))
         dt = args.duration / steps
         t_start = time.monotonic()
         for step in range(1, steps + 1):
@@ -779,7 +779,7 @@ def main(argv=None) -> int:
             'recover': _cmd_recover,
         }
         return dispatch[args.command](client, args)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f'Error: {exc}', file=sys.stderr)
         return 1
     finally:

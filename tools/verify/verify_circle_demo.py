@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Validate the circle learning demo in fresh MuJoCo sessions; never use real hardware."""
 import argparse
-from contextlib import ExitStack
-from datetime import datetime
 import json
 import os
-from pathlib import Path
 import re
 import signal
 import subprocess
 import time
+from contextlib import ExitStack
+from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import yaml
@@ -81,9 +81,9 @@ def launch_case(root, name, extra, domain, gui=False, screenshot=False):
     visual = yaml.safe_load(SIM_CONFIG.read_text()).get('visualization', {})
     enabled = gui and visual.get('enabled', False)
     assert ('MuJoCo axes (m)' in logs) == enabled, 'Unexpected MuJoCo visualization plugin state'
-    for name in ('target', 'actual'):
-        expected = enabled and visual.get(name, {}).get('enabled', True)
-        assert (f'Drawing {name} path in MuJoCo' in logs) == expected, f'Unexpected {name} display'
+    for path_name in ('target', 'actual'):
+        expected = enabled and visual.get(path_name, {}).get('enabled', True)
+        assert (f'Drawing {path_name} path in MuJoCo' in logs) == expected, f'Unexpected {path_name} display'
     result['shutdown_clean'] = shutdown_clean(logs)
     result['shutdown_escalated'] = 'failed to terminate' in logs
     result['demo_shutdown_clean'] = bool(re.search(r'\[circle_demo-\d+\]: process has finished cleanly', logs))

@@ -1,12 +1,12 @@
 """Plan one circle and record synchronized controller reference and feedback."""
 import copy
-from datetime import datetime
 import math
-from pathlib import Path
 import signal
 import sys
 import time
 import xml.etree.ElementTree as ET
+from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import rclpy
@@ -15,11 +15,24 @@ from action_msgs.msg import GoalStatus
 from ament_index_python.packages import get_package_share_directory
 from control_msgs.msg import JointTrajectoryControllerState
 from controller_manager_msgs.srv import ListControllers, ListHardwareComponents
-from geometry_msgs.msg import Pose, PoseStamped
+from geometry_msgs.msg import PoseStamped
 from moveit_msgs.action import ExecuteTrajectory
-from moveit_msgs.msg import (Constraints, DisplayTrajectory, JointConstraint, MotionPlanRequest,
-                             MoveItErrorCodes, PlanningSceneComponents, RobotState)
-from moveit_msgs.srv import GetCartesianPath, GetMotionPlan, GetPlanningScene, GetPositionFK, GetStateValidity
+from moveit_msgs.msg import (
+    Constraints,
+    DisplayTrajectory,
+    JointConstraint,
+    MotionPlanRequest,
+    MoveItErrorCodes,
+    PlanningSceneComponents,
+    RobotState,
+)
+from moveit_msgs.srv import (
+    GetCartesianPath,
+    GetMotionPlan,
+    GetPlanningScene,
+    GetPositionFK,
+    GetStateValidity,
+)
 from nav_msgs.msg import Path as RosPath
 from rcl_interfaces.srv import GetParameters
 from rclpy.action import ActionClient
@@ -404,8 +417,12 @@ class CircleDemo(Node):
     def plan_ready(self, q):
         target = self.config['ready_joint_positions']
         tolerance = self.config['ready_joint_tolerance']
-        self.summary['ready'] = dict(start_joints_rad=list(q), target_joints_rad=target,
-                                     execution_success=False, skipped=False)
+        self.summary['ready'] = {
+            'start_joints_rad': list(q),
+            'target_joints_rad': target,
+            'execution_success': False,
+            'skipped': False,
+        }
         self.check_state_validity(q, self.names)
         self.check_state_validity(target, self.names)
         if max(abs(a - b) for a, b in zip(q, target)) <= tolerance:
@@ -585,7 +602,7 @@ class CircleDemo(Node):
                 response = self.wait(self.goal_handle.cancel_goal_async(), timeout=3.)
                 if not response.goals_canceling:
                     self.get_logger().error('MoveIt 未确认取消；请现场检查机器人状态')
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             self.get_logger().error(f'取消请求未确认：{exc}')
         self.recording = False
 
@@ -624,7 +641,7 @@ def main(args=None, *, real=False):
         node.cancel()
         node.summary.update(status='cancelled', reason='用户中止')
         exit_code = 130
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         node.cancel()
         node.summary.update(status='failed', reason=str(exc))
         node.get_logger().error(str(exc))
@@ -652,7 +669,7 @@ def main(args=None, *, real=False):
                     signal.signal(sig, handler)
     except KeyboardInterrupt:
         pass
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         node.get_logger().error(f'保存或展示结果失败：{exc}')
         exit_code = 1
     finally:

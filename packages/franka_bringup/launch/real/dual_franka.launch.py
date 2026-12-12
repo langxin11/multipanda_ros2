@@ -17,9 +17,8 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, Shutdown
+from launch.actions import DeclareLaunchArgument, Shutdown
 from launch.conditions import IfCondition, UnlessCondition
-from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
@@ -96,8 +95,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             fake_sensor_commands_parameter_name,
             default_value='false',
-            description="Fake sensor commands. Only valid when '{}' is true".format(
-                use_fake_hardware_parameter_name)),
+            description=f"Fake sensor commands. Only valid when '{use_fake_hardware_parameter_name}' is true"),
         DeclareLaunchArgument(
             load_gripper_1_parameter_name,
             default_value='true',

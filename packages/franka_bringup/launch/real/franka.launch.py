@@ -72,8 +72,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             fake_sensor_commands_parameter_name,
             default_value='false',
-            description="Fake sensor commands. Only valid when '{}' is true".format(
-                use_fake_hardware_parameter_name)),
+            description=f"Fake sensor commands. Only valid when '{use_fake_hardware_parameter_name}' is true"),
         DeclareLaunchArgument(
             load_gripper_parameter_name,
             default_value='false',

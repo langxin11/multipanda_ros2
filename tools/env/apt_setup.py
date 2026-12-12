@@ -1,12 +1,12 @@
 """Ubuntu Noble 上的 Jazzy 安装预检与临时镜像选择。"""
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
-from email.utils import parsedate_to_datetime
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from email.utils import parsedate_to_datetime
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
@@ -211,7 +211,7 @@ def plan(options, packages, *, sudo=False):
     if sudo:
         cmd = ['sudo', 'LC_ALL=C', *cmd]
     result = subprocess.run(cmd, env={**os.environ, 'LC_ALL': 'C'}, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True)
+                            stderr=subprocess.STDOUT, text=True, check=False)
     if result.returncode:
         print(result.stdout[-3500:], file=sys.stderr)
         raise SystemExit('依赖解析失败。请检查 noble-updates、Ubuntu Pro 和 apt-mark showhold，'

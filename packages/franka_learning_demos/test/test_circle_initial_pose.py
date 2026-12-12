@@ -1,12 +1,11 @@
 """Simulation startup and task preparation must use independent joint vectors."""
 
-from pathlib import Path
 import runpy
 import shlex
+from pathlib import Path
 
 import pytest
 import yaml
-
 
 ROOT = Path(__file__).parents[1]
 initial_pose = runpy.run_path(str(ROOT / 'launch/circle.launch.py'))['initial_pose']

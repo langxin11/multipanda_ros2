@@ -14,8 +14,8 @@
 
 from os import path
 
-from ament_index_python.packages import get_package_share_directory
 import xacro
+from ament_index_python.packages import get_package_share_directory
 
 panda_xacro_file_name = path.join(get_package_share_directory('franka_description'), 'robots',
                                   'real', 'panda_arm.urdf.xacro')

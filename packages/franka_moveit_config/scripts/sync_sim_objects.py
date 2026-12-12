@@ -7,13 +7,13 @@ import signal
 import time
 import xml.etree.ElementTree as ET
 
+import rclpy
 from geometry_msgs.msg import Pose
 from moveit_msgs.msg import CollisionObject, PlanningScene
 from moveit_msgs.srv import ApplyPlanningScene
 from mujoco_ros_msgs.msg import GeomType
 from mujoco_ros_msgs.srv import GetBodyState, GetGeomProperties
 from rcl_interfaces.srv import GetParameters
-import rclpy
 from rclpy.signals import SignalHandlerOptions
 from shape_msgs.msg import SolidPrimitive
 

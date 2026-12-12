@@ -1,13 +1,12 @@
 """Check the pose RViz receives before and after the first simulation feedback."""
 
-from pathlib import Path
 import runpy
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 import rclpy
 from sensor_msgs.msg import JointState
-
 
 SCRIPT = Path(__file__).parents[1] / 'scripts' / 'sim_joint_state_publisher'
 SimJointStatePublisher = runpy.run_path(str(SCRIPT))['SimJointStatePublisher']

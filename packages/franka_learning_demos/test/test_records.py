@@ -6,7 +6,6 @@ import sys
 
 import numpy as np
 import pytest
-
 from franka_learning_demos.records import read_run, save_run
 from franka_learning_demos.report import write_report
 

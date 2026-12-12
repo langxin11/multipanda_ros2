@@ -21,8 +21,8 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ctl import panda_ctl, record_switch  # noqa: E402
-from ctl.analyze_switch import analyze, compute, mode_of  # noqa: E402
+from ctl import panda_ctl, record_switch
+from ctl.analyze_switch import analyze, compute, mode_of
 
 
 def pose(mm=0, degrees=0):
@@ -182,10 +182,9 @@ def test_ros_read_only_capture(tmp_path, monkeypatch, scenario):
     rclpy = pytest.importorskip('rclpy')
     from controller_manager_msgs.msg import ControllerState
     from controller_manager_msgs.srv import ListControllers
+    from franka_msgs.msg import FrankaState
     from multi_mode_control_msgs.msg import Controller
     from multi_mode_control_msgs.srv import GetControllers
-
-    from franka_msgs.msg import FrankaState
 
     monkeypatch.setenv('ROS_AUTOMATIC_DISCOVERY_RANGE', 'OFF')
     monkeypatch.setenv('ROS_DOMAIN_ID', '216')

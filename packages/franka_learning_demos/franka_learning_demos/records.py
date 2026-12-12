@@ -1,12 +1,11 @@
 """Shared raw-data format and metrics; recording does not load plotting tools."""
 import csv
+import json
 from dataclasses import dataclass
 from datetime import datetime
-import json
 from pathlib import Path
 
 import numpy as np
-
 
 TARGET_COLUMNS = ['x_m', 'y_m', 'z_m']
 PLAN_COLUMNS = ['time_s', *TARGET_COLUMNS] + [

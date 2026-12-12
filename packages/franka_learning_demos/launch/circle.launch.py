@@ -6,17 +6,21 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import yaml
-
 from ament_index_python.packages import get_package_share_directory
+from franka_learning_demos.records import default_run_directory
 from launch import LaunchDescription
-from launch.actions import (DeclareLaunchArgument, EmitEvent, IncludeLaunchDescription,
-                            OpaqueFunction, RegisterEventHandler, SetEnvironmentVariable)
+from launch.actions import (
+    DeclareLaunchArgument,
+    EmitEvent,
+    IncludeLaunchDescription,
+    OpaqueFunction,
+    RegisterEventHandler,
+    SetEnvironmentVariable,
+)
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
-
-from franka_learning_demos.records import default_run_directory
 
 
 def initial_pose(config):
