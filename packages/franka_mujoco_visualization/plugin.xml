@@ -1,0 +1,5 @@
+<library path="franka_mujoco_visualization">
+  <class type="franka_mujoco_visualization::Visualization" base_class_type="mujoco_ros::MujocoPlugin">
+    <description>Panda coordinate frames and paths.</description>
+  </class>
+</library>
