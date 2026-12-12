@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 #include <array>
 #include <cmath>
+#include <memory>
 #include <mujoco_ros/ros_two/plugin_utils.hpp>
+#include <nav_msgs/msg/path.hpp>
 #include <pluginlib/class_list_macros.hpp>
 #include <stdexcept>
 #include <vector>
@@ -33,7 +35,64 @@ void axes(mjvScene* scene, const mjtNum* origin, const mjtNum* rotation,
 }
 
 class Visualization final : public mujoco_ros::MujocoPlugin {
-  int flange_;
+  using Path = nav_msgs::msg::Path;
+  struct Trace {
+    Color color;
+    double width;
+    Path::ConstSharedPtr latest;
+    rclcpp::Subscription<Path>::SharedPtr subscription;
+  };
+  std::shared_ptr<Trace> target_, actual_;
+  int base_, flange_;
+
+  std::shared_ptr<Trace> subscribe(const std::string& name, double width,
+                                   std::array<double, 4> color) {
+    if (!param(name + ".enabled", true)) return nullptr;
+    auto trace = std::make_shared<Trace>();
+    trace->width = param(name + ".width", width);
+    if (!(trace->width > 0 && trace->width <= 0.1))
+      throw std::invalid_argument(name + ".width");
+    auto rgba = numbers(name + ".color", color);
+    for (size_t i = 0; i < 4; ++i) {
+      if (rgba[i] < 0 || rgba[i] > 1)
+        throw std::invalid_argument(name + ".color");
+      trace->color[i] = rgba[i];
+    }
+    // Share immutable snapshots with the viewer without holding a lock while
+    // drawing.
+    trace->subscription = get_node()->create_subscription<Path>(
+        "/panda_circle_demo/paths/" + name, rclcpp::QoS(1).transient_local(),
+        [weak = std::weak_ptr<Trace>(trace)](Path::ConstSharedPtr msg) {
+          if (auto dest = weak.lock())
+            std::atomic_store(&dest->latest, std::move(msg));
+        });
+    return trace;
+  }
+
+  void draw(const std::shared_ptr<Trace>& trace, mjData* data,
+            mjvScene* scene) const {
+    if (!trace) return;
+    auto path = std::atomic_load(&trace->latest);
+    if (!path || path->header.frame_id != "panda_link0" ||
+        path->poses.size() < 2)
+      return;
+    const size_t last = path->poses.size() - 1;
+    const size_t segments = std::min<size_t>(last, 1024);
+    Point previous{};
+    for (size_t i = 0; i <= segments && scene->ngeom < scene->maxgeom; ++i) {
+      const auto& p = path->poses[i * last / segments].pose.position;
+      if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z))
+        return;
+      Point local{p.x, p.y, p.z}, world;
+      mju_mulMatVec3(world.data(), data->xmat + 9 * base_, local.data());
+      mju_addTo3(world.data(), data->xpos + 3 * base_);
+      if (i)
+        connector(scene, mjGEOM_CAPSULE, trace->width / 2, previous.data(),
+                  world.data(), trace->color);
+      previous = world;
+    }
+  }
+
   double world_length_, flange_length_, tcp_length_;
   Point offset_;
   mjtNum orientation_[4];
@@ -67,6 +126,10 @@ class Visualization final : public mujoco_ros::MujocoPlugin {
 
   bool Load(const mjModel* model, mjData*) override {
     try {
+      base_ = mj_name2id(model, mjOBJ_BODY, "panda_link0");
+      if (base_ < 0) throw std::invalid_argument("missing panda_link0");
+      target_ = subscribe("target", 0.003, {1, 0.55, 0, 0.45});
+      actual_ = subscribe("actual", 0.0015, {0, 0.9, 1, 1});
       flange_ = mj_name2id(model, mjOBJ_BODY, "panda_link8");
       if (flange_ < 0) throw std::invalid_argument("missing panda_link8");
       world_length_ = axisLength("world", 0.15);
@@ -84,9 +147,14 @@ class Visualization final : public mujoco_ros::MujocoPlugin {
     }
   }
 
-  void Reset() override {}
+  void Reset() override {
+    for (auto& trace : {target_, actual_})
+      if (trace) std::atomic_store(&trace->latest, Path::ConstSharedPtr{});
+  }
 
   void RenderCallback(const mjModel*, mjData* data, mjvScene* scene) override {
+    draw(target_, data, scene);
+    draw(actual_, data, scene);
     axes(scene, data->xpos, data->xmat, world_length_);
     const auto* origin = data->xpos + 3 * flange_;
     axes(scene, origin, data->xmat + 9 * flange_, flange_length_);
