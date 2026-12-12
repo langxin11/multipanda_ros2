@@ -1,0 +1,71 @@
+--- a/mujoco_ros2_control/include/mujoco_ros2_control/mujoco_ros2_control.hpp
++++ b/mujoco_ros2_control/include/mujoco_ros2_control/mujoco_ros2_control.hpp
+@@ -40,6 +40,7 @@
+ 
+ 	/// \brief Controller manager
+ 	std::shared_ptr<controller_manager::ControllerManager> controller_manager_{ nullptr };
++	rclcpp::PreShutdownCallbackHandle statistics_shutdown_;
+ 
+ 	/// \brief String with the robot description param_name
+ 	std::string robot_description_ = "robot_description";
+--- a/mujoco_ros2_control/src/mujoco_ros2_control.cpp
++++ b/mujoco_ros2_control/src/mujoco_ros2_control.cpp
+@@ -1,4 +1,6 @@
+ #include "mujoco_ros2_control/mujoco_ros2_control.hpp"
++#include <hardware_interface/introspection.hpp>
++#include <pal_statistics/pal_statistics_macros.hpp>
+ 
+ namespace mujoco_ros2_control {
+ namespace {
+@@ -60,6 +62,7 @@
+   if (dataPtr_ && dataPtr_->controller_manager_) {
+     // Jazzy finalizes controller interfaces through the associated executor.
+     const auto node_base = dataPtr_->controller_manager_->get_node_base_interface();
++    node_base->get_context()->remove_pre_shutdown_callback(dataPtr_->statistics_shutdown_);
+     dataPtr_->controller_manager_.reset();
+     if (node_base->get_associated_with_executor_atomic().load()) {
+       env_ptr_->RemoveNodeFromExecutor(node_base);
+@@ -94,7 +97,14 @@
+   auto resources = std::make_unique<MujocoResourceManager>(get_node(), dataPtr_->executor_, model, data);
+   dataPtr_->controller_manager_ = std::make_shared<controller_manager::ControllerManager>(
+     std::move(resources), dataPtr_->executor_, "controller_manager", ns, options);
+-  env_ptr_->AddNodeToExecutor(dataPtr_->controller_manager_->get_node_base_interface());
++  const auto node_base = dataPtr_->controller_manager_->get_node_base_interface();
++  // The physics loop is joined before shutdown. Stop both Jazzy statistics workers
++  // while their WallRate can still sleep on the controller manager's ROS context.
++  dataPtr_->statistics_shutdown_ = node_base->get_context()->add_pre_shutdown_callback([]() {
++    STOP_PUBLISHER_THREAD(hardware_interface::DEFAULT_REGISTRY_KEY);
++    STOP_PUBLISHER_THREAD(hardware_interface::CM_STATISTICS_KEY);
++  });
++  env_ptr_->AddNodeToExecutor(node_base);
+   dataPtr_->update_rate = dataPtr_->controller_manager_->get_update_rate();
+   dataPtr_->control_period_ = rclcpp::Duration::from_seconds(1.0 / dataPtr_->update_rate);
+   dataPtr_->last_update_sim_time_mj_ = rclcpp::Time(static_cast<int64_t>(data->time * 1e9), RCL_ROS_TIME);
+--- a/mujoco_ros2_control/CMakeLists.txt
++++ b/mujoco_ros2_control/CMakeLists.txt
+@@ -11,6 +11,7 @@
+ find_package(mujoco_ros REQUIRED)
+ find_package(hardware_interface REQUIRED)
+ find_package(controller_manager REQUIRED)
++find_package(pal_statistics REQUIRED)
+ 
+ find_package(rclcpp REQUIRED)
+ find_package(pluginlib REQUIRED)
+@@ -29,6 +30,7 @@
+   rclcpp
+   hardware_interface
+   controller_manager
++  pal_statistics
+   "mujoco_ros"
+   "pluginlib"
+ )
+--- a/mujoco_ros2_control/package.xml
++++ b/mujoco_ros2_control/package.xml
+@@ -14,6 +14,7 @@
+   <depend>pluginlib</depend>
+   <depend>controller_manager</depend>
+   <depend>hardware_interface</depend>
++  <depend>pal_statistics</depend>
+   <depend>joint_state_broadcaster</depend>
+   <depend>robot_state_publisher</depend>
+   <depend>xacro</depend>

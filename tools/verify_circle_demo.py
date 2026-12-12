@@ -61,6 +61,12 @@ def run(command, logfile, env, ready=None, screenshot=None):
             stop(process, terminal=ready is not None)
 
 
+def shutdown_clean(logs):
+    # A statistics worker can fail even when mujoco_node itself exits with 0.
+    return not any(marker in logs for marker in (
+        'failed to terminate', 'process has died', 'Exception in publisher thread'))
+
+
 def launch_case(root, name, extra, domain, gui=False, screenshot=False):
     destination = root / name
     args = ['ros2', 'launch', 'franka_learning_demos', 'circle.launch.py',
@@ -71,7 +77,7 @@ def launch_case(root, name, extra, domain, gui=False, screenshot=False):
         screenshot=root / 'gui.png' if screenshot else None)
     result = json.loads((destination / 'data/summary.json').read_text())
     logs = (root / f'{name}.log').read_text()
-    result['shutdown_clean'] = 'failed to terminate' not in logs and 'process has died' not in logs
+    result['shutdown_clean'] = shutdown_clean(logs)
     result['shutdown_escalated'] = 'failed to terminate' in logs
     result['demo_shutdown_clean'] = bool(re.search(r'\[circle_demo-\d+\]: process has finished cleanly', logs))
     if gui:
@@ -132,7 +138,7 @@ rclpy.shutdown()
         finally:
             stop(simulation)
     logs = (root / 'blocked-simulation.log').read_text()
-    result['shutdown_clean'] = 'failed to terminate' not in logs and 'process has died' not in logs
+    result['shutdown_clean'] = shutdown_clean(logs)
     assert result['shutdown_clean'] and simulation.returncode == 0, 'Blocked simulation shutdown failed'
     return result
 
@@ -150,7 +156,7 @@ def main():
     results = {}
     full = launch_case(root, 'circle', [], args.domain_id, args.gui, args.screenshot)
     assert full['status'] == 'completed' and full['execution_success'] and full['fraction'] == 1.
-    assert full['demo_shutdown_clean'] and full['shutdown_clean'], 'Demo exit failed or a child required forced termination'
+    assert full['demo_shutdown_clean'] and full['shutdown_clean'], 'Unexpected child exit or statistics worker failure'
     assert full['stage'] == 'finished' and full['circle_start_source'] == 'measured_ready'
     ready = full['ready']
     assert ready['max_joint_error_rad'] <= full['config']['ready_joint_tolerance']
