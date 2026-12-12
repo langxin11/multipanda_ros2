@@ -14,6 +14,46 @@ from unittest.mock import patch
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 from env import apt_setup as apt
+from env.check_install import differences
+
+
+class InstallCheck(unittest.TestCase):
+    def test_missing_or_outdated_launch_and_scripts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'franka_bringup'
+            prefix = root / 'install'
+            launch = Path('launch/sim/franka_sim.launch.py')
+            script = Path('scripts/sim_joint_state_publisher')
+            for relative, installed in [
+                (launch, prefix / 'share' / source.name / launch),
+                (script, prefix / 'lib' / source.name / script.name),
+            ]:
+                original = source / relative
+                original.parent.mkdir(parents=True)
+                original.write_text('new')
+                self.assertEqual(list(differences(source, prefix, None)), [relative])
+                installed.parent.mkdir(parents=True)
+                installed.write_text('old')
+                os.utime(installed, ns=(original.stat().st_atime_ns, original.stat().st_mtime_ns))
+                self.assertEqual(list(differences(source, prefix, None)), [relative])
+                installed.write_text('new')
+                self.assertEqual(list(differences(source, prefix, None)), [])
+
+    def test_demo_module_checked_but_live_yaml_excluded(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'franka_learning_demos'
+            module = Path(source.name) / 'circle_demo.py'
+            (source / source.name).mkdir(parents=True)
+            (source / module).write_text('new')
+            (source / 'config').mkdir()
+            (source / 'config/circle_sim.yaml').write_text('radius: 0.04')
+            installed = root / 'site-packages' / source.name
+            installed.mkdir(parents=True)
+            self.assertEqual(list(differences(source, root, installed)), [module])
+            (installed / module.name).symlink_to(source / module)
+            self.assertEqual(list(differences(source, root, installed)), [])
 
 
 class AptSetup(unittest.TestCase):

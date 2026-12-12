@@ -9,7 +9,7 @@ usage() {
   setup [--dry-run | --check] [--mirror 名称]
                                   原生安装、编译并检查。--dry-run 只列包，--check 模拟安装
                                   system 系统源，auto 自动测速，ustc / tuna / huawei 临时镜像
-  doctor                          检查工作区和依赖，不启动节点
+  doctor                          检查依赖和已安装的启动、画圆代码，不启动节点
   build [包名 ...]                全量增量编译或编译指定包及依赖
   sim [--gpu] [--dual] [--moveit] [--headless] [--verbose]  启动独立 MuJoCo 仿真
   demo circle [--gpu] [--headless] [--verbose]    单臂仿真画圆，默认在 ROS 域 181
@@ -161,7 +161,8 @@ case "$action" in
         for pkg in franka_bringup franka_hardware franka_moveit_config franka_learning_demos \
                    mujoco_ros mujoco_ros2_sensors franka_mujoco_visualization; do
             ros2 pkg prefix "$pkg"
-        done ;;
+        done
+        python3 "$repo/tools/env/check_install.py" ;;
     shell) exec bash --norc -i ;;
     status) exec python3 "$repo/tools/ctl/panda_ctl.py" status ;;
     ctl) exec python3 "$repo/tools/ctl/panda_ctl.py" "$@" ;;

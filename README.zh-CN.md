@@ -73,6 +73,11 @@ MuJoCo 和触觉夹爪模型是独立的 Git 子模块，仍位于仓库根目�
 | 控制接口说明 | `./panda ctl --help` |
 | 进入已加载依赖与工作区的 Bash | `./panda shell` |
 
+`./panda doctor` 会比对 `franka_bringup`、`franka_moveit_config` 和 `franka_learning_demos`
+的启动文件、配套脚本与画圆 Python 模块。切换分支或拉取更新后，若安装副本缺失或内容不同，
+按提示运行 `./panda build <包名>`，再运行 `./panda doctor`。仅调整 `circle_sim.yaml` 无须编译，
+画圆命令每次直接读取源码目录中的配置。
+
 `sim` 和 `demo circle` 默认使用 ROS 域 181 和本机发现范围，每次只运行一个。用 Ctrl+C 停止。
 `PANDA_SIM_DOMAIN_ID` 可以覆盖 `sim` 的域。其他终端使用 `ros2`、`ctl` 或 `status` 时需明确选择相同的域，例如：
 
