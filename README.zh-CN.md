@@ -109,6 +109,26 @@ ros2 launch franka_bringup franka_sim.launch.py unpause:=true
 
 打开另一个容器终端时再次执行 `./run`。修改 C++ 后可在宿主机运行 `./panda --docker build`，在已有容器终端重新执行 `source install/setup.bash`。
 
+## 原生 MuJoCo 硬件加速
+
+在图形终端执行 `./panda demo circle --gpu` 或 `./panda sim --gpu`。
+启动日志会显示渲染器。若没有检测到硬件渲染，命令会在启动仿真前退出。
+本地桌面优先使用原生 GLX。远程桌面若只提供 llvmpipe，启动器会尝试通过
+[VirtualGL 的 EGL 后端](https://www.virtualgl.org/About/Background) 直接使用 GPU。
+只有 MuJoCo 进程会经过 VirtualGL，RViz 仍使用桌面默认渲染。
+
+首次指定 `--gpu` 时，如需补充 glxinfo 或 VirtualGL，启动器会下载并校验
+[VirtualGL 3.1.5](https://github.com/VirtualGL/virtualgl/releases/tag/3.1.5) 的 amd64 包，
+解压到工作区 `deps/virtualgl`，无需系统安装。此后普通的 `./panda demo circle`
+和 `./panda sim` 也会自动尝试硬件加速，失败时提示并使用桌面默认渲染。
+`--headless` 跳过检测。`--gpu` 仅支持原生图形模式。
+
+远程桌面可能没有当前 GPU 的设备权限。用 `ls -l /dev/dri/by-path` 确认设备，
+用 `getfacl /dev/dri/renderD128` 检查访问权限。若设备确为 renderD128，管理员可在当前用户的终端
+执行 `sudo setfacl -m "u:$(id -un):rw" /dev/dri/renderD128` 临时授权。
+设备重建或重启后可能需要重新授权。撤销本次新增的条目可执行
+`sudo setfacl -x "u:$(id -un)" /dev/dri/renderD128`。启动器不会更改系统权限。
+
 ## 学习演示：空中画圆与轨迹分析
 
 完成全工作区构建后，在宿主机仓库根目录运行：

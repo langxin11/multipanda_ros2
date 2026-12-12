@@ -18,6 +18,8 @@ class PandaCLI(unittest.TestCase):
         tools = self.repo / 'tools'
         tools.mkdir(parents=True)
         shutil.copy2(ROOT / 'panda', self.repo)
+        (tools / 'native').mkdir()
+        shutil.copy2(ROOT / 'tools/native/gpu.bash', tools / 'native')
         (tools / 'workspace.bash').write_text(
             'repo=$(dirname "$0")\nws="$repo/.jazzy_ws"\n'
             'load_panda_workspace() { export PATH="$repo/tools:$PATH"; }\n')
@@ -30,7 +32,7 @@ class PandaCLI(unittest.TestCase):
 
     def cli(self, *args, expected=0):
         result = subprocess.run([self.repo / 'panda', *args], cwd=self.repo.parent,
-                                env={'PATH': os.defpath}, capture_output=True, text=True)
+                                env={'PATH': os.defpath, 'DISPLAY': ':77'}, capture_output=True, text=True)
         self.assertEqual(result.returncode, expected, result.stderr)
         return result.stdout.splitlines()
 
@@ -61,6 +63,31 @@ class PandaCLI(unittest.TestCase):
             self.assertIn('verbose:=true', result)
             self.assertIn('gui:=false' if args[0] == 'demo' else 'headless:=true', result)
             self.cli(*args, '--verbose', '--real', expected=2)
+
+    def test_gpu_route(self):
+        for args in [('demo', 'circle'), ('sim', '--dual', '--moveit')]:
+            self.cli(*args, '--headless', '--gpu', expected=2)
+            self.cli('--docker', *args, '--gpu', expected=2)
+
+        # Use a cached mock renderer even on machines with no GL or GPU.
+        bindir = self.repo / '.jazzy_ws/deps/virtualgl/opt/VirtualGL/bin'
+        bindir.mkdir(parents=True)
+        probe = bindir / 'glxinfo'
+        probe.write_text('#!/bin/bash\necho "OpenGL renderer string: llvmpipe"\n')
+        probe.chmod(0o755)
+        shutil.copy2(probe, self.repo / 'tools/glxinfo')
+        vgl = bindir / 'vglrun'
+        shutil.copy2(probe, vgl)
+        self.cli('demo', 'circle', '--gpu', expected=1)
+        self.assertNotIn('--launch-prefix', self.cli('demo', 'circle'))
+        vgl.write_text('#!/bin/bash\necho "OpenGL renderer string: Mesa Intel(R) Graphics"\n')
+        for args in [('demo', 'circle'), ('sim', '--gpu')]:
+            result = self.cli(*args)
+            self.assertEqual(result[result.index('--launch-prefix-filter') + 1], '^mujoco_node$')
+            self.assertIn('-d egl -c proxy', result[result.index('--launch-prefix') + 1])
+        self.assertNotIn('--launch-prefix', self.cli('demo', 'circle', '--headless'))
+        shutil.copy2(vgl, self.repo / 'tools/glxinfo')
+        self.assertNotIn('--launch-prefix', self.cli('sim', '--gpu'))
 
     def test_build(self):
         self.assertEqual(self.cli('build', 'franka_hardware'),

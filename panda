@@ -11,9 +11,9 @@ usage() {
                                   system 系统源，auto 自动测速，ustc / tuna / huawei 临时镜像
   doctor                          检查工作区和依赖，不启动节点
   build [包名 ...]                全量增量编译或编译指定包及依赖
-  sim [--dual] [--moveit] [--headless] [--verbose]  启动独立 MuJoCo 仿真
-  demo circle [--headless] [--verbose]    单臂仿真画圆，默认在 ROS 域 181
-                                  --verbose 显示 MuJoCo 调试日志
+  sim [--gpu] [--dual] [--moveit] [--headless] [--verbose]  启动独立 MuJoCo 仿真
+  demo circle [--gpu] [--headless] [--verbose]    单臂仿真画圆，默认在 ROS 域 181
+                                  --gpu 要求原生硬件渲染，--verbose 显示 MuJoCo 调试日志
   verify [验证参数 ...]           mock / MuJoCo 回归测试
   status | ctl <子命令>           读取状态或调用 panda_ctl
   run 文件.py [参数 ...]          在项目 Python 环境运行脚本
@@ -23,6 +23,7 @@ HELP
 }
 invalid() { echo "参数错误：$*" >&2; usage >&2; exit 2; }
 
+gpu=false headless=false
 docker_mode=false
 if [[ ${1:-} == --docker ]]; then docker_mode=true; shift; fi
 action=${1:-help}
@@ -39,14 +40,18 @@ case "$action" in
     demo)
         [[ ${1:-} == circle ]] || invalid "$@"
         for opt in "${@:2}"; do
-            case "$opt" in --headless|--verbose) ;; *) invalid "$opt" ;; esac
+            case "$opt" in --gpu) gpu=true ;; --headless) headless=true ;; --verbose) ;; *) invalid "$opt" ;; esac
         done ;;
     sim) for opt in "$@"; do
-        case "$opt" in --dual|--moveit|--headless|--verbose) ;; *) invalid "$opt" ;; esac
+        case "$opt" in --gpu) gpu=true ;; --headless) headless=true ;; --dual|--moveit|--verbose) ;; *) invalid "$opt" ;; esac
     done ;;
     verify|build) ;;
     *) invalid "$action" ;;
 esac
+
+if $gpu && { $headless || $docker_mode; }; then
+    invalid "--gpu 只支持原生图形窗口，不能与 --headless 或 --docker 一起使用"
+fi
 
 if $docker_mode; then
     container=${MULTIPANDA_CONTAINER:-multipanda-jazzy}
@@ -119,6 +124,16 @@ case "$action" in
 esac
 
 load_panda_workspace
+launch_opts=()
+if [[ $action == demo || $action == sim ]] && ! $headless; then
+    if $gpu; then
+        source "$repo/tools/native/gpu.bash"
+        panda_gpu_launch
+    elif [[ -x "$ws/deps/virtualgl/opt/VirtualGL/bin/vglrun" ]]; then
+        source "$repo/tools/native/gpu.bash"
+        panda_gpu_launch || echo "GPU 不可用，沿用桌面默认渲染。" >&2
+    fi
+fi
 case "$action" in
     doctor)
         command -v colcon
@@ -140,7 +155,7 @@ case "$action" in
                 --verbose) opts+=(verbose:=true) ;;
             esac
         done
-        exec ros2 launch franka_learning_demos circle.launch.py \
+        exec ros2 launch "${launch_opts[@]}" franka_learning_demos circle.launch.py \
             "config_file:=$repo/packages/franka_learning_demos/config/circle_sim.yaml" "${opts[@]}" ;;
     sim)
         dual= moveit=false opts=(unpause:=true)
@@ -155,7 +170,7 @@ case "$action" in
         export ROS_DOMAIN_ID="${PANDA_SIM_DOMAIN_ID:-181}" ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
         echo "MuJoCo 仿真 | ROS_DOMAIN_ID=$ROS_DOMAIN_ID | LOCALHOST"
         if $moveit; then
-            exec ros2 launch franka_moveit_config "sim_${dual}moveit.launch.py" "${opts[@]}"
+            exec ros2 launch "${launch_opts[@]}" franka_moveit_config "sim_${dual}moveit.launch.py" "${opts[@]}"
         fi
-        exec ros2 launch franka_bringup "${dual}franka_sim.launch.py" "${opts[@]}" ;;
+        exec ros2 launch "${launch_opts[@]}" franka_bringup "${dual}franka_sim.launch.py" "${opts[@]}" ;;
 esac
