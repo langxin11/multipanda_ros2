@@ -1,0 +1,27 @@
+--- a/mujoco_ros/src/interface.cpp
++++ b/mujoco_ros/src/interface.cpp
+@@ -330,19 +330,16 @@
+ 
+ 	*mass = model_->body_mass[body_id];
+ 
+-	int jnt_adr     = model_->body_jntadr[body_id];
+-	int jnt_type    = model_->jnt_type[jnt_adr];
+-	int num_jnt     = model_->body_jntnum[body_id];
+-	int jnt_qposadr = model_->jnt_qposadr[jnt_adr];
+-	int jnt_dofadr  = model_->jnt_dofadr[jnt_adr];
+-
+-	// Stop sim to get coherent data
++	// Fixed and mocap bodies have no joint (body_jntadr == -1).
+ 	RecursiveLock sim_lock(physics_thread_mutex_);
+-	if (jnt_adr == -1 || jnt_type != mjJNT_FREE || num_jnt > 1) {
++	const int jnt_adr = model_->body_jntadr[body_id];
++	if (jnt_adr < 0 || model_->body_jntnum[body_id] != 1 || model_->jnt_type[jnt_adr] != mjJNT_FREE) {
+ 		mju_copy(pose, data_->xpos + body_id * 3, 3);
+ 		mju_copy(pose + 3, data_->xquat + body_id * 4, 4);
+ 		mju_copy(twist, data_->cvel + body_id * 6, 6);
+ 	} else {
++		const int jnt_qposadr = model_->jnt_qposadr[jnt_adr];
++		const int jnt_dofadr  = model_->jnt_dofadr[jnt_adr];
+ 		mju_copy(pose, data_->qpos + jnt_qposadr, 7);
+ 		mju_copy(twist, data_->qvel + jnt_dofadr, 6);
+ 	}
