@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <memory>
@@ -18,6 +19,9 @@ void connector(mjvScene* scene, int type, double width, const mjtNum* start,
   auto& geom = scene->geoms[scene->ngeom++];
   mjv_initGeom(&geom, type, nullptr, nullptr, nullptr, color.data());
   mjv_connector(&geom, type, width, start, end);
+  // In MuJoCo 3.2.0 the arrow mesh ends at half of size[2].
+  // Keep axis_length in metres, measured from the origin to the tip.
+  if (type == mjGEOM_ARROW && mjVERSION_HEADER == 320) geom.size[2] *= 2;
   geom.category = mjCAT_DECOR;
 }
 
@@ -29,7 +33,7 @@ void axes(mjvScene* scene, const mjtNum* origin, const mjtNum* rotation,
     Point tip;
     for (int j = 0; j < 3; ++j)
       tip[j] = origin[j] + length * rotation[3 * j + i];
-    connector(scene, mjGEOM_ARROW, length * 0.025, origin, tip.data(),
+    connector(scene, mjGEOM_ARROW, length * 0.014, origin, tip.data(),
               colors[i]);
   }
 }
@@ -38,6 +42,7 @@ class Visualization final : public mujoco_ros::MujocoPlugin {
   using Path = nav_msgs::msg::Path;
   struct Trace {
     Color color;
+    bool reported = false;
     double width;
     Path::ConstSharedPtr latest;
     rclcpp::Subscription<Path>::SharedPtr subscription;
@@ -77,7 +82,10 @@ class Visualization final : public mujoco_ros::MujocoPlugin {
         path->poses.size() < 2)
       return;
     const size_t last = path->poses.size() - 1;
-    const size_t segments = std::min<size_t>(last, 1024);
+    const size_t segments = std::min<size_t>(last, 160);
+    // Leave gaps in the target so coincident feedback remains visible.
+    const size_t dash = std::max<size_t>(1, segments / 24);
+    const int initial_count = scene->ngeom;
     Point previous{};
     for (size_t i = 0; i <= segments && scene->ngeom < scene->maxgeom; ++i) {
       const auto& p = path->poses[i * last / segments].pose.position;
@@ -86,10 +94,15 @@ class Visualization final : public mujoco_ros::MujocoPlugin {
       Point local{p.x, p.y, p.z}, world;
       mju_mulMatVec3(world.data(), data->xmat + 9 * base_, local.data());
       mju_addTo3(world.data(), data->xpos + 3 * base_);
-      if (i)
-        connector(scene, mjGEOM_CAPSULE, trace->width / 2, previous.data(),
+      if (i && (trace != target_ || ((i - 1) / dash) % 2 == 0))
+        connector(scene, mjGEOM_CYLINDER, trace->width / 2, previous.data(),
                   world.data(), trace->color);
       previous = world;
+    }
+    if (scene->ngeom > initial_count && !trace->reported) {
+      trace->reported = true;
+      RCLCPP_INFO(get_node()->get_logger(), "Drawing %s path in MuJoCo",
+                  trace == target_ ? "target" : "actual");
     }
   }
 
@@ -128,17 +141,20 @@ class Visualization final : public mujoco_ros::MujocoPlugin {
     try {
       base_ = mj_name2id(model, mjOBJ_BODY, "panda_link0");
       if (base_ < 0) throw std::invalid_argument("missing panda_link0");
-      target_ = subscribe("target", 0.003, {1, 0.55, 0, 0.45});
-      actual_ = subscribe("actual", 0.0015, {0, 0.9, 1, 1});
+      target_ = subscribe("target", 0.006, {1, 0.35, 0, 1});
+      actual_ = subscribe("actual", 0.004, {0, 0.9, 1, 1});
       flange_ = mj_name2id(model, mjOBJ_BODY, "panda_link8");
       if (flange_ < 0) throw std::invalid_argument("missing panda_link8");
-      world_length_ = axisLength("world", 0.15);
-      flange_length_ = axisLength("flange", 0.08);
-      tcp_length_ = axisLength("tcp", 0.06);
+      world_length_ = axisLength("world", 0.45);
+      flange_length_ = axisLength("flange", 0.15);
+      tcp_length_ = axisLength("tcp", 0.08);
       offset_ = numbers<3>("tcp.xyz", {0, 0, 0.1});
       auto rpy = numbers<3>("tcp.rpy", {0, 0, 0});
       // Fixed XYZ axes, equivalent to Rz(yaw) Ry(pitch) Rx(roll).
       mju_euler2Quat(orientation_, rpy.data(), "XYZ");
+      RCLCPP_INFO(get_node()->get_logger(),
+                  "MuJoCo axes (m): world=%g flange=%g tcp=%g", world_length_,
+                  flange_length_, tcp_length_);
       return true;
     } catch (const std::exception& error) {
       RCLCPP_ERROR(get_node()->get_logger(),

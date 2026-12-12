@@ -1,5 +1,9 @@
 """Start an isolated, simulation-only Panda circle experiment."""
+import atexit
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import yaml
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -13,6 +17,31 @@ from launch_ros.actions import Node
 from franka_learning_demos.records import default_run_directory
 
 
+def visualization_config(config, moveit):
+    settings = yaml.safe_load(config.read_text()).get('visualization', {})
+    if not settings.pop('enabled', False):
+        return {}
+    # ROS parameters require homogeneous arrays, even for [0, 0, 0.1].
+    for group in settings.values():
+        for key in ('xyz', 'rpy', 'color'):
+            if key in group:
+                group[key] = [float(x) for x in group[key]]
+        for key in ('axis_length', 'width'):
+            if key in group:
+                group[key] = float(group[key])
+    # Only the MuJoCo server needs the extra plugin. Keep spawner parameters unchanged.
+    params = yaml.safe_load((moveit / 'config/sim_panda_ros_controllers.yaml').read_text())
+    plugins = params['mujoco_server']['ros__parameters']['MujocoPlugins']
+    plugins['names'].append('panda_visualization')
+    plugins['panda_visualization'] = {'type': 'franka_mujoco_visualization::Visualization'}
+    if settings:
+        params['panda_visualization'] = {'ros__parameters': settings}
+    with NamedTemporaryFile('w', suffix='.yaml', delete=False) as stream:
+        atexit.register(Path(stream.name).unlink, missing_ok=True)
+        yaml.safe_dump(params, stream)
+    return {'sim_plugin_config': stream.name}
+
+
 def start(context):
     def value(name):
         return context.launch_configurations[name]
@@ -20,10 +49,13 @@ def start(context):
     gui = value('gui').lower() == 'true'
     keep_alive = value('keep_alive').lower() == 'true'
     share = Path(get_package_share_directory('franka_learning_demos'))
+    moveit = Path(get_package_share_directory('franka_moveit_config'))
+    config = (Path(value('config_file')).expanduser() if value('config_file')
+              else share / 'config/circle_sim.yaml')
+    plugins = visualization_config(config, moveit) if gui else {}
     simulation = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(str(Path(get_package_share_directory('franka_moveit_config')) /
-                                          'launch/sim_moveit.launch.py')),
-        launch_arguments={'unpause': 'true', 'headless': str(not gui).lower(),
+        PythonLaunchDescriptionSource(str(moveit / 'launch/sim_moveit.launch.py')),
+        launch_arguments={**plugins, 'unpause': 'true', 'headless': str(not gui).lower(),
                           'no_render': str(not gui).lower(), 'use_rviz': 'false',
                           'verbose': value('verbose'), 'db': 'false'}.items())
     parameters = {

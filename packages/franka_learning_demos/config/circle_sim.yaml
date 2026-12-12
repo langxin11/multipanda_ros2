@@ -18,3 +18,26 @@ panda_circle_demo:
 
     start_joint_tolerance: 0.005     # 每段发送前允许的起点漂移，单位 rad
     execution_timeout: 120.0         # 每段执行超时，单位 s
+
+# 仅用于 MuJoCo 窗口。长度、线宽和位移单位 m，颜色为 RGBA（0–1）。
+visualization:
+  enabled: true
+  world:
+    enabled: true
+    axis_length: 0.45
+  flange:
+    enabled: true
+    axis_length: 0.15
+  tcp:
+    enabled: false
+    axis_length: 0.08
+    xyz: [0.0, 0.0, 0.10]  # 法兰坐标系中的示例偏移，按工具标定结果替换
+    rpy: [0.0, 0.0, 0.0]   # 固定轴滚转、俯仰、偏航，单位 rad
+  target:
+    enabled: true
+    color: [1.0, 0.35, 0.0, 1.0]
+    width: 0.006
+  actual:
+    enabled: true
+    color: [0.0, 0.9, 1.0, 1.0]
+    width: 0.004
