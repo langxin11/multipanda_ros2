@@ -623,10 +623,22 @@ def main(args=None, *, real=False):
         node.publish_paths()
         if exit_code == 0 and node.config['keep_alive']:
             node.get_logger().info('演示完成，保留轨迹显示；Ctrl+C 结束。')
-            # A wall-time timeout keeps Python signal handling responsive even
-            # after /clock stops and no simulation-time timers can wake the executor.
-            while rclpy.ok():
-                rclpy.spin_once(node, timeout_sec=0.1)
+            # Raising KeyboardInterrupt inside a pybind11 callback can surface as
+            # a conversion error. After execution, stop between callbacks instead.
+            stopping = False
+
+            def stop_display(signum, frame):
+                nonlocal stopping
+                stopping = True
+
+            previous = {sig: signal.signal(sig, stop_display)
+                        for sig in (signal.SIGINT, signal.SIGTERM)}
+            try:
+                while not stopping and rclpy.ok():
+                    rclpy.spin_once(node, timeout_sec=0.1)
+            finally:
+                for sig, handler in previous.items():
+                    signal.signal(sig, handler)
     except KeyboardInterrupt:
         pass
     except Exception as exc:
