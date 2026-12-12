@@ -10,6 +10,7 @@
 
 ```bash
 ./panda demo circle             # 打开 MuJoCo 和 RViz，画完后按 Ctrl+C 退出
+./panda demo circle --gpu       # 要求 MuJoCo 窗口使用 GPU，启动前检查渲染器
 ./panda demo circle --headless  # 无界面运行，完成后自动退出
 ```
 
@@ -40,7 +41,8 @@ X、Y、Z 轴分别为红、绿、蓝色。`axis_length` 与轨迹线宽 `width`
 和固定轴 `rpy`（弧度）。默认偏移 10 cm 仅为示例，轨迹和控制点仍为法兰。
 
 两条轨迹复用 `/panda_circle_demo/paths/target` 与 `/panda_circle_demo/paths/actual`，
-按仿真时间每秒刷新 5 次，每条最多绘制 160 段。重合时可以从橙色虚线的空隙看到青色轨迹。
+目标在规划时更新，画圆期间实际和参考轨迹按仿真时间以 30 Hz 发布新数据，结束时保留最后一帧。
+MuJoCo 每条轨迹最多绘制 160 段。重合时可以从橙色虚线的空隙看到青色轨迹。
 数值分析使用完整 CSV。要单独观察跟踪结果，可关闭 `target.enabled`。
 
 已安装旧版 Jazzy 工作区的用户，首次更新后在仓库根目录执行一次

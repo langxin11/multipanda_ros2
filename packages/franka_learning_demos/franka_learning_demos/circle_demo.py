@@ -94,7 +94,10 @@ class CircleDemo(Node):
             self.on_joint_state, qos_profile_sensor_data)
         if real:
             self.display_plan = self.create_publisher(DisplayTrajectory, '/display_planned_path', 1)
-        self.timer = self.create_timer(0.2, self.publish_paths)
+            self.timer = self.create_timer(0.2, self.publish_paths)
+        else:
+            self.published_samples = 0
+            self.timer = self.create_timer(1.0 / 30, self.publish_sim_feedback)
         self.action = ActionClient(self, ExecuteTrajectory, '/execute_trajectory')
 
     def wait(self, future, timeout=30.0):
@@ -304,10 +307,18 @@ class CircleDemo(Node):
         except (ValueError, KeyError) as exc:
             self.record_error = str(exc)
 
-    def publish_paths(self):
-        for name, publisher in self.path_publishers.items():
-            self.paths[name].header.stamp = self.get_clock().now().to_msg()
-            publisher.publish(self.paths[name])
+    def publish_sim_feedback(self):
+        # Transient-local publishers retain the last snapshot for late viewers.
+        # The target only changes on planning. Keep all raw samples for CSV.
+        if self.recording and len(self.samples) != self.published_samples:
+            self.publish_paths(('reference', 'actual'))
+            self.published_samples = len(self.samples)
+
+    def publish_paths(self, names=('target', 'reference', 'actual')):
+        stamp = self.get_clock().now().to_msg()
+        for name in names:
+            self.paths[name].header.stamp = stamp
+            self.path_publishers[name].publish(self.paths[name])
 
     def check_state_validity(self, positions, names):
         validity = self.call(GetStateValidity, '/check_state_validity', GetStateValidity.Request(

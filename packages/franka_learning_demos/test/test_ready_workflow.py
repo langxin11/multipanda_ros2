@@ -172,3 +172,16 @@ def test_sim_rejects_invalid_ready_parameters(key, value):
     config[key] = value
     with pytest.raises(ValueError, match=key):
         CircleDemo.validate_config(node)
+
+
+def test_sim_feedback_only_publishes_new_samples_during_recording():
+    node = SimpleNamespace(recording=False, samples=[1], published_samples=0, publish_paths=Mock())
+    CircleDemo.publish_sim_feedback(node)
+    node.publish_paths.assert_not_called()
+    node.recording = True
+    CircleDemo.publish_sim_feedback(node)
+    CircleDemo.publish_sim_feedback(node)
+    node.publish_paths.assert_called_once_with(('reference', 'actual'))
+    node.samples.append(2)
+    CircleDemo.publish_sim_feedback(node)
+    assert node.publish_paths.call_count == 2
