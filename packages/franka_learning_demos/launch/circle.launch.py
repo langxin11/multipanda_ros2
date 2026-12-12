@@ -1,5 +1,7 @@
 """Start an isolated, simulation-only Panda circle experiment."""
 import atexit
+import math
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -17,8 +19,33 @@ from launch_ros.actions import Node
 from franka_learning_demos.records import default_run_directory
 
 
-def visualization_config(config, moveit):
-    settings = yaml.safe_load(config.read_text()).get('visualization', {})
+def initial_pose(config):
+    simulation = config.get('simulation', {})
+    if 'initial_joint_positions' not in simulation:
+        return {}  # Older configurations use sim_moveit.launch.py's default.
+    angles = simulation['initial_joint_positions']
+    if (not isinstance(angles, list) or len(angles) != 7 or
+            any(type(q) not in (int, float) or not math.isfinite(q) for q in angles)):
+        raise ValueError('simulation.initial_joint_positions 必须包含七个有限的关节角，单位 rad')
+
+    # The MJCF and URDF limits differ, notably for joint 6.
+    description = Path(get_package_share_directory('franka_description'))
+    model = ET.parse(description / 'mujoco/franka/panda.xml')
+    arm = ET.parse(description / 'robots/common/panda_arm.xacro')
+    for i, q in enumerate(angles, 1):
+        joint = model.find(f".//joint[@name='panda_joint{i}']")
+        limit = arm.find(f".//joint[@name='${{arm_id}}_joint{i}']/limit")
+        lower, upper = map(float, joint.attrib['range'].split())
+        lower = max(lower, float(limit.attrib['lower']))
+        upper = min(upper, float(limit.attrib['upper']))
+        if not lower <= q <= upper:
+            raise ValueError(f'initial_joint_positions 的 J{i}={q} 超出 [{lower}, {upper}] rad')
+
+    # The xacro command consumes the seven numbers as one quoted argument.
+    return {'initial_positions': '"' + ' '.join(str(float(q)) for q in angles) + '"'}
+
+
+def visualization_config(settings, moveit):
     if not settings.pop('enabled', False):
         return {}
     # ROS parameters require homogeneous arrays, even for [0, 0, 0.1].
@@ -52,10 +79,13 @@ def start(context):
     moveit = Path(get_package_share_directory('franka_moveit_config'))
     config = (Path(value('config_file')).expanduser() if value('config_file')
               else share / 'config/circle_sim.yaml')
-    plugins = visualization_config(config, moveit) if gui else {}
+    settings = yaml.safe_load(config.read_text())
+    sim_args = initial_pose(settings)
+    if gui:
+        sim_args.update(visualization_config(settings.get('visualization', {}), moveit))
     simulation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(str(moveit / 'launch/sim_moveit.launch.py')),
-        launch_arguments={**plugins, 'unpause': 'true', 'headless': str(not gui).lower(),
+        launch_arguments={**sim_args, 'unpause': 'true', 'headless': str(not gui).lower(),
                           'no_render': str(not gui).lower(), 'use_rviz': 'false',
                           'verbose': value('verbose'), 'db': 'false'}.items())
     parameters = {

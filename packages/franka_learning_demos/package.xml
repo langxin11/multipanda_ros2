@@ -16,6 +16,7 @@
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>moveit_msgs</exec_depend>
   <exec_depend>franka_mujoco_visualization</exec_depend>
+  <exec_depend>franka_description</exec_depend>
   <exec_depend>franka_moveit_config</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>

@@ -1,4 +1,9 @@
 # ./panda demo circle 每次启动读取此文件。仅用于单臂 MuJoCo 仿真。
+# MuJoCo 和 RViz 的启动姿态。按 J1–J7 排列，单位 rad，约为 0、-45、0、-135、0、90、45 度。
+# 启动后再运动到下方的 ready_joint_positions。两组相同且已在容差内时跳过准备运动。
+simulation:
+  initial_joint_positions: [0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785]
+
 panda_circle_demo:
   ros__parameters:
     # 先做关节空间运动。按 panda_joint1 到 panda_joint7 排列，单位 rad。
