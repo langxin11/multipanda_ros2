@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
 """Run the standard joint state publisher in the MuJoCo launch session."""
 
+import signal
+
 from joint_state_publisher.joint_state_publisher import JointStatePublisher
 import rclpy
-from rclpy.executors import ExternalShutdownException
+from rclpy.signals import SignalHandlerOptions
 
 
 def main():
-    rclpy.init()
-    # The simulation provides robot_description by topic, with no URDF file.
+    # Do not invalidate the context while a subscription is taking a message.
+    stopping = False
+
+    def request_stop(signum, frame):
+        nonlocal stopping
+        stopping = True
+
+    signal.signal(signal.SIGINT, request_stop)
+    signal.signal(signal.SIGTERM, request_stop)
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = JointStatePublisher(None)
     try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
-        pass
-    except ExternalShutdownException:
-        # Jazzy can invalidate the context while the executor is waiting.
-        if rclpy.ok():
-            raise
+        while rclpy.ok() and not stopping:
+            rclpy.spin_once(node, timeout_sec=0.1)
     finally:
         node.destroy_node()
         rclpy.try_shutdown()
