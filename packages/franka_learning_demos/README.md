@@ -20,6 +20,33 @@
 画圆窗口使用项目内的 `panda_rviz` 加载同一份 [RViz 配置](rviz/circle.rviz)。
 关闭最后一个窗口时会同步停止渲染定时器，避免 Qt 在退出时继续绘制。系统 RViz 保持原样。
 
+### MuJoCo 坐标系与轨迹
+
+编辑 [circle_sim.yaml](config/circle_sim.yaml) 顶层的 `visualization`，保存并重新运行
+`./panda demo circle`。总开关 `enabled: false` 或 `--headless` 会跳过可视化插件。
+旧配置缺少这一节时也会跳过。各项可独立设置 `enabled`，不影响 RViz、运动规划或记录。
+
+| 配置项 | 默认 | 显示内容 |
+|---|---|---|
+| `world` | 开 | MuJoCo 世界原点，轴长 0.45 m |
+| `flange` | 开 | 实时法兰 `panda_link8`，轴长 0.15 m |
+| `tcp` | 关 | 相对法兰的工具坐标系，轴长 0.08 m |
+| `target` | 开 | 橙色虚线，先显示预检查圆，到位后按实测起点更新 |
+| `actual` | 开 | 青色实线，由画圆期间的关节反馈计算法兰位置，不含准备运动 |
+
+X、Y、Z 轴分别为红、绿、蓝色。`axis_length` 与轨迹线宽 `width` 使用米，
+`color` 为 0–1 的 RGBA 数组。基座和夹爪可能遮住部分箭头，可旋转视角或调长坐标轴。
+要查看工具坐标系，将 `tcp.enabled` 设为 `true`，按标定结果填写 `xyz`（米）
+和固定轴 `rpy`（弧度）。默认偏移 10 cm 仅为示例，轨迹和控制点仍为法兰。
+
+两条轨迹复用 `/panda_circle_demo/paths/target` 与 `/panda_circle_demo/paths/actual`，
+按仿真时间每秒刷新 5 次，每条最多绘制 160 段。重合时可以从橙色虚线的空隙看到青色轨迹。
+数值分析使用完整 CSV。要单独观察跟踪结果，可关闭 `target.enabled`。
+
+已安装旧版 Jazzy 工作区的用户，首次更新后在仓库根目录执行一次
+`./tools/prepare_jazzy && ./panda build franka_learning_demos`，以应用渲染补丁并构建插件。
+全新安装时 `./panda setup` 已包含这两步。
+
 ### 修改仿真参数
 
 直接编辑 [config/circle_sim.yaml](config/circle_sim.yaml)，保存后重新运行 `./panda demo circle` 即可。

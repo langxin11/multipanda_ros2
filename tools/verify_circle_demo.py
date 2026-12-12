@@ -12,6 +12,7 @@ import subprocess
 import time
 
 import numpy as np
+import yaml
 
 SIM_CONFIG = Path(__file__).resolve().parents[1] / 'packages/franka_learning_demos/config/circle_sim.yaml'
 
@@ -77,6 +78,12 @@ def launch_case(root, name, extra, domain, gui=False, screenshot=False):
         screenshot=root / 'gui.png' if screenshot else None)
     result = json.loads((destination / 'data/summary.json').read_text())
     logs = (root / f'{name}.log').read_text()
+    visual = yaml.safe_load(SIM_CONFIG.read_text()).get('visualization', {})
+    enabled = gui and visual.get('enabled', False)
+    assert ('MuJoCo axes (m)' in logs) == enabled, 'Unexpected MuJoCo visualization plugin state'
+    for name in ('target', 'actual'):
+        expected = enabled and visual.get(name, {}).get('enabled', True)
+        assert (f'Drawing {name} path in MuJoCo' in logs) == expected, f'Unexpected {name} display'
     result['shutdown_clean'] = shutdown_clean(logs)
     result['shutdown_escalated'] = 'failed to terminate' in logs
     result['demo_shutdown_clean'] = bool(re.search(r'\[circle_demo-\d+\]: process has finished cleanly', logs))

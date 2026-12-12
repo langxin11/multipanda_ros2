@@ -117,6 +117,10 @@ ros2 launch franka_bringup franka_sim.launch.py unpause:=true
 ./panda demo circle
 ```
 
+在 [circle_sim.yaml](packages/franka_learning_demos/config/circle_sim.yaml) 的 `visualization` 下
+可开关[世界、法兰、TCP 坐标系及两条轨迹](packages/franka_learning_demos/README.md#mujoco-坐标系与轨迹)。
+MuJoCo 窗口中橙色虚线表示目标，青色实线表示实际运动。修改后重启示例即可。
+
 此入口在独立 ROS 域中启动单臂 MuJoCo，自动画圆，并显示目标与实际轨迹，保存 CSV、
 误差指标和实验报告。它仅支持仿真。无界面批处理加 `--headless`。
 `./panda demo circle` 和 `./panda sim` 默认使用 MuJoCo 的 INFO 日志级别。
