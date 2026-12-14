@@ -77,7 +77,7 @@ Naturally, it does not start parameter service nodes or error recovery service n
 Also, if `hand` is set to true (no-hand version is not supported at the moment; this will require a dedicated MuJoCo XML file that does not mount the hand), it starts up the gripper action servers, which again have identical interfaces to the real robot.
 
 - `read`
-Popluates the `FrankaState` as well as the `ros2_control` state interfaces. The `read` function is executed within `mujoco_ros_pkg`'s corresponding loop function.
+Populates the `FrankaState` as well as the `ros2_control` state interfaces. The `read` function is executed within `mujoco_ros_pkg`'s corresponding loop function.
 - `write`
 Writes the command values based on the currently active controller. Again, this function is executed within `mujoco_ros_pkg`'s corresponding loop function.
 - `perform_command_mode_switch`
@@ -90,6 +90,5 @@ The rest of the functions remain largely the same.
 - [Back to main](../main.md)
 - [franka_bringup](./franka_bringup.md)
 - [franka_description](./franka_description.md)
-- [franka_hardware](./franka_hardware.md)
 - [franka_multi_mode_controller](./franka_multi_mode_controller.md)
 - [garmi_packages](./garmi.md)

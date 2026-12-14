@@ -1,0 +1,65 @@
+.mp-hero {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.4rem;
+}
+
+.mp-hero figure {
+  margin: 0;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: var(--md-code-bg-color);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.mp-hero img {
+  display: block;
+  width: 100%;
+  height: 220px;
+  object-fit: contain;
+  background: #ffffff;
+  padding: 0.35rem;
+}
+
+.mp-hero figcaption {
+  padding: 0.55rem 0.85rem;
+  font-size: 0.78rem;
+  color: var(--md-default-fg-color--light);
+  text-align: center;
+}
+
+.mp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0.85rem 0 1.25rem;
+}
+
+.mp-actions .md-button {
+  padding: 0.45em 0.95em;
+  font-size: 0.8rem;
+  border-radius: 0.35rem;
+}
+
+.mp-actions .md-button:not(.md-button--primary) {
+  color: var(--md-default-fg-color);
+  border-color: var(--md-default-fg-color--lighter);
+}
+
+.mp-actions .md-button:not(.md-button--primary):hover,
+.mp-actions .md-button:not(.md-button--primary):focus {
+  color: var(--md-accent-bg-color);
+  background-color: var(--md-accent-fg-color);
+  border-color: var(--md-accent-fg-color);
+}
+
+.md-typeset table:not([class]) {
+  font-size: 0.8rem;
+}
+
+.md-typeset table:not([class]) td,
+.md-typeset table:not([class]) th {
+  vertical-align: top;
+}

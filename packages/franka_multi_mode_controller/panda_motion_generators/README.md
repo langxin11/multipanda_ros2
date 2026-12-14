@@ -2,15 +2,13 @@
 
 这些 C++ 例程通过 ROS action 生成关节或笛卡尔运动，配合
 [多模式控制器](../../../docs/chapters/franka_multi_mode_controller.md)使用。
-环境和完整构建步骤见[中文指南](../../../README.zh-CN.md)。
-下列命令在容器工作区 `~/multipanda_ws` 中运行，每个终端先执行
-`source install/setup.bash`，所有终端使用相同 ROS_DOMAIN_ID。
+环境和完整构建步骤见[安装与环境配置指南](../../../docs/guides/installation.md)。
+下列命令默认在仓库根目录的 `pixi shell`（或 `./panda shell`）中运行，所有终端使用相同 `ROS_DOMAIN_ID`。
 
 ## 构建与接口
 
 ```bash
-./src/tools/env/build_jazzy --packages-select panda_motion_generator_msgs panda_motion_generators
-source install/setup.bash
+./panda build panda_motion_generator_msgs panda_motion_generators
 ros2 pkg executables panda_motion_generators
 ```
 
@@ -82,6 +80,6 @@ ros2 run panda_motion_generators panda_dq_c1_cartesian_motion_generator_node \
 
 真机多模式入口是 `franka_bringup/multimode_franka.launch.py`，使用
 `robot_ip_1`、`arm_id_1`、`load_gripper_1` 参数；不能沿用仿真时间配置。
-该入口会激活控制器，操作前按[真机指南](../../../README.zh-CN.md#真机使用)准备。
+该入口会激活控制器，操作前按[真机操作与安全指南](../../../docs/guides/real-robot.md)准备。
 这些生成器的所有运动组合尚未完成 Jazzy 运行验证，现有证据范围见
-[验证记录](../../../docs/jazzy-validation.zh-CN.md)。
+[验证记录](../../../docs/validation/README.md)。

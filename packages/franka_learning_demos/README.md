@@ -1,12 +1,12 @@
-# 学习任务 1：Panda 空中画圆与轨迹分析
+# 学习任务 1：Panda 圆轨迹规划与分析
 
 本例演示如何在关节空间移动到起点，按实测姿态规划和执行圆轨迹，再分析跟踪误差。
 项目使用 ROS 2 Jazzy，提供单臂 MuJoCo 启动和连接既有真机 MoveIt 会话的入口。
-数据目录和离线分析方法见[实验记录说明](../../docs/experiments.zh-CN.md)。
+数据目录和离线分析方法见[实验记录说明](../../docs/guides/experiments.md)。
 
 ## 仿真运行
 
-按[中文安装指南](../../README.zh-CN.md)完成 `./panda setup` 后，在仓库根目录运行以下任一命令。
+按[安装与环境配置指南](../../docs/guides/installation.md)完成 `pixi run setup`（或原生 `./panda setup`）后，在仓库根目录运行以下任一命令（`pixi shell` 中可直接使用 `./panda`，或改用 `pixi run demo`）：
 
 ```bash
 ./panda demo circle             # 打开 MuJoCo 和 RViz，画完后按 Ctrl+C 退出
@@ -83,24 +83,22 @@ ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ./panda ros2 topic lis
 每次运行的结果保存在源码仓库的 `experiments/circle/sim/日期-时间-微秒/`，
 终端会打印绝对路径。容器默认写入源码挂载目录，宿主机可直接查看。
 可通过 `output_dir:=绝对路径` 指定一个尚不存在的实验目录，已有目录不会被覆盖。
-完整目录约定与离线分析方法见[实验记录说明](../../docs/experiments.zh-CN.md)。
+完整目录约定与离线分析方法见[实验记录说明](../../docs/guides/experiments.md)。
 
 ## 真机画圆
 
-真机入口面向单臂 Panda，沿用[真机 MoveIt 会话](../../README.zh-CN.md#控制入口)（也支持已加载夹爪/工具的真机 MoveIt 会话，如 `tactile_panda_moveit.launch.py`）。
+真机入口面向单臂 Panda，沿用[真机 MoveIt 会话](../../docs/guides/real-robot.md#2-真机-moveit-控制入口推荐)（也支持已加载夹爪/工具的真机 MoveIt 会话，如 `tactile_panda_moveit.launch.py`）。
 请确保 MoveIt 模型及 Franka Desk 末端负载配置与现场实物一致；圆轨迹与记录仍以法兰 `panda_link8` 为观察点，MoveIt 会按当前完整模型做碰撞检查。它通过 FCI 会话已有的 ROS 接口工作。
 
-在容器工作区构建并加载包。如果真机 MoveIt 已启动，从另一个终端进入同一个容器，
-使用同样的 ROS 域和发现范围。以下以仓库示例的域 172 为例。
+在仓库根目录的 `pixi shell`、`./panda shell` 或 Docker 容器终端中构建并运行；若真机 MoveIt 已在另一终端启动，使用相同的 ROS 域和发现范围（以下以域 `172` 为例）。
 实验参数集中在 [config/circle_real.yaml](config/circle_real.yaml)，每项包含中文注释、单位和范围。
 
 ```bash
-./src/tools/env/build_jazzy --packages-select franka_learning_demos
-source install/setup.bash
+./panda build franka_learning_demos
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 run franka_learning_demos circle_real --ros-args \
-  --params-file src/packages/franka_learning_demos/config/circle_real.yaml
+  --params-file packages/franka_learning_demos/config/circle_real.yaml
 ```
 
 默认只规划，允许 `panda_arm_controller` 保持 inactive。程序读取真实关节角，规划到 YAML 中的
@@ -124,7 +122,7 @@ ros2 run franka_learning_demos circle_real --ros-args \
 ```bash
 ros2 control set_controller_state panda_arm_controller active
 ros2 run franka_learning_demos circle_real --ros-args \
-  --params-file src/packages/franka_learning_demos/config/circle_real.yaml -p plan_only:=false
+  --params-file packages/franka_learning_demos/config/circle_real.yaml -p plan_only:=false
 ```
 
 执行期间仅保留一个运动命令来源。Ctrl+C 请求取消，现场仍应使用物理停止装置处理紧急情况。
@@ -144,12 +142,11 @@ ros2 control set_controller_state panda_arm_controller inactive
 
 半径 15 cm 的展示圆直径为 30 cm，从起点向负 X 方向最多移动 30 cm。
 先预览准备运动和完整圆轨迹，核对各连杆的现场净空。
-本机 15 cm 真机基准的报告位于 `experiments/circle/real/20261108-140852-107882/report.md`。
-实验数据与图表仅保存在本地，不随 Git 分发。
+运行完成后可在对应实验目录的 `report.md` 查看结果；实验数据与图表仅保存在本地，不随 Git 分发。
 
 ```bash
 ros2 run franka_learning_demos circle_real --ros-args \
-  --params-file src/packages/franka_learning_demos/config/circle_real.yaml \
+  --params-file packages/franka_learning_demos/config/circle_real.yaml \
   -p radius:=0.15 -p plan_only:=true
 ```
 
@@ -225,8 +222,8 @@ MoveIt 2.12.4 的笛卡尔路径服务执行时间参数化。本例还检查返
 ./panda analyze circle experiments/circle/real/你的结果目录
 ```
 
-只计算指标可添加 `--no-plots`。输入也可以是旧版平铺日志或新版 `data/` 目录。
-分析不会改写原始数据。依赖安装、基准记录和 Git 管理方式见[实验记录说明](../../docs/experiments.zh-CN.md)。
+只计算指标可添加 `--no-plots`（或使用 `pixi run report <实验目录>`）。输入也可以是旧版平铺日志或新版 `data/` 目录。
+分析不会改写原始数据。依赖安装、目录规范和 Git 管理方式见[实验记录说明](../../docs/guides/experiments.md)。
 
 ## 你接下来亲自做的三个实验
 

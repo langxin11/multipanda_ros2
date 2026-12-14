@@ -32,16 +32,18 @@ experiments/circle/{sim,real}/日期-时间-微秒/
 无需启动 ROS、MoveIt 或机械臂。在**宿主机仓库根目录**执行：
 
 ```bash
-./panda analyze circle \
-  experiments/circle/real/20261108-140852-107882
+pixi run analyze circle experiments/circle/sim/<实验目录>
+# 或在原生环境中：
+./panda analyze circle experiments/circle/sim/<实验目录>
 ```
 
 需要 `~/Workspace/tools/maniplot`（或 `~/maniplot`）中的 maniplot 库，以及宋体或 `fonts-arphic-uming`。
-入口通过 uv 按固定版本安装 Matplotlib、NumPy。
-只计算数值而不加载绘图依赖：
+只计算数值、不加载 ROS 或绘图依赖：
 
 ```bash
-./panda analyze circle 实验目录 --no-plots
+pixi run report experiments/circle/sim/<实验目录>
+# 或：
+./panda analyze circle experiments/circle/sim/<实验目录> --no-plots
 ```
 
 ROS 入口 `ros2 run franka_learning_demos analyze_circle 实验目录` 使用同一实现。
@@ -57,19 +59,11 @@ ROS 入口绘图时也需要上述绘图库、字体及兼容的 Matplotlib；�
 不能当作外部测量的绝对定位精度。
 
 `experiments/` 整体由仓库根目录的 `.gitignore` 忽略，原始数据、图表和实验报告仅保留在本地，
-不随 Git 分发。分析脚本、配置、测试以及这份使用说明仍随代码管理。
-
-本机已有的基准报告（以下路径相对于仓库根目录）：
-
-- 真机半径 15 cm：`experiments/circle/real/20261108-140852-107882/report.md`。
-- MuJoCo 半径 3 cm：`experiments/circle/sim/20261106-094043-559536/report.md`。
-
-本机记录可以直接重算；新克隆的仓库需要先运行实验或另行导入原始数据。
-Git 忽略只影响版本管理，不会删除本地文件。
+不随 Git 分发；新克隆的仓库需要先运行实验或导入已有数据目录。分析脚本、配置、测试以及这份说明随代码管理。
 
 ## 单臂模式切换
 
-[只读记录流程](real_tactile_panda.zh-CN.md#63-只读记录一次模式切换)使用
+[只读记录流程](real-tactile-panda.md#63-只读记录一次模式切换)使用
 `./panda ctl record-switch` 观察单次外部切换。每次运行在
 `experiments/mode_switch/时间戳/` 下生成以下文件。
 

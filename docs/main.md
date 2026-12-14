@@ -1,92 +1,56 @@
-# Documentation for multipanda_ros2
-`multipanda_ros2` is a `ros2_control`-based framework for the popular, now unsupported, Franka Emika Robot (Panda).
-This branch targets ROS 2 Jazzy on Ubuntu 24.04. See the [中文安装与验证指南](../README.zh-CN.md).
-It is capable of controlling an arbitrary number of locally connected FCI-enabled robots accessible via their IP addresses.
-The primary features of the framework include:
-- ROS2 compatibility (naturally)
-- 1khz access to robot data, i.e. the state and model
-- All control modes offered by `libfranka`, i.e. torque, joint position/velocity, Cartesian position/velocity (only for real robots), regardless of how many robots are being controlled
-- Franka Hand gripper integration
-- MuJoCo simulation with identical interfaces to the real robot
+# Architecture and Package Reference
 
-In each of the following sections, in-depth details about the various parts of the framework are introduced. The aim of the documentation is to make the package more understandable and easily customizable for your own uses.
+`multipanda_ros2` is a `ros2_control`-based framework for the Franka Emika Robot (Panda) targeting **Ubuntu 24.04 / ROS 2 Jazzy** with MuJoCo 4.1 simulation and `libfranka 0.9.2` real-hardware support.
 
-## Installation guide
-Please see the [中文 Jazzy installation guide](../README.zh-CN.md) for installation
-instructions and the [validation report](jazzy-validation.zh-CN.md) for tested scope.
-The [controller tutorial](../packages/franka_example_controllers/README.md) covers package
-names, plugin aliases and the Jazzy `spawner --param-file` workflow.
+Primary capabilities:
 
-## In-depth documentation
+- ROS 2 Jazzy compatibility (Pixi + RoboStack, native Ubuntu 24.04, or Docker)
+- 1 kHz access to robot state and dynamics model (`ModelBase`)
+- Control modes exposed by `libfranka`: joint torque, joint position/velocity, and Cartesian position/velocity (direct Cartesian hardware command interfaces apply to real robots only; torque-output Cartesian impedance works in both sim and real)
+- Single- and multi-arm coordination, Franka Hand gripper integration, and DM4310 adaptive tactile gripper + D435i support
+- MuJoCo simulation exposing matching `ros2_control` joint interfaces
 
-### [Learning demo: circle planning and trajectory analysis](../packages/franka_learning_demos/README.md)
+## Task guides (zh-CN)
 
-A simulation-only first exercise with MoveIt Cartesian planning, synchronized
-controller reference/feedback, RViz paths, CSV records and reproducible figures.
-The guide includes experiments on radius and speed and explains the reported errors.
+- **Setup, Pixi/Native/Docker, GPU & patches**: [docs/guides/installation.md](guides/installation.md)
+- **Real Panda safety & control SOP**: [docs/guides/real-robot.md](guides/real-robot.md) · [tactile gripper + D435i](guides/real-tactile-panda.md)
+- **Experiments, metrics & plotting**: [docs/guides/experiments.md](guides/experiments.md)
+- **Jazzy validation baseline & history**: [docs/validation/README.md](validation/README.md)
 
-### [franka_bringup][bringup]
-The `franka_bringup` package contains all the launch files that are used to start the framework.
+## Deep-dive chapters
 
-### [franka_description][description]
-The  `franka_description` package is where the robot URDF, `ros2_control` configuration, and MuJoCo `xml` files are stored.
+- **[franka_bringup](chapters/franka_bringup.md)**: Launch files, real/sim controller YAMLs, node architecture, and Jazzy `spawner --param-file` usage.
+- **[franka_description](chapters/franka_description.md)**: Panda URDF/xacro hierarchy, `ros2_control` hardware macros, and MuJoCo XML scene templates.
+- **[franka_hardware](chapters/franka_hardware.md)**: Core `ros2_control` hardware plugins for real robots (`FrankaMultiHardwareInterface`) and MuJoCo (`FrankaMjHardwareSystem`), plus `ModelBase` / `ModelSim`.
+- **[franka_multi_mode_controller](chapters/franka_multi_mode_controller.md)**: Controllet architecture, `ControllerFactory`, runtime switching services, and YAML configuration.
+- **[garmi_packages](chapters/garmi.md)**: Upstream multi-DOF mobile-manipulator reference example (excluded from default Jazzy/Pixi builds and unvalidated on this branch).
 
-### [franka_hardware][hardware]
-The `franka_hardware` package is the core of `multipanda_ros2`. This is where the bulk of the code for interfacing with both the real and simulated robots is. Information on how to use the default Franka Hand grippers is also described here.
+## Workspace package index (`packages/`)
 
-### [multimode_controller][mmc]
-The `multimode_controller` is a standard `ros2_control` controller, but uses its own controller implementation format, called _controllets_. It is designed to reduce the amount of programming overhead, and to allow extremely fast switching between different controllers within the same control mode.
+| Package | Role |
+|---|---|
+| `franka_bringup` | Real, simulated, read-only, and D435i launch entry points plus controller YAMLs. See [chapter](chapters/franka_bringup.md). |
+| `franka_control2` | Compatibility `franka_control2_node` wrapper forwarding to Jazzy's `controller_manager/ros2_control_node`, plus `franka_read_only_node` and `cartesian_impedance_demo`. |
+| `franka_description` | Panda URDF/xacros, meshes, and MuJoCo XML scenes. See [chapter](chapters/franka_description.md). |
+| `franka_example_controllers` | Single- and dual-arm `comless` and `subscriber` example controllers. See the [custom controller tutorial](../packages/franka_example_controllers/README.md) for plugin aliases, registration steps, and message protocols. |
+| `franka_gripper` | Franka Hand action/service server adapted from `franka_ros2`. |
+| `franka_hardware` | Real (`libfranka`) and MuJoCo `ros2_control` system interfaces. See [chapter](chapters/franka_hardware.md). |
+| `franka_learning_demos` | Single-arm circle planning demo (sim & real), URDF FK checks, experiment record generation, and offline reporting/plotting. See [package guide](../packages/franka_learning_demos/README.md). |
+| `franka_moveit_config` | MoveIt 2 configs, SRDFs (with/without gripper and tactile gripper), workspace scene publisher, and launch files. |
+| `franka_msgs` | Custom Panda messages, services, and actions (excluding MMC-specific messages). |
+| `franka_mujoco_visualization` | MuJoCo viewer plugin rendering world/flange/TCP coordinate frames and target/actual trajectories from ROS topics. Configured via `circle_sim.yaml`; see [circle demo guide](../packages/franka_learning_demos/README.md#mujoco-坐标系与轨迹). |
+| `franka_multi_mode_controller` | Meta-folder holding `multi_mode_control_msgs`, `multi_mode_controller`, `multi_mode_controller_impl`, `panda_motion_generator_msgs`, and `panda_motion_generators`. See [chapter](chapters/franka_multi_mode_controller.md) and [motion generator guide](../packages/franka_multi_mode_controller/panda_motion_generators/README.md). |
+| `franka_robot_state_broadcaster` | Broadcasters publishing robot state and model data over ROS 2 topics via `franka_semantic_components`. |
+| `franka_semantic_components` | `SemanticComponentInterface` wrappers exposing 1 kHz state and dynamics model interfaces to controllers. |
+| `franka_simple_publishers` | Lightweight upstream utility package containing a TF-to-`PoseStamped` helper (`cartesian_pose_publisher.py`). |
+| `garmi_packages` | Upstream GARMI mobile manipulator packages (`garmi_bringup`, `garmi_controllers`, `garmi_description`, `garmi_moveit_config`), skipped by default in Pixi builds. See [reference note](chapters/garmi.md). |
+| `tf2_publisher` | Minimal TF2-to-`PoseStamped` node (`franka_pub`) publishing a configurable `base_frame` → `target_frame` transform. |
 
-### [garmi_packages][garmi]
-The packages inside the `garmi_packages` folder constitute an example of how you can create a mobile manipulator platform using this package. It shows you how the packages can be structured, so as to maintain a good code structure.
+## Repository tooling (`tools/`)
 
-## Other packages
-
-### franka_control2
-A compatibility executable that forwards to Jazzy's installed `controller_manager/ros2_control_node`, preserving the existing launch interface and ROS arguments.
-
-### franka_example_controllers
-A series of example controllers for both one-arm and two-arm cases, some written by Franka Emika, some by me. It is intended to be used as a starting point for writing a new controller.
-See [src/subscriber/cartesian_impedance_controller.cpp](../packages/franka_example_controllers/src/subscriber/cartesian_impedance_controller.cpp)
-and its [header](../packages/franka_example_controllers/include/franka_example_controllers/subscriber/cartesian_impedance_controller.hpp)
-for the structure of a controller with a goal subscription.
-
-It is split into two categories: a `comless` group, which is the collection of example controllers from Franka that execute a hard-coded trajectory, and has no subscribers. The `subscriber` group, as the name implies, includes a subscriber which you can publish goal messages to.
-
-Generally, you should keep in mind the following checklist:
-- Make sure to export your controller as a plugin at the end of the `.cpp` file, like:
-``` cpp
-#include "pluginlib/class_list_macros.hpp"
-// NOLINTNEXTLINE
-PLUGINLIB_EXPORT_CLASS(franka_example_controllers::CartesianImpedanceExampleController,
-                       controller_interface::ControllerInterface)
-```
-- Add the controller to `CMakeLists.txt` under `add_library` section,
-- Update the `franka_example_controllers.xml` file with the new controller so that your controller can be found,
-- Add your new controller (make sure the names all match) to the `.yaml` config file in `franka_bringup`.
-
-### franka_gripper
-Franka Hand action server written by Franka Emika, copied from their repository.
-
-### franka_moveit_config
-A package that contains the `moveit` configuration files, along with example launch files.
-
-### franka_msgs
-All custom messages/services/actions are included here, except for the ones used by the multi-mode controller.
-
-### franka_robot_state_broadcaster
-This implements two broadcasters that publishes the robot model and state data at a lower frequency as a ROS2 topic. It interfaces with `franka_semantic_components`.
-
-### franka_semantic_components
-A `SemanticComponentInterface` wrapper for processing the robot model and state data that is updated at 1khz from the main `franka_hardware` package. This provides the interfaces for those data that you can use in your `ros2_control` controllers.
-
-
-
-[bringup]: ./chapters/franka_bringup.md
-[description]: ./chapters/franka_description.md
-[hardware]: ./chapters/franka_hardware.md
-[mmc]: ./chapters/franka_multi_mode_controller.md
-[garmi]: ./chapters/garmi.md
-
-[libfranka-instructions]: https://frankaemika.github.io/docs/installation_linux.html
-[mujoco-instructions]: https://mujoco.readthedocs.io/en/latest/programming/#building-mujoco-from-source
+- `tools/docs/`: Zero-duplication MkDocs Material site builder and live-reload preview server (`build_site.py`, `mkdocs.yml`, `extra.css`).
+- `tools/env/`: Environment bootstrap, submodule patching (`prepare_jazzy`), verified third-party dependency builds (`setup_deps`), workspace activation (`workspace.bash`, `pixi.bash`), GPU rendering detection (`gpu.bash`), Docker scripts, and install verification (`check_install.py`).
+- `tools/ctl/`: Runtime CLI helpers (`panda_ctl.py`) for querying state, switching MoveIt / multi-mode impedance controllets, safe delta motions, and recording/analyzing mode switches (`record_switch.py`, `analyze_switch.py`).
+- `tools/verify/`: Automated integration checks (`verify_jazzy.py`, `verify_circle_demo.py`, `tactile_offline` / `check_tactile_offline.py`).
+- `tools/patches/`: Tracked Jazzy and MuJoCo 4.1 compatibility patches applied to `mujoco_ros_pkgs`.
+- `tools/tests/`: Offline pytest/unittest suites for CLI routing, native setup, mode switching, and documentation integrity.

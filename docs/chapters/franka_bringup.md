@@ -1,8 +1,9 @@
 # franka_bringup
 
 This chapter describes the Ubuntu 24.04 / ROS 2 Jazzy branch. Complete the
-[installation and build guide](../../README.zh-CN.md) first. Commands below run
-from the container workspace after `source install/setup.bash`.
+[installation guide](../guides/installation.md) first. Commands below assume an
+activated workspace shell (`pixi shell`, `./panda shell`, or Docker with
+`source install/setup.bash`).
 
 ## Launch files and controller configurations
 
@@ -20,7 +21,7 @@ are organized into `launch/real`, `launch/sim`, and `launch/mixed`.
 
 MoveIt has separate entry points and controller YAMLs in `franka_moveit_config`.
 The read-only entry point `franka_read_only.launch.py` does not load a controller
-manager. See the [real robot guide](../../README.zh-CN.md#真机使用) for these workflows.
+manager. See the [real robot guide](../guides/real-robot.md) for these workflows.
 
 ### Real robot arguments
 

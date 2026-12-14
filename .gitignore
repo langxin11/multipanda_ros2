@@ -14,3 +14,4 @@ install/*
 .jazzy_validation/
 /.pixi/
 /.pixi_ws/
+/.docs_site/

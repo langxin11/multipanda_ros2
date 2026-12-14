@@ -1,10 +1,13 @@
 # garmi_packages
 
-<img src="../images/garmi_sim.png" alt=""  height="250">
+> [!NOTE]
+> **Upstream reference example only.** `packages/garmi_packages` originates from TUM/MIRMI's GARMI platform and is kept as a structural example for adding extra degrees of freedom in MuJoCo. It is excluded from default Pixi builds and is not runtime-validated on this Jazzy branch.
+
+<img src="../images/garmi_sim.png" alt="GARMI MuJoCo simulation" height="250">
 
 This collection of packages is an example of how you can create an extension of the Panda in the MuJoCo simulation, e.g. by integrating components with additional degrees-of-freedom (DOF).
 
-GARMI is our group's mobile manipulator platform. It is comprised of a 2-DOF head (pan and tilt), and a 2-DOF non-holonomic base. The head is torque-controlled, while the base is velocity-controlled.
+GARMI is TUM/MIRMI's mobile manipulator platform. It is comprised of a 2-DOF head (pan and tilt), and a 2-DOF non-holonomic base. The head is torque-controlled, while the base is velocity-controlled.
 
 ## garmi_bringup
 The bringup package is more or less identical to the `franka_bringup` package. It is simply created to keep the codebase cleaner.
@@ -42,4 +45,3 @@ install(DIRECTORY
 - [franka_description](./franka_description.md)
 - [franka_hardware](./franka_hardware.md)
 - [franka_multi_mode_controller](./franka_multi_mode_controller.md)
-- [garmi_packages](./garmi.md)

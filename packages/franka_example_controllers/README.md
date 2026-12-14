@@ -1,10 +1,9 @@
 # 自定义 Franka 控制器（ROS 2 Jazzy）
 
-先按[中文安装指南](../../README.zh-CN.md)完成 Ubuntu 24.04 / Jazzy 环境和工作区构建。
-以下命令在容器工作区 `~/multipanda_ws` 中执行；每个新终端先运行
-`source install/setup.bash`。原生工作区使用自己的 `install/setup.bash`。
+先按[安装与环境配置指南](../../docs/guides/installation.md)完成 Ubuntu 24.04 / Jazzy 环境和工作区构建。
+以下命令默认在仓库根目录的 `pixi shell`（或 `./panda shell`）中执行。
 
-Docker 镜像已安装 `rqt_controller_manager`；原生 Jazzy 环境如缺少该工具，安装
+Pixi 默认环境与 Docker 镜像均已包含 `rqt_controller_manager`；原生 Jazzy 环境如缺少该工具，可安装
 `ros-jazzy-rqt-controller-manager`。查看当前控制器也可以使用：
 
 ```bash
@@ -80,15 +79,14 @@ my_controller:
     arm_id: panda
 ```
 
-5. 构建并重新加载工作区。修改启动配置后也需要安装 `franka_bringup`。
+5. 构建并重新加载工作区。修改启动配置后也需要重新构建 `franka_bringup`：
 
 ```bash
-./src/tools/env/build_jazzy --packages-select franka_example_controllers franka_bringup
-source install/setup.bash
+./panda build franka_example_controllers franka_bringup
 ros2 launch franka_bringup franka_sim.launch.py unpause:=true
 ```
 
-在第二个已加载工作区的终端中，先把新控制器加载为 inactive：
+在第二个已激活工作区的终端（新开 `pixi shell` 或 `./panda shell`）中，先把新控制器加载为 inactive：
 
 ```bash
 ros2 run controller_manager spawner my_controller --inactive \
@@ -100,7 +98,7 @@ Jazzy 的 spawner 需要显式传入 `--param-file`。确认实现和资源占�
 占用相同命令接口的旧控制器，再激活新控制器。默认单臂仿真启动的是
 `cartesian_impedance_controller`；也可以通过
 `ros2 run rqt_controller_manager rqt_controller_manager` 查看和切换状态。
-真机入口及当前验证范围见[中文指南](../../README.zh-CN.md#真机使用)。
+真机入口及安全流程见[真机操作与安全指南](../../docs/guides/real-robot.md)。
 
 ## 现有目标消息接口
 

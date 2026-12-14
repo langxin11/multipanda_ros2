@@ -229,7 +229,6 @@ static auto registration = ControllerFactory::registerClass<Controller>(
 You can then compile and load it up in the exact same way as the comless version.
 
 ## multi_mode_controller_impl
-More extensive tutorial to come.
 
 This package implements a `ros2_control` controller that makes use of the MMC.
 
@@ -301,12 +300,11 @@ Each loaded controllet has its own set of internal variables, e.g. parameters an
 For a multi-arm example, see [dual_multimode.yaml](../../packages/franka_bringup/config/real/dual_multimode.yaml).
 
 ### Other resources
-See [tools/verify/verify_jazzy.py](../../tools/verify/verify_jazzy.py) for simulation controller switching and goal publication, and the [motion generator guide](../../packages/franka_multi_mode_controller/panda_motion_generators/Felix_README.md) for action-based examples. The former `mmc_demo_script.py` is not tracked in this repository.
+See [tools/verify/verify_jazzy.py](../../tools/verify/verify_jazzy.py) for simulation controller switching and goal publication, and the [motion generator guide](../../packages/franka_multi_mode_controller/panda_motion_generators/README.md) for action-based examples.
 
 ## Other chapters
 - [Back to main](../main.md)
 - [franka_bringup](./franka_bringup.md)
 - [franka_description](./franka_description.md)
 - [franka_hardware](./franka_hardware.md)
-- [franka_multi_mode_controller](./franka_multi_mode_controller.md)
 - [garmi_packages](./garmi.md)

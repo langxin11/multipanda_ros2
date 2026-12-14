@@ -1,0 +1,102 @@
+site_name: multipanda_ros2 文档
+site_description: Ubuntu 24.04 / ROS 2 Jazzy 单双臂 Franka Panda ros2_control 与 MuJoCo 4.1 仿真框架文档
+repo_name: langxin11/multipanda_ros2
+repo_url: https://github.com/langxin11/multipanda_ros2
+
+docs_dir: ../../.docs_site/src
+site_dir: ../../.docs_site/site
+
+theme:
+  name: material
+  language: zh
+  icon:
+    repo: fontawesome/brands/github
+    logo: material/robot-industrial
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey
+      accent: cyan
+      toggle:
+        icon: material/brightness-7
+        name: 切换到深色模式
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      accent: cyan
+      toggle:
+        icon: material/brightness-4
+        name: 切换到浅色模式
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+
+plugins:
+  - search:
+      lang:
+        - zh
+        - en
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+extra_css:
+  - assets/extra.css
+
+extra_javascript:
+  - assets/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+nav:
+  - 首页:
+      - 中文总入口: index.md
+      - English Overview: en.md
+      - 变更日志: changelog.md
+  - 实操指南:
+      - 安装、多环境与排障: guides/installation.md
+      - 真机单臂操作与安全: guides/real-robot.md
+      - 触觉夹爪 + D435i 实操: guides/real-tactile-panda.md
+      - 实验记录、分析与绘图: guides/experiments.md
+  - 开发教程:
+      - 圆轨迹规划与分析: tutorials/circle-demo.md
+      - 自定义控制器: tutorials/custom-controllers.md
+      - 多模式运动生成器: tutorials/motion-generators.md
+  - 架构参考:
+      - architecture/index.md
+      - franka_bringup: architecture/franka-bringup.md
+      - franka_description: architecture/franka-description.md
+      - franka_hardware: architecture/franka-hardware.md
+      - franka_multi_mode_controller: architecture/franka-multi-mode-controller.md
+      - garmi_packages（上游参考）: architecture/garmi.md
+  - 验证记录:
+      - validation/index.md

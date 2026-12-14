@@ -1,6 +1,8 @@
 # 真机单臂 Panda + 自适应触觉夹爪 + D435i 实操指南
 
-本指南面向装配了 **DM4310 曲柄滑块自适应触觉夹爪**（双侧 `pts_2_0`）与**机载眼在手上 RealSense D435i** 的真实 Franka Panda 机械臂（ROS 2 Jazzy / `libfranka 0.9.2`）。
+本指南面向装配了 **DM4310 曲柄滑块自适应触觉夹爪**（双侧 `pts_2_0`）与**机载眼在手上 RealSense D435i** 的真实 Franka Panda 机械臂（ROS 2 Jazzy / `libfranka 0.9.2`）。通用前置条件与安全规范见[真机操作与安全指南](real-robot.md)。
+
+> 以下命令默认在仓库根目录的 `pixi shell`、`./panda shell` 或 `./panda --docker shell` 中执行；同一会话的所有终端使用相同的 `ROS_DOMAIN_ID`（下文以 `172` 为例）和 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`。
 
 ---
 
@@ -9,7 +11,6 @@
 在连接真机执行运动前，先用只读入口核对 URDF 中的夹爪开合方向与 D435i 安装方向是否与实物一致（默认 `gripper_yaw = +π/4 = +45°` 绕 `panda_link8` Z 轴）：
 
 ```bash
-source /home/developer/multipanda_ws/install/setup.bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch franka_bringup franka_read_only.launch.py \
@@ -19,7 +20,7 @@ ros2 launch franka_bringup franka_read_only.launch.py \
 如需同时在 RViz 中查看真机状态与 D435i 点云（需先插好 D435i USB）：
 
 ```bash
-./panda ros2 launch franka_bringup panda_d435i_rviz.launch.py robot_ip:=172.16.1.2
+ros2 launch franka_bringup panda_d435i_rviz.launch.py robot_ip:=172.16.1.2
 ```
 
 - 确认 RViz 中 `panda_gripper_d435i_link`、夹爪指尖方向与实物一致；若物理装配角度不同，可通过 `gripper_yaw:=<弧度>` 调整。
@@ -32,7 +33,7 @@ ros2 launch franka_bringup franka_read_only.launch.py \
 > [!IMPORTANT]
 > 装上自适应触觉夹爪与 D435i 后，法兰不再是 `0 kg`。**上真机激活控制前，必须在 Franka Desk 的 End-Effector / Load 页面填入正确的质量、质心与惯量**（并保留 `set_default_robot_parameters:=false`），否则重力补偿偏差会导致下坠或触发力矩保护。
 
-下表数值来自 [specs.yaml](../adaptive_tactile_gripper_description/config/specs.yaml) 中 `franka_desk_payload`（双侧 `pts_2_0`，名义抓取位 `q_drive = 0.75 rad`）。
+下表数值来自 [specs.yaml](../../adaptive_tactile_gripper_description/config/specs.yaml) 中 `franka_desk_payload`（双侧 `pts_2_0`，名义抓取位 `q_drive = 0.75 rad`）。
 
 由于夹爪相对于 `panda_link8` 法兰存在 **`gripper_yaw = +45°`（`+π/4 rad`）绕 Z 轴安装偏转**，Franka Desk 以**法兰坐标系（`panda_link8`）**为基准时应填写右列换算后的值（已按 $c_{\text{flange}} = R_z(45^\circ)\,c_{\text{gripper}}$、$I_{\text{flange}} = R_z(45^\circ)\,I_{\text{gripper}}\,R_z(45^\circ)^\top$ 计算）。另请注意：4 颗法兰 M6×12 螺钉约重 **20.5 g**，线缆实际垂重可按现场称重微调。
 
@@ -59,7 +60,6 @@ ros2 launch franka_bringup franka_read_only.launch.py \
 ### 3.1 启动 MoveIt（默认安全态：控制器 `inactive`，保留 Desk 参数）
 
 ```bash
-source /home/developer/multipanda_ws/install/setup.bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch franka_moveit_config tactile_panda_moveit.launch.py robot_ip:=172.16.1.2
@@ -70,7 +70,7 @@ ros2 launch franka_moveit_config tactile_panda_moveit.launch.py robot_ip:=172.16
 
 ### 3.2 现场确认与激活控制器
 
-确认工作空间清空、物理急停按钮在手边可立即拍下后，在另一个同域容器终端激活轨迹控制器：
+确认工作空间清空、物理急停按钮在手边可立即拍下后，在同域另一终端激活轨迹控制器：
 
 ```bash
 export ROS_DOMAIN_ID=172
@@ -94,7 +94,7 @@ ros2 control set_controller_state panda_arm_controller inactive
 ```bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-./panda ros2 launch franka_bringup d435i.launch.py
+ros2 launch franka_bringup d435i.launch.py
 ```
 
 - 默认发布命名空间为 `camera`，节点名为 `panda_gripper_d435i`，与 URDF 中的 `panda_gripper_d435i_link` 严格对应，并且 URDF 默认设置 `use_nominal_extrinsics:=false`，将内参/光学帧 TF 交给 `realsense2_camera` 唯一发布，避免 TF 冲突。
@@ -104,7 +104,7 @@ export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 
 ## 5. 可配置工作台避障场景（MoveIt Planning Scene）
 
-启动 MoveIt 时可加载[单层工作台](../packages/franka_moveit_config/config/workspace_scene.yaml)。示例桌板为 1200 × 1000 × 50 mm，顶面与 `panda_link0` 的 Z=0 对齐，底座中心距后缘 250 mm。四个共面碰撞盒在底座周围留出 300 × 200 mm 的安装区，该区域没有桌板碰撞检测。旧版下层平面 `base_floor` 默认停用。
+启动 MoveIt 时可加载[单层工作台](../../packages/franka_moveit_config/config/workspace_scene.yaml)。示例桌板为 1200 × 1000 × 50 mm，顶面与 `panda_link0` 的 Z=0 对齐，底座中心距后缘 250 mm。四个共面碰撞盒在底座周围留出 300 × 200 mm 的安装区，该区域没有桌板碰撞检测。旧版下层平面 `base_floor` 默认停用。
 
 ```bash
 ros2 launch franka_moveit_config tactile_panda_moveit.launch.py \
@@ -124,6 +124,7 @@ ros2 run franka_moveit_config publish_workspace_scene.py --clear
 ## 6. 实时笛卡尔 / 关节阻抗控制与 MoveIt 模式切换
 
 `tactile_panda_moveit.launch.py` 在真机模式下会自动加载：
+
 - `panda_arm_controller`（MoveIt 轨迹跟踪，初始 `inactive`）
 - `multi_mode_controller`（内置 `panda_joint_impedance_controller` 与 `panda_cartesian_impedance_controller`，初始 `inactive`）
 - `franka_robot_state_broadcaster`（60 Hz 发布 `/franka_robot_state_broadcaster/robot_state`）
@@ -131,12 +132,13 @@ ros2 run franka_moveit_config publish_workspace_scene.py --clear
 ### 6.1 Franka Desk `F_T_EE` 控点说明
 
 `libfranka` 实时阻抗控制读取的是机械臂返回的 `O_T_EE`：
+
 - 如果 **Franka Desk** 中的 End-Effector 变换 `F_T_EE` 仍为单位阵，则笛卡尔阻抗的控点是法兰面 `panda_link8`。
 - 若希望笛卡尔阻抗直接以指尖中心 **`panda_gripper_tcp`** 为控点，请在 Franka Desk 将 `F_T_EE` 设为相对法兰平移 `[0, 0, 0.14555] m`、绕 Z 轴旋转 **`+45°`**。
 
 ### 6.2 使用 `./panda ctl` 切换模式与微调运动
 
-在保持同 `ROS_DOMAIN_ID` 下使用 `./panda status` 与 `./panda ctl`（Docker 环境在 `./panda` 后加 `--docker`，实现见 [panda_ctl.py](../tools/ctl/panda_ctl.py)）：
+在保持同 `ROS_DOMAIN_ID` 下使用 `./panda status` 与 `./panda ctl`（Docker 环境在 `./panda` 后加 `--docker`，实现见 [panda_ctl.py](../../tools/ctl/panda_ctl.py)）：
 
 ```bash
 export ROS_DOMAIN_ID=172
@@ -184,4 +186,4 @@ export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 默认保留切换前 2 秒、切换后 3 秒作为分析窗口，基线建立后最多等待 60 秒。
 用 `--before`、`--after`、`--wait` 调整秒数。观察期间的全部原始帧均保存在
 `experiments/mode_switch/时间戳/data/`。查看同目录上一级的 `report.md`，
-重点检查模式序列、帧间隔、末端位姿偏移与力矩变化。详见[指标定义和离线重算](experiments.zh-CN.md#单臂模式切换)。
+重点检查模式序列、帧间隔、末端位姿偏移与力矩变化。详见[指标定义和离线重算](experiments.md#单臂模式切换)。
