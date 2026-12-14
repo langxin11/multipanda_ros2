@@ -43,8 +43,7 @@ JointImpedanceController::update(
   if (!updateJointStates()) {
     return controller_interface::return_type::ERROR;
   }
-  Eigen::Map<const Vector7d> coriolis(
-    franka_robot_model_->getCoriolisForceVector().data());
+  const Vector7d coriolis(franka_robot_model_->getCoriolisForceVector().data());
   Vector7d q_goal = q_d_;
   const double kAlpha = 0.99;
   dq_filtered_ = (1 - kAlpha) * dq_filtered_ + kAlpha * dq_;
