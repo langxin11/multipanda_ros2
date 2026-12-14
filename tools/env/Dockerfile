@@ -49,12 +49,12 @@ RUN mkdir -p /tmp/libfranka \
 RUN cd /tmp \
     && MUJOCO_ARCH=$(uname -m) \
     && curl --fail --location --retry 3 --connect-timeout 20 --remote-name \
-      https://github.com/google-deepmind/mujoco/releases/download/3.2.0/mujoco-3.2.0-linux-${MUJOCO_ARCH}.tar.gz \
+      https://github.com/google-deepmind/mujoco/releases/download/4.1.0/mujoco-4.1.0-linux-${MUJOCO_ARCH}.tar.gz \
     && curl --fail --location --retry 3 --connect-timeout 20 --remote-name \
-      https://github.com/google-deepmind/mujoco/releases/download/3.2.0/mujoco-3.2.0-linux-${MUJOCO_ARCH}.tar.gz.sha256 \
-    && sha256sum --check mujoco-3.2.0-linux-${MUJOCO_ARCH}.tar.gz.sha256 \
-    && tar -xzf mujoco-3.2.0-linux-${MUJOCO_ARCH}.tar.gz --strip-components=1 -C /usr/local \
-    && rm mujoco-3.2.0-linux-${MUJOCO_ARCH}.tar.gz*
+      https://github.com/google-deepmind/mujoco/releases/download/4.1.0/mujoco-4.1.0-linux-${MUJOCO_ARCH}.tar.gz.sha256 \
+    && sha256sum --check mujoco-4.1.0-linux-${MUJOCO_ARCH}.tar.gz.sha256 \
+    && tar -xzf mujoco-4.1.0-linux-${MUJOCO_ARCH}.tar.gz --strip-components=1 -C /usr/local \
+    && rm mujoco-4.1.0-linux-${MUJOCO_ARCH}.tar.gz*
 
 # Build a fixed DQ Robotics revision against the same Eigen as the workspace.
 RUN mkdir /tmp/dqrobotics \

@@ -205,7 +205,7 @@ colcon test-result --verbose
 | Eigen | Ubuntu 系统版本 3.4.0 |
 | 编译器 | Ubuntu 默认 GCC |
 | libfranka | 0.9.2，面向匹配该版本 FCI 的 Panda |
-| MuJoCo | 3.2.0 |
+| MuJoCo | 4.1.0 |
 | DQ Robotics | 固定源码提交，见 `tools/env/Dockerfile` |
 
 本分支使用系统 Eigen，无需卸载或另装旧版。Python 常用依赖通过 apt 安装；
@@ -234,7 +234,7 @@ colcon test-result --verbose
 ## MuJoCo 子模块补丁
 
 上游子模块仍基于 Humble。本分支固定子模块版本，`tools/env/prepare_jazzy` 依次应用
-`tools/patches/` 下的 Jazzy 兼容、编译警告修复、仿真退出、日志级别、无关节物体位姿读取、渲染与相机补丁。
+`tools/patches/` 下的 Jazzy 兼容、编译警告修复、仿真退出、日志级别、无关节物体位姿读取、渲染、相机、传感器与 MuJoCo 4.1 API 适配补丁。
 保留上游的 `mujoco_ros2_sensors` 独立包，与 `mujoco_ros2_dummy_plugin` 同级，确保 colcon 能发现它。
 传感器补丁修复编译警告并在读取雷达安装点前检查索引。画圆无需配置传感器。
 已应用旧补丁的工作区可以运行 `./tools/env/prepare_jazzy` 补齐后续补丁，再运行 `./panda build`。

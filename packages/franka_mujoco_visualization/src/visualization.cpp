@@ -19,9 +19,11 @@ void connector(mjvScene* scene, int type, double width, const mjtNum* start,
   auto& geom = scene->geoms[scene->ngeom++];
   mjv_initGeom(&geom, type, nullptr, nullptr, nullptr, color.data());
   mjv_connector(&geom, type, width, start, end);
-  // In MuJoCo 3.2.0 the arrow mesh ends at half of size[2].
-  // Keep axis_length in metres, measured from the origin to the tip.
-  if (type == mjGEOM_ARROW && mjVERSION_HEADER == 320) geom.size[2] *= 2;
+  // In MuJoCo 3.2.0 and 4.1.0 classic rendering, the arrow mesh ends at half
+  // of size[2]. Keep axis_length in metres, measured from origin to tip.
+  if (type == mjGEOM_ARROW &&
+      (mjVERSION_HEADER == 320 || mjVERSION_HEADER == 4001000))
+    geom.size[2] *= 2;
   geom.category = mjCAT_DECOR;
 }
 

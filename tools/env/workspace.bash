@@ -17,7 +17,7 @@ if [[ $ws == "$repo" || $ws == / ]]; then
 fi
 deps="$ws/deps"
 franka="$deps/libfranka-0.9.2"
-mujoco="$deps/mujoco-3.2.0"
+mujoco="$deps/mujoco-4.1.0"
 dq="$deps/dqrobotics-d4fd2838"
 venv="$ws/venv"
 

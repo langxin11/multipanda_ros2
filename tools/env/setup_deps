@@ -26,9 +26,9 @@ build_dep() {
 }
 
 if [[ ! -f "$mujoco/lib/libmujoco.so" || ! -f "$mujoco/include/mujoco/mujoco.h" ]]; then
-    archive=mujoco-3.2.0-linux-x86_64.tar.gz
-    download "$archive" "https://github.com/google-deepmind/mujoco/releases/download/3.2.0/$archive" \
-        fdb1c57c72edefde8b1ab6d0516f1db05c82d976da3d5cfb6245f6c2f42dffb6
+    archive=mujoco-4.1.0-linux-x86_64.tar.gz
+    download "$archive" "https://github.com/google-deepmind/mujoco/releases/download/4.1.0/$archive" \
+        37ccefc17bbd880239337c1a51622140b19287769130acb619ceccf921eae8a7
     unpack "$archive" "$mujoco"
 fi
 if [[ ! -f "$franka/lib/cmake/Franka/FrankaConfig.cmake" || ! -f "$franka/lib/libfranka.so" ]]; then
