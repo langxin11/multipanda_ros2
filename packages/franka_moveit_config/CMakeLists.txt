@@ -3,7 +3,7 @@ project(franka_moveit_config)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-# rviz_common locates its matching Qt Widgets (Qt 5 on Noble, Qt 6 on RoboStack).
+# Use the Qt Widgets version selected by rviz_common.
 find_package(rviz_common REQUIRED)
 
 add_executable(panda_rviz src/panda_rviz.cpp)

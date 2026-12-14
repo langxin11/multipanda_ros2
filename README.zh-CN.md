@@ -34,6 +34,10 @@ pixi run demo --headless
 默认同时构建 2 个包，每包最多 4 个编译任务。内存较少时可用
 `PANDA_BUILD_WORKERS=1 CMAKE_BUILD_PARALLEL_LEVEL=2 pixi run build`。
 
+**从 Python 3.14 迁移到 3.12** 时，先正常结束使用旧环境的 ROS 会话，退出旧的
+`pixi shell`。将 `.pixi_ws/build` 和 `.pixi_ws/install` 移到备份目录，再在新终端中运行
+`pixi install --locked` 和 `pixi run setup`，以便用 3.12 重新生成 ROS 消息绑定。
+
 | 任务 | 命令 |
 |---|---|
 | 检查安装 | `pixi run doctor` |
@@ -53,8 +57,9 @@ pixi run demo --headless
 
 **依赖和目录**
 
-- `default` 环境由 [pixi.lock](pixi.lock) 锁定，包含 RoboStack Jazzy、Python 3.14、
-  MoveIt、ros2_control、libfranka 0.9.2、RealSense 和编译工具。仿真和硬件接口共用这套库。
+- `default` 环境由 [pixi.lock](pixi.lock) 锁定，包含 RoboStack Jazzy、Python 3.12、
+  MoveIt、libfranka 0.9.2、RealSense 和编译工具。为兼容 Python 3.12，使用
+  ros2_control 4.49.0 和 ros2_controllers 4.43.0。仿真和硬件接口共用这套库。
 - MuJoCo 4.1.0 官方二进制和 DQ Robotics 固定源码由 [setup_deps](tools/env/setup_deps)
   校验 SHA-256，后者用 Pixi 的编译器和 Eigen 编译。它们和 colcon 构建产物均在 `.pixi_ws/`。
   默认跳过 `packages/garmi_packages`，不改动其源码。

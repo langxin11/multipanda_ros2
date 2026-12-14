@@ -4,8 +4,7 @@ channels = ["https://prefix.dev/robostack-jazzy", "conda-forge"]
 platforms = ["linux-64"]
 
 [dependencies]
-# RoboStack Jazzy with ros2_control 4.50.0 uses the CPython 3.14 ABI.
-python = "3.14.*"
+python = "3.12.*"
 cmake = "<4"
 cxx-compiler = "*"
 c-compiler = "*"
@@ -43,8 +42,9 @@ pyyaml = "*"
 ros-jazzy-rclpy = "*"
 ros-jazzy-pal-statistics = "*"
 ros-jazzy-desktop = "*"
-ros-jazzy-ros2-control = "==4.50.0"
-ros-jazzy-ros2-controllers = "==4.43.1"
+# Keep both RoboStack metapackages on builds compatible with CPython 3.12.
+ros-jazzy-ros2-control = "==4.49.0"
+ros-jazzy-ros2-controllers = "==4.43.0"
 ros-jazzy-moveit = "*"
 ros-jazzy-warehouse-ros-sqlite = "*"
 ros-jazzy-rosbridge-server = "*"
