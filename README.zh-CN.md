@@ -80,7 +80,7 @@ pixi run demo --headless
 
 安装时请核对 APT 给出的升级和新增清单。脚本使用 `--no-remove`，不会自动确认安装。编译完成后自动执行 `doctor`。
 画圆会自行启动 MuJoCo，无须提前启动仿真。去掉 `--headless` 可以打开图形界面。
-机械臂先按关节角移动到准备姿态，到位后在 XY 平面画直径 10 cm 的圆。
+机械臂先按关节角移动到准备姿态，到位后在 XY 平面画直径 20 cm 的圆。
 在 [circle_sim.yaml](packages/franka_learning_demos/config/circle_sim.yaml) 中修改起始关节角、半径或两段速度，
 重新运行 `./panda demo circle` 即可生效，无需重新编译。
 
@@ -202,7 +202,7 @@ MuJoCo 窗口中橙色虚线表示目标，青色实线表示实际运动。修�
 排查问题时加 `--verbose` 可显示 DEBUG 日志，例如 `./panda demo circle --headless --verbose`。
 操作步骤、结果解读和三个学习实验见[学习任务 1](packages/franka_learning_demos/README.md)。
 统一的数据目录、离线分析和 maniplot 绘图见[实验记录说明](docs/experiments.zh-CN.md)。
-已跑通单臂无夹爪 Panda 的 MoveIt 后，可用独立的[真机画圆入口](packages/franka_learning_demos/README.md#真机画圆)。
+已跑通单臂 Panda 的 MoveIt 后，可用独立的[真机画圆入口](packages/franka_learning_demos/README.md#真机画圆)。
 
 ## MuJoCo 与 MoveIt 的碰撞场景
 

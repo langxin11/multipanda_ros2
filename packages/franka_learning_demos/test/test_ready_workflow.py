@@ -184,3 +184,71 @@ def test_sim_feedback_only_publishes_new_samples_during_recording():
     node.samples.append(2)
     CircleDemo.publish_sim_feedback(node)
     assert node.publish_paths.call_count == 2
+
+
+def _make_single_arm_urdf(*, extra_xml=''):
+    links = ''.join(f'<link name="panda_link{i}"/>' for i in range(9))
+    joints = ''.join(
+        f'<joint name="panda_joint{i}" type="revolute">'
+        f'<parent link="panda_link{i - 1}"/><child link="panda_link{i}"/>'
+        f'<axis xyz="0 0 1"/><limit lower="-3.14" upper="3.14"/>'
+        f'</joint>'
+        for i in range(1, 8)
+    )
+    flange = (
+        '<joint name="panda_joint8" type="fixed">'
+        '<parent link="panda_link7"/><child link="panda_link8"/>'
+        '</joint>'
+    )
+    hw = (
+        '<ros2_control name="FrankaMultiHardwareInterface" type="system">'
+        '<hardware><plugin>franka_hardware/FrankaMultiHardwareInterface</plugin></hardware>'
+        '</ros2_control>'
+    )
+    return f'<robot name="panda">{links}{joints}{flange}{extra_xml}{hw}</robot>'
+
+
+def test_real_check_environment_allows_attached_gripper_links():
+    gripper_xml = (
+        '<link name="panda_gripper_base"/><link name="panda_gripper_tcp"/>'
+        '<joint name="panda_gripper_mount" type="fixed">'
+        '<parent link="panda_link8"/><child link="panda_gripper_base"/>'
+        '</joint>'
+        '<joint name="panda_gripper_tcp_joint" type="fixed">'
+        '<parent link="panda_gripper_base"/><child link="panda_gripper_tcp"/>'
+        '</joint>'
+    )
+    urdf = _make_single_arm_urdf(extra_xml=gripper_xml)
+
+    def fake_call(srv_type, name, request):
+        if name == '/controller_manager/list_hardware_components':
+            return SimpleNamespace(component=[SimpleNamespace(
+                name='FrankaMultiHardwareInterface',
+                plugin_name='franka_hardware/FrankaMultiHardwareInterface',
+                state=SimpleNamespace(label='active'),
+            )])
+        if name == '/robot_state_publisher/get_parameters':
+            return SimpleNamespace(values=[
+                SimpleNamespace(string_value=urdf),
+                SimpleNamespace(bool_value=False),
+            ])
+        if name == '/move_group/get_parameters':
+            return SimpleNamespace(values=[
+                SimpleNamespace(bool_value=False),
+                SimpleNamespace(string_value=urdf),
+            ])
+        raise AssertionError(f'Unexpected service call: {name}')
+
+    node = SimpleNamespace(
+        real=True,
+        base='panda_link0',
+        tip='panda_link8',
+        names=[f'panda_joint{i}' for i in range(1, 8)],
+        config={'ready_joint_positions': [0.0, -0.785, 0.0, -2.356, 0.0, 1.57, 0.785]},
+        summary={},
+        chain=None,
+        call=fake_call,
+    )
+    CircleDemo.check_environment(node)
+    assert node.chain.joint_names == [f'panda_joint{i}' for i in range(1, 8)]
+    assert node.summary['hardware_plugin'] == 'franka_hardware/FrankaMultiHardwareInterface'

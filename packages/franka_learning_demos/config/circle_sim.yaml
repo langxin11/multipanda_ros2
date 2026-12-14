@@ -15,7 +15,7 @@ panda_circle_demo:
     ready_joint_tolerance: 0.01      # 各关节到位容差，单位 rad。已到位则跳过准备运动
 
     # 从实际到位的法兰位置向负 X 展开，在基座 XY 平面画一圈，保持朝向。
-    radius: 0.05                     # 半径 m，0.005–0.08。默认直径 10 cm
+    radius: 0.10                     # 半径 m，0.005–0.15。默认直径 20 cm
     waypoints: 120                   # 圆周分段数，20–720
     eef_step: 0.003                  # 笛卡尔插值最大步长 m，0.0005–0.005
     velocity_scale: 0.1              # 画圆速度缩放，0.01–0.3

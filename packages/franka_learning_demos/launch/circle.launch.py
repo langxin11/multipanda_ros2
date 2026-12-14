@@ -122,7 +122,7 @@ def generate_launch_description():
         ('keep_alive', 'true', 'Keep the result visible until Ctrl+C; false for batch runs'),
         ('plan_only', 'false', 'Compute and validate the path without executing it'),
         ('config_file', '', 'Simulation YAML file (defaults to the installed circle_sim.yaml)'),
-        ('radius', '', 'Circle radius in metres, 0.005 to 0.08'),
+        ('radius', '', 'Circle radius in metres, 0.005 to 0.15'),
         ('waypoints', '', 'Number of circle segments, 20 to 720'),
         ('velocity_scale', '', 'Joint velocity scaling, 0.01 to 0.3'),
         ('acceleration_scale', '', 'Joint acceleration scaling, 0.01 to 0.3'),

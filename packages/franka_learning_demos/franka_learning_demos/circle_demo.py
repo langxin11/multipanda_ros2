@@ -137,7 +137,8 @@ class CircleDemo(Node):
             self.destroy_client(client)
 
     def validate_config(self):
-        max_radius, max_scale = (0.15, 0.05) if self.real else (0.08, 0.3)
+        max_radius = 0.15
+        max_scale = 0.05 if self.real else 0.3
         for key, low, high in [('radius', 0.005, max_radius), ('velocity_scale', 0.01, max_scale),
                                ('acceleration_scale', 0.01, max_scale), ('eef_step', 0.0005, 0.005),
                                ('ready_velocity_scale', 0.01, max_scale),
@@ -180,9 +181,6 @@ class CircleDemo(Node):
         plugins = [item.text for item in model.findall('ros2_control/hardware/plugin')]
         if plugins != [plugin] or params.values[1].bool_value != (not self.real):
             raise RuntimeError('robot_state_publisher 的硬件插件或时间源与实验模式不一致')
-        if self.real and {link.get('name') for link in model.findall('link')} != {
-                f'panda_link{i}' for i in range(9)}:
-            raise RuntimeError('真机画圆入口要求无夹爪、无附加工具的单臂 Panda 模型')
         names = ['use_sim_time', 'robot_description'] if self.real else ['use_sim_time']
         params = self.call(GetParameters, '/move_group/get_parameters',
                            GetParameters.Request(names=names))

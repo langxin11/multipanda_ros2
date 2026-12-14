@@ -1,6 +1,7 @@
 # 真机画圆参数。修改后通过 --params-file 加载此文件即可生效。
 # 未指定文件时，circle_real 使用安装目录中的本文件作为默认值。
-# 适用单臂、无夹爪、无附加工具的 Panda，连接已经启动的真机 MoveIt。
+# 适用单臂 Panda（无夹爪或已加载夹爪/工具模型均可），连接已经启动的真机 MoveIt。
+# 请确保 MoveIt 模型与 Franka Desk 末端负载配置和现场实物一致。
 panda_circle_demo:
   ros__parameters:
     # true 只规划并预览“当前姿态 → 准备姿态 → 圆”，可以保持控制器 inactive。
@@ -35,7 +36,7 @@ panda_circle_demo:
     # 保持实际到位时的法兰朝向，圆从该位置向负 X 展开，最大 X 位移为 2*radius。
     # 15 cm 展示圆使用 radius=0.15，直径及最大负 X 位移为 30 cm。
     # 每次增大半径后先使用 plan_only=true 审核完整路径和现场净空。
-    radius: 0.005          # 半径 m，取值 0.005–0.15。
+    radius: 0.10           # 半径 m，取值 0.005–0.15。默认直径 20 cm。
     waypoints: 80         # 圆周分段数，取值 20–720。
     eef_step: 0.003        # 笛卡尔插值最大步长 m，取值 0.0005–0.005。
     velocity_scale: 0.03   # 画圆关节速度缩放，取值 0.01–0.05。

@@ -16,7 +16,7 @@
 
 仿真先规划关节空间准备运动，并从预计到位姿态预检查整圈。两段规划都通过才开始移动。
 默认第 2、4 轴各转动约 15°，法兰朝下。关节反馈稳定且各轴到位后，程序从实际法兰位置
-重新规划，在基座 XY 平面画直径 10 cm 的圆。已经在容差内时会跳过准备动作，仍会复核到位误差。
+重新规划，在基座 XY 平面画直径 20 cm 的圆。已经在容差内时会跳过准备动作，仍会复核到位误差。
 
 画圆窗口使用项目内的 `panda_rviz` 加载同一份 [RViz 配置](rviz/circle.rviz)。
 关闭最后一个窗口时会同步停止渲染定时器，避免 Qt 在退出时继续绘制。系统 RViz 保持原样。
@@ -59,7 +59,7 @@ MuJoCo 每条轨迹最多绘制 160 段。重合时可以从橙色虚线的空�
 | `ready_joint_positions` | 0、−30、0、−120、0、90、45° | 按第 1 至 7 轴排列，写入 YAML 时使用弧度 |
 | `ready_joint_tolerance` | 0.01 rad | 任一关节到位误差超限就停止画圆 |
 | `ready_velocity_scale`、`ready_acceleration_scale` | 0.15 | 准备运动的速度和加速度缩放 |
-| `radius` | 0.05 m | 半径可设为 0.005–0.08 m，向负 X 最远移动两倍半径 |
+| `radius` | 0.10 m | 半径可设为 0.005–0.15 m，向负 X 最远移动两倍半径 |
 | `waypoints`、`eef_step` | 120、0.003 m | 圆周分段数和笛卡尔插值最大步长 |
 | `velocity_scale`、`acceleration_scale` | 0.1 | 画圆的速度和加速度缩放 |
 
@@ -87,8 +87,8 @@ ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ./panda ros2 topic lis
 
 ## 真机画圆
 
-真机入口面向单臂无夹爪 Panda，沿用[真机 MoveIt 会话](../../README.zh-CN.md#控制入口)。
-模型和现场都应为无夹爪、无工具配置。它通过 FCI 会话已有的 ROS 接口工作。
+真机入口面向单臂 Panda，沿用[真机 MoveIt 会话](../../README.zh-CN.md#控制入口)（也支持已加载夹爪/工具的真机 MoveIt 会话，如 `tactile_panda_moveit.launch.py`）。
+请确保 MoveIt 模型及 Franka Desk 末端负载配置与现场实物一致；圆轨迹与记录仍以法兰 `panda_link8` 为观察点，MoveIt 会按当前完整模型做碰撞检查。它通过 FCI 会话已有的 ROS 接口工作。
 
 在容器工作区构建并加载包。如果真机 MoveIt 已启动，从另一个终端进入同一个容器，
 使用同样的 ROS 域和发现范围。以下以仓库示例的域 172 为例。
@@ -109,7 +109,7 @@ ros2 run franka_learning_demos circle_real --ros-args \
 请结合工作台净空调整，并检查整条准备路径。当前关节角已经在准备目标的到位容差内时会跳过准备运动。
 默认准备姿态到位容差为 0.02 rad（约 1.15°），圆轨迹使用实际到位关节角重新规划。
 每段执行前还会按 `start_joint_tolerance`（默认 0.003 rad）检查相对规划起点的漂移。
-圆半径为 5 mm，两段运动的速度和加速度缩放均为 0.03，可在 YAML 中分别调整。
+圆半径为 100 mm（0.10 m，直径 20 cm），两段运动的速度和加速度缩放均为 0.03，可在 YAML 中分别调整。
 
 检查源码仓库下 `experiments/circle/real/日期-时间-微秒/data/summary.json` 中的 `status: planned_only` 和 `fraction: 1.0`。
 直接运行 `circle_real` 会加载安装目录中的默认 YAML。使用上述源码路径可立即使用文件修改，
@@ -232,7 +232,7 @@ MoveIt 2.12.4 的笛卡尔路径服务执行时间参数化。本例还检查返
 
 1. **跑通基准。** 保持默认参数，找到 `fraction`、执行状态、样本数及位置 RMSE。
    截图 RViz，并解释白色、青色、橙色各代表什么。
-2. **改变几何。** 在仿真 YAML 中把半径从 0.05 m 改为 0.02 m，再运行一次。执行前预测：圆心怎么变、
+2. **改变几何。** 在仿真 YAML 中把半径从 0.10 m 改为 0.02 m，再运行一次。执行前预测：圆心怎么变、
    法兰的 Z 坐标是否变化、夹爪朝向是否变化。用 CSV 验证预测。
 3. **改变速度。** 保持半径相同，把 `velocity_scale` 从 0.1 改为 0.05，
    保持 `acceleration_scale` 不变。比较时长、RMSE 和最大误差；不要预设减速后误差必然减半。
