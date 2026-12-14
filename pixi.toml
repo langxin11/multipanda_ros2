@@ -92,7 +92,7 @@ cwd = ".pixi_ws"
 cmd = """
 colcon test --base-paths .. --return-code-on-test-failure \
     --packages-select franka_description franka_example_controllers multi_mode_controller franka_moveit_config \
-    --ctest-args -R 'urdf_tests|test_joint_state_reader|test_whole_body_time|srdf_tests|workspace_scene_tests|sim_scene_tests' \
+    --ctest-args -R 'urdf_tests|test_joint_state_reader|test_whole_body_time|test_controller_factory|srdf_tests|workspace_scene_tests|sim_scene_tests' \
     && colcon test-result --verbose
 """
 

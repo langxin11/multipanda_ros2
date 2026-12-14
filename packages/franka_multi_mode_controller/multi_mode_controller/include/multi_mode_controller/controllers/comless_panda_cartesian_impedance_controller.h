@@ -17,7 +17,9 @@ struct PandaCartesianImpedanceControllerParams {
   double nullspace_stiffness;
 };
 
-class ComlessPandaCartesianImpedanceController :
+class alignas(PandaControllerBase<PandaCartesianImpedanceControllerParams,
+                                  PandaCartesianImpedanceControllerPose>)
+    ComlessPandaCartesianImpedanceController :
     public virtual PandaControllerBase<PandaCartesianImpedanceControllerParams,
                                        PandaCartesianImpedanceControllerPose> {
  public:

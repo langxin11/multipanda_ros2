@@ -14,11 +14,16 @@
 namespace panda_controllers {
 
 
+// Match non-virtual subobject alignment to the virtual base alignment.
+// Otherwise GCC 15 at -O3 can assume complete-object alignment (e.g. 16 bytes
+// when PandaControllerBase holds aligned Eigen members) and emit movaps stores
+// to an 8-byte-aligned ControllerRosInterface virtual base subobject.
 template <typename ServiceParameter,
           typename DesPoseMsg,
           typename Parameters,
           typename Pose>
-class ControllerRosInterface : public virtual PandaControllerBase<Parameters, Pose> {
+class alignas(PandaControllerBase<Parameters, Pose>) ControllerRosInterface
+    : public virtual PandaControllerBase<Parameters, Pose> {
 
  public:
   virtual ~ControllerRosInterface() = default;

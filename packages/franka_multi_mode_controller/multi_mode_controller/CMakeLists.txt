@@ -117,6 +117,10 @@ if(BUILD_TESTING)
   target_include_directories(test_whole_body_time PRIVATE include)
   target_link_libraries(test_whole_body_time multi_mode_controller)
 
+  ament_add_gtest(test_controller_factory test/test_controller_factory.cpp)
+  target_include_directories(test_controller_factory PRIVATE include)
+  target_link_libraries(test_controller_factory multi_mode_controller)
+
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights
   # comment the line when a copyright and license is added to all source files
