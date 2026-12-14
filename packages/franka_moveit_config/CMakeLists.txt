@@ -2,13 +2,13 @@ cmake_minimum_required(VERSION 3.5)
 project(franka_moveit_config)
 
 find_package(ament_cmake REQUIRED)
-find_package(Qt5 REQUIRED COMPONENTS Widgets)
 find_package(rclcpp REQUIRED)
+# rviz_common locates its matching Qt Widgets (Qt 5 on Noble, Qt 6 on RoboStack).
 find_package(rviz_common REQUIRED)
 
 add_executable(panda_rviz src/panda_rviz.cpp)
 target_compile_features(panda_rviz PRIVATE cxx_std_17)
-target_link_libraries(panda_rviz PRIVATE Qt5::Widgets rclcpp::rclcpp rviz_common::rviz_common)
+target_link_libraries(panda_rviz PRIVATE Qt::Widgets rclcpp::rclcpp rviz_common::rviz_common)
 install(TARGETS panda_rviz DESTINATION lib/${PROJECT_NAME})
 
 install(

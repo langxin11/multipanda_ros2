@@ -50,8 +50,8 @@ target_include_directories(
         ${PROJECT_NAME}
         PUBLIC
         include
-        ${EIGEN3_INCLUDE_DIRS}
 )
+target_link_libraries(${PROJECT_NAME} Eigen3::Eigen)
 ament_target_dependencies(
         ${PROJECT_NAME}
         controller_interface

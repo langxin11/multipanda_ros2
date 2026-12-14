@@ -62,6 +62,32 @@ remaining gaps are recorded in [the validation report](docs/jazzy-validation.zh-
 
 **中文安装与验证指南：[README.zh-CN.md](README.zh-CN.md)**
 
+### Pixi and RoboStack
+
+On Ubuntu 24.04 x86_64 with Git and [Pixi](https://pixi.prefix.dev/latest/installation/),
+start in a fresh terminal at the repository root. The commands below use an
+isolated ROS 2 installation and need no system Jazzy, uv or sudo.
+
+```bash
+pixi install --locked
+pixi run setup
+pixi run demo --headless
+```
+
+The default environment includes Jazzy, MoveIt, libfranka 0.9.2 and RealSense.
+Setup prepares the submodules, verifies the pinned MuJoCo and DQ Robotics
+archives, builds the workspace under `.pixi_ws/` and runs diagnostics. GARMI
+packages are excluded from Pixi builds. Use `pixi run build` after source changes.
+Enter `pixi shell` to use the built overlay with `ros2` or `./panda`. Keep other
+ROS installations out of this shell.
+
+Use `pixi run test-ros`, `pixi run verify --strict-shutdown` and
+`pixi run verify circle` for regression checks. The separate `offline` environment
+runs `pixi run test` and `pixi run report <circle-run-directory>` without ROS.
+See [the Chinese guide](README.zh-CN.md) for mock hardware checks and host requirements.
+
+### Native installation (optional)
+
 Use Ubuntu 24.04 x86_64 with Git, curl and uv for native development.
 Run these commands from the repository root as a regular user.
 

@@ -3,6 +3,8 @@ line-length = 100
 extend-exclude = [
     ".jazzy_validation",
     ".jazzy_ws",
+    ".pixi",
+    ".pixi_ws",
     "adaptive_tactile_gripper_description",
     "build",
     "docs/example_scripts",

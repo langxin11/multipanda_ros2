@@ -138,7 +138,7 @@ class AptSetup(unittest.TestCase):
     def test_cli_dry_run_invalid_options_and_docker(self):
         cli = TOOLS.parent / 'panda'
         result = subprocess.run([cli, 'setup', '--mirror', 'auto', '--dry-run'],
-                                text=True, capture_output=True, check=True)
+                                env={'PATH': os.defpath}, text=True, capture_output=True, check=True)
         self.assertIn('ros-jazzy-moveit', result.stdout.splitlines())
         for args in [('setup', '--check', '--mirror', 'bad'), ('setup', '--check', '--mirror'),
                      ('setup', '--dry-run', '--check'), ('--docker', 'setup', '--check')]:

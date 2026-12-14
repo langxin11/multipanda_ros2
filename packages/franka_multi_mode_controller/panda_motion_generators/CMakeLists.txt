@@ -46,6 +46,7 @@ ${THIS_PACKAGE_INCLUDE_DEPENDS}
 )
 
 target_link_libraries(panda_motion_generators PUBLIC
+  Eigen3::Eigen
   ${DQROBOTICS_LIBRARY}
 )
 
@@ -53,7 +54,6 @@ target_include_directories(
         ${PROJECT_NAME}
         PUBLIC
         include
-        ${EIGEN3_INCLUDE_DIRS}
 )
 target_include_directories(${PROJECT_NAME} SYSTEM PUBLIC ${DQROBOTICS_INCLUDE_DIR})
 # Cartesian motion generator

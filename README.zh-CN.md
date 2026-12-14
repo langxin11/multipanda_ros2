@@ -1,7 +1,7 @@
 # multipanda_ros2：Ubuntu 24.04 / ROS 2 Jazzy
 
 本分支面向 Franka Panda，提供单臂、双臂的 ros2_control 接口与 MuJoCo 仿真。
-推荐在 Ubuntu 24.04 x86_64 上原生开发。也可以用 Docker 复现，两种环境共用源码，分别保存依赖和编译结果。
+本分支优先使用 Pixi + RoboStack 开发和仿真。系统 Jazzy 和 Docker 入口仍然可用，三种环境共用源码，分别保存依赖和编译结果。
 
 ## 按任务找入口
 
@@ -18,7 +18,56 @@ MuJoCo 和触觉夹爪模型是独立的 Git 子模块，仍位于仓库根目�
 
 ## 快速开始
 
-### 原生安装
+### Pixi 安装（推荐）
+
+在 Ubuntu 24.04 x86_64 上准备 Git 和 [Pixi](https://pixi.prefix.dev/latest/installation/)，
+从未加载其他 ROS 工作区的终端进入仓库根目录。首次运行需要联网，验证使用 Pixi 0.86.0。
+
+```bash
+pixi install --locked
+pixi run setup
+pixi run demo --headless
+```
+
+`setup` 自动初始化子模块、应用 Jazzy 补丁、准备本地库、编译和执行 `doctor`。
+无需预装系统 ROS、uv 或 Docker，也不需要 sudo。只修改源码后用 `pixi run build`。
+默认同时构建 2 个包，每包最多 4 个编译任务。内存较少时可用
+`PANDA_BUILD_WORKERS=1 CMAKE_BUILD_PARALLEL_LEVEL=2 pixi run build`。
+
+| 任务 | 命令 |
+|---|---|
+| 检查安装 | `pixi run doctor` |
+| 编译指定包和依赖 | `pixi run build franka_hardware` |
+| 单臂仿真或双臂 MoveIt | `pixi run sim` · `pixi run sim --dual --moveit` |
+| 运行 ROS CLI | `pixi run ros2 pkg prefix franka_bringup` |
+| 工具与演示测试 | `pixi run test-ros` |
+| 机器人模型、控制器和规划场景测试 | `pixi run test-colcon` |
+| 单双臂 mock、MuJoCo 与 MoveIt 回归 | `pixi run verify --strict-shutdown` |
+| 画圆、规划和异常场景回归 | `pixi run verify circle` |
+| 触觉夹爪虚拟硬件检查 | `pixi run test-tactile` |
+| 无 ROS 的单元测试或数值报告 | `pixi run test` · `pixi run report <画圆实验目录>` |
+
+`pixi shell` 自动加载已经编译好的工作区，可直接运行 `ros2` 和 `./panda`。
+单次命令可用 `pixi run panda <子命令>`。不要在此环境中再加载 `/opt/ros/jazzy` 或
+`.jazzy_ws/install`。单臂仿真会启动 rosbridge，请避免多个实例同时占用 9090 端口。
+
+**依赖和目录**
+
+- `default` 环境由 [pixi.lock](pixi.lock) 锁定，包含 RoboStack Jazzy、Python 3.14、
+  MoveIt、ros2_control、libfranka 0.9.2、RealSense 和编译工具。仿真和硬件接口共用这套库。
+- MuJoCo 4.1.0 官方二进制和 DQ Robotics 固定源码由 [setup_deps](tools/env/setup_deps)
+  校验 SHA-256，后者用 Pixi 的编译器和 Eigen 编译。它们和 colcon 构建产物均在 `.pixi_ws/`。
+  默认跳过 `packages/garmi_packages`，不改动其源码。
+- `offline` 环境独立使用 Python 3.12。只需要数值分析时可直接运行 `pixi run report`，
+  无需编译 ROS。绘图用 `pixi run analyze circle <实验目录>`，另需[maniplot 和字体](docs/experiments.zh-CN.md)。
+- `test-tactile` 使用 Linux 的 `unshare` 和 `ip` 创建仅有回环接口的网络命名空间，
+  需要系统允许非特权用户命名空间。无法隔离时检查会停止。该命令只加载虚拟硬件。
+  真机实时性、GPU 驱动、USB 设备权限和相机采集需要在目标机器上另行验证。
+
+以下原生安装和 APT 预检步骤仅适用于系统 Jazzy 路线。其他章节的 `./panda` 日常命令
+可在已构建的 `pixi shell` 中使用。
+
+### 原生安装（可选）
 
 在 `jazzy` 分支仓库根目录执行。需要 Git、curl、[uv](https://docs.astral.sh/uv/getting-started/installation/) 和可使用 sudo 的普通用户。
 建议先做一次依赖预检。请以普通用户运行脚本，只有系统安装阶段会按需请求 sudo。

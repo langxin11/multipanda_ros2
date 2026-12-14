@@ -81,13 +81,12 @@ target_include_directories(
   multi_mode_controller
     PRIVATE
     include
-    ${EIGEN3_INCLUDE_DIRS}
 )
 
 ament_target_dependencies(multi_mode_controller PUBLIC
                           ${THIS_PACKAGE_INCLUDE_DEPENDS})
 target_link_libraries(multi_mode_controller PUBLIC 
-                      openGJK)
+                      Eigen3::Eigen openGJK)
 
 install(
         TARGETS multi_mode_controller
@@ -101,11 +100,11 @@ install(
 
 add_library(synchronous_client SHARED src/synchronous_client.cpp)
 ament_target_dependencies(synchronous_client PUBLIC rclcpp ${THIS_PACKAGE_INCLUDE_DEPENDS})
+target_link_libraries(synchronous_client PRIVATE Eigen3::Eigen)
 target_include_directories(
   synchronous_client
    PRIVATE
    include
-   ${EIGEN3_INCLUDE_DIRS}
 )
 install(TARGETS
   synchronous_client
@@ -115,7 +114,7 @@ install(TARGETS
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_whole_body_time test/test_whole_body_time.cpp)
-  target_include_directories(test_whole_body_time PRIVATE include ${EIGEN3_INCLUDE_DIRS})
+  target_include_directories(test_whole_body_time PRIVATE include)
   target_link_libraries(test_whole_body_time multi_mode_controller)
 
   find_package(ament_lint_auto REQUIRED)

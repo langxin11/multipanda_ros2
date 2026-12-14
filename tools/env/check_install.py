@@ -1,4 +1,5 @@
 """Check the launch files and Python code loaded by the Panda simulation."""
+import os
 import sys
 from importlib.util import find_spec
 from pathlib import Path
@@ -26,6 +27,16 @@ def differences(source, prefix, demo_dir):
 
 def main():
     from ament_index_python.packages import get_package_prefix
+
+    if pixi := os.environ.get('MULTIPANDA_PIXI'):
+        prefix = Path(pixi).resolve()
+        if Path(sys.prefix).resolve() != prefix:
+            sys.exit(f'Python 环境不符，期望 {prefix}，实际 {sys.prefix}')
+        for name in ('rclpy', 'controller_manager', 'moveit_ros_move_group', 'realsense2_camera'):
+            actual = Path(get_package_prefix(name)).resolve()
+            if actual != prefix:
+                sys.exit(f'{name} 未从 RoboStack 加载，实际路径为 {actual}')
+        print(f'正常  Python、ROS 2、MoveIt 和 RealSense 来自 {prefix}')
 
     packages = Path(__file__).resolve().parents[2] / 'packages'
     spec = find_spec(DEMO)

@@ -12,3 +12,5 @@ build/*
 install/*
 .jazzy_ws/
 .jazzy_validation/
+/.pixi/
+/.pixi_ws/

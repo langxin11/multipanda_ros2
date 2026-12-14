@@ -1,0 +1,120 @@
+[workspace]
+name = "multipanda-ros2"
+channels = ["https://prefix.dev/robostack-jazzy", "conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+# RoboStack Jazzy with ros2_control 4.50.0 uses the CPython 3.14 ABI.
+python = "3.14.*"
+cmake = "<4"
+cxx-compiler = "*"
+c-compiler = "*"
+binutils = "*"
+ccache = "*"
+curl = "*"
+make = "*"
+ninja = "*"
+pkg-config = "*"
+colcon-common-extensions = "*"
+rosdep = "*"
+
+# Native libraries. Keep the Panda FCI-compatible libfranka pin.
+libfranka = "==0.9.2"
+libgl-devel = "*"
+libopengl-devel = "*"
+libgles-devel = "*"
+libegl-devel = "*"
+glfw = "*"
+glew = "*"
+eigen = "*"
+poco = "*"
+fmt = "*"
+libboost-devel = "*"
+yaml-cpp = "*"
+zlib = "*"
+
+pytest = "*"
+numpy = "*"
+scipy = "*"
+matplotlib = "*"
+pyyaml = "*"
+
+# ROS 2 dependencies audited against the package manifests with pixi-ros.
+ros-jazzy-rclpy = "*"
+ros-jazzy-pal-statistics = "*"
+ros-jazzy-desktop = "*"
+ros-jazzy-ros2-control = "==4.50.0"
+ros-jazzy-ros2-controllers = "==4.43.1"
+ros-jazzy-moveit = "*"
+ros-jazzy-warehouse-ros-sqlite = "*"
+ros-jazzy-rosbridge-server = "*"
+ros-jazzy-camera-info-manager = "*"
+ros-jazzy-image-transport = "*"
+ros-jazzy-backward-ros = "*"
+ros-jazzy-generate-parameter-library = "*"
+ros-jazzy-hardware-interface-testing = "*"
+ros-jazzy-ros2-control-test-assets = "*"
+ros-jazzy-ament-cmake-gmock = "*"
+ros-jazzy-ament-cmake-pytest = "*"
+ros-jazzy-ament-lint-auto = "*"
+ros-jazzy-ament-lint-common = "*"
+ros-jazzy-ament-cmake-clang-format = "*"
+ros-jazzy-ament-cmake-clang-tidy = "*"
+ros-jazzy-joint-state-publisher-gui = "*"
+ros-jazzy-rqt-controller-manager = "*"
+ros-jazzy-teleop-twist-keyboard = "*"
+ros-jazzy-teleop-twist-joy = "*"
+ros-jazzy-realsense2-camera = "*"
+ros-jazzy-realsense2-description = "*"
+ros-jazzy-librealsense2 = "*"
+
+[activation]
+scripts = ["tools/env/pixi.bash"]
+
+[tasks]
+panda = { cmd = "./panda", description = "Forward arguments to the project CLI" }
+setup = { cmd = "./panda setup", description = "Build the Pixi workspace and check the installation" }
+doctor = { cmd = "./panda doctor", description = "Check the Pixi Jazzy workspace" }
+build = { cmd = "./panda build", description = "Build all or selected ROS packages" }
+sim = { cmd = "./panda sim", description = "Start MuJoCo simulation" }
+demo = { cmd = "./panda demo circle", description = "Run the MuJoCo circle demo" }
+verify = { cmd = "./panda verify", description = "Run mock or MuJoCo integration tests" }
+test-tactile = { cmd = "./tools/verify/tactile_offline --check", description = "Check the tactile setup with mock hardware in an isolated network" }
+analyze = { cmd = "./panda analyze", description = "Analyze a circle or switch experiment" }
+
+[tasks.test-ros]
+description = "Test the tools and circle demo in the built Jazzy workspace"
+cmd = "./panda run -m pytest -q packages/franka_learning_demos/test tools/tests"
+
+[tasks.test-colcon]
+description = "Check robot models, controllers and planning scenes"
+cwd = ".pixi_ws"
+cmd = """
+colcon test --base-paths .. --return-code-on-test-failure \
+    --packages-select franka_description franka_example_controllers multi_mode_controller franka_moveit_config \
+    --ctest-args -R 'urdf_tests|test_joint_state_reader|test_whole_body_time|srdf_tests|workspace_scene_tests|sim_scene_tests' \
+    && colcon test-result --verbose
+"""
+
+[feature.offline.dependencies]
+python = "3.12.*"
+numpy = "==2.2.6"
+pytest = "*"
+
+[feature.offline.activation.env]
+PYTHONPATH = "$PIXI_PROJECT_ROOT/packages/franka_learning_demos"
+
+[feature.offline.tasks.test]
+description = "Test CLI tools, kinematics and experiment records without ROS"
+cmd = [
+    "python", "-m", "pytest", "-q", "tools/tests",
+    "packages/franka_learning_demos/test/test_kinematics.py",
+    "packages/franka_learning_demos/test/test_records.py",
+]
+
+[feature.offline.tasks.report]
+description = "Recompute a numerical circle report without ROS or plotting libraries"
+cmd = "python -m franka_learning_demos.report --no-plots"
+
+[environments]
+offline = { features = ["offline"], no-default-feature = true }

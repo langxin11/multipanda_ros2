@@ -7,6 +7,38 @@ on:
   workflow_dispatch:
 
 jobs:
+  pixi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PANDA_BUILD_WORKERS: 1
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.86.0
+          locked: true
+      - name: Build and verify the RoboStack workspace
+        run: |
+          pixi run --locked test
+          pixi run --locked setup
+          pixi run --locked test-ros
+          pixi run --locked test-colcon
+          pixi run --locked verify --strict-shutdown
+          pixi run --locked verify circle --output .pixi_ws/checks/circle
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: pixi-validation
+          include-hidden-files: true
+          path: |
+            .pixi_ws/log/latest_build/
+            .pixi_ws/checks/
+            log/jazzy-verification/
+
   build-and-simulation:
     runs-on: ubuntu-24.04
     timeout-minutes: 60

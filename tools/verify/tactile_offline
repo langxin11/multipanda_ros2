@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the installed tactile Panda MoveIt demo in a disposable, offline container.
+# Start the installed tactile Panda MoveIt demo with an isolated network.
 set -euo pipefail
 
 case "${1:-}" in
@@ -11,6 +11,19 @@ case "${1:-}" in
     *) echo "离线入口只接受 --check 或 --help，不接受硬件或 launch 参数。" >&2; exit 2 ;;
 esac
 [[ $# -le 1 ]] || { echo "离线入口不接受附加参数。" >&2; exit 2; }
+
+if [[ -n ${MULTIPANDA_PIXI:-} && ${1:-} == --check ]]; then
+    # The checker requires a loopback-only network and verifies the mock plugin.
+    # Never fall back to the host network if namespaces are unavailable.
+    export ROS_DOMAIN_ID=83 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+    exec unshare --user --map-root-user --net bash -ec '
+        ip link set lo up
+        exec python "$PIXI_PROJECT_ROOT/tools/verify/check_tactile_offline.py" \
+            ros2 launch franka_moveit_config tactile_panda_moveit.launch.py \
+            robot_ip:=127.0.0.1 use_fake_hardware:=true load_multi_mode_controller:=false \
+            load_workspace_scene:=true use_rviz:=false
+    '
+fi
 
 command -v docker >/dev/null || { echo "请在宿主机仓库根目录运行，无需先进入容器。" >&2; exit 1; }
 container=${MULTIPANDA_CONTAINER:-multipanda-jazzy}

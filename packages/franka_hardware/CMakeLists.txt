@@ -61,7 +61,6 @@ target_include_directories(
         franka_hardware
         PRIVATE
         include
-        ${EIGEN3_INCLUDE_DIRS}
         ${YAML_CPP_INCLUDE_DIRS}
 )
 
@@ -79,6 +78,7 @@ ament_target_dependencies(
 
 target_link_libraries(
         franka_hardware
+        Eigen3::Eigen
         Boost::thread
         Boost::chrono
         ${YAML_CPP_LIBRARIES}
@@ -102,7 +102,6 @@ target_link_options(franka_mj_hardware PRIVATE "-Wl,--no-undefined")
 target_include_directories(franka_mj_hardware PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
-  ${EIGEN3_INCLUDE_DIRS}
   ${YAML_CPP_INCLUDE_DIRS}
   )
 
@@ -122,6 +121,7 @@ ament_target_dependencies(
 
 target_link_libraries(
   franka_mj_hardware
+  Eigen3::Eigen
   Boost::thread
   Boost::chrono
   ${YAML_CPP_LIBRARIES}

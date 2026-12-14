@@ -5,7 +5,8 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/tools/env/workspace.bash"
 
 usage() {
     cat <<'HELP'
-用法：./panda [--docker] 命令 [参数]    默认使用宿主机 Jazzy
+用法：./panda [--docker] 命令 [参数]    Pixi 环境使用 RoboStack，其他终端默认使用宿主机 Jazzy
+  setup                           Pixi 环境下准备本地依赖、编译并检查
   setup [--dry-run | --check] [--mirror 名称]
                                   原生安装、编译并检查。--dry-run 只列包，--check 模拟安装
                                   system 系统源，auto 自动测速，ustc / tuna / huawei 临时镜像
@@ -86,11 +87,19 @@ if $docker_mode; then
     exec "$repo/run" -- ./src/panda "$action" "$@"
 fi
 
-# 不从调用终端继承其他 colcon 工作区的包。
-unset AMENT_PREFIX_PATH COLCON_PREFIX_PATH CMAKE_PREFIX_PATH PYTHONHOME PYTHONPATH
+# Pixi 已激活独立的 RoboStack 工作区。原生入口不继承其他工作区。
+if [[ -z ${MULTIPANDA_PIXI:-} ]]; then
+    unset AMENT_PREFIX_PATH COLCON_PREFIX_PATH CMAKE_PREFIX_PATH PYTHONHOME PYTHONPATH
+fi
 export MULTIPANDA_WS="$ws"
 case "$action" in
     setup)
+        if [[ -n ${MULTIPANDA_PIXI:-} ]]; then
+            (( $# == 0 )) || invalid "Pixi 环境不使用 APT 选项"
+            "$repo/tools/env/build_jazzy"
+            source "$ws/install/local_setup.bash"
+            exec "$repo/panda" doctor
+        fi
         for opt in "$@"; do
             case "$opt" in
                 --dry-run|--check) exec "$repo/tools/env/install_system" "$@" ;;
@@ -115,7 +124,7 @@ case "$action" in
         shift
         if [[ $target == circle ]]; then
             export PYTHONPATH="$repo/packages/franka_learning_demos"
-            if command -v uv >/dev/null; then
+            if [[ -z ${MULTIPANDA_PIXI:-} ]] && command -v uv >/dev/null; then
                 exec uv run --no-project --python 3.12 \
                     --with matplotlib==3.10.8 --with numpy==2.2.6 \
                     python -m franka_learning_demos.report "$@"
@@ -129,13 +138,13 @@ case "$action" in
         check() {
             if [[ -e $1 ]]; then echo "正常  $1"; else echo "缺少  $1"; missing=1; fi
         }
-        check /opt/ros/jazzy/setup.bash
+        check "${MULTIPANDA_PIXI:-/opt/ros/jazzy}/setup.bash"
         check "$ws/install/local_setup.bash"
         check "$repo/mujoco_ros_pkgs/mujoco_ros/package.xml"
         check "$repo/mujoco_ros_pkgs/mujoco_ros2_sensors/package.xml"
         check "$repo/adaptive_tactile_gripper_description/package.xml"
         if [[ "$ws" != /home/developer/multipanda_ws ]]; then
-            check "$venv/bin/python"
+            check "${MULTIPANDA_PIXI:-$venv}/bin/python"
             check "$franka/lib/libfranka.so"
             check "$mujoco/lib/libmujoco.so"
             check "$dq/lib/libdqrobotics.so"
