@@ -2,7 +2,7 @@
 
 本指南面向装配了 **DM4310 曲柄滑块自适应触觉夹爪**（双侧 `pts_2_0`）与**机载眼在手上 RealSense D435i** 的真实 Franka Panda 机械臂（ROS 2 Jazzy / `libfranka 0.9.2`）。通用前置条件与安全规范见[真机操作与安全指南](real-robot.md)。
 
-> 以下命令默认在仓库根目录的 `pixi shell`、`./panda shell` 或 `./panda --docker shell` 中执行；同一会话的所有终端使用相同的 `ROS_DOMAIN_ID`（下文以 `172` 为例）和 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`。
+> 以下命令默认在仓库根目录进入 `pixi shell` 后执行（也可在仓库根目录直接使用 `pixi run status`、`pixi run ctl ...`）；同一会话的所有终端使用相同的 `ROS_DOMAIN_ID`（下文以 `172` 为例）和 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`。
 
 ---
 
@@ -136,37 +136,37 @@ ros2 run franka_moveit_config publish_workspace_scene.py --clear
 - 如果 **Franka Desk** 中的 End-Effector 变换 `F_T_EE` 仍为单位阵，则笛卡尔阻抗的控点是法兰面 `panda_link8`。
 - 若希望笛卡尔阻抗直接以指尖中心 **`panda_gripper_tcp`** 为控点，请在 Franka Desk 将 `F_T_EE` 设为相对法兰平移 `[0, 0, 0.14555] m`、绕 Z 轴旋转 **`+45°`**。
 
-### 6.2 使用 `./panda ctl` 切换模式与微调运动
+### 6.2 使用 `pixi run ctl` 切换模式与微调运动
 
-在保持同 `ROS_DOMAIN_ID` 下使用 `./panda status` 与 `./panda ctl`（Docker 环境在 `./panda` 后加 `--docker`，实现见 [panda_ctl.py](../../tools/ctl/panda_ctl.py)）：
+在保持同 `ROS_DOMAIN_ID` 下使用 `pixi run status` 与 `pixi run ctl`（实现见 [panda_ctl.py](../../tools/ctl/panda_ctl.py)）：
 
 ```bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 
 # 1. 查看当前控制器、活跃 controllet、关节角、O_T_EE 与错误状态
-./panda status
+pixi run status
 
 # 2. 切到 MoveIt 轨迹模式（自动停用 multi_mode_controller）
-./panda ctl mode moveit
+pixi run ctl mode moveit
 
 # 3. 切到实时笛卡尔阻抗模式（自动停用 panda_arm_controller，初始保持当前位姿）
-./panda ctl mode cartesian-impedance
+pixi run ctl mode cartesian-impedance
 
 # 4. 在线调节刚度（例：Z 向调软为 150 N/m，XY 为 400 N/m）
-./panda ctl set-cartesian-stiffness --trans 400 400 150 --rot 20 --damping 0.8 --nullspace 10
+pixi run ctl set-cartesian-stiffness --trans 400 400 150 --rot 20 --damping 0.8 --nullspace 10
 
 # 5. 平滑相对位姿微调（最小加加速度插值流式下发，安全上限默认 8 cm / 0.15 rad）
-./panda ctl cartesian-delta --dz 0.02 --duration 2.0
+pixi run ctl cartesian-delta --dz 0.02 --duration 2.0
 
 # 6. 切到实时关节阻抗模式并缩放刚度 / 微调单关节
-./panda ctl mode joint-impedance
-./panda ctl set-joint-stiffness --scale 0.5
-./panda ctl joint-delta --joint 7 --delta 0.05 --duration 2.0
+pixi run ctl mode joint-impedance
+pixi run ctl set-joint-stiffness --scale 0.5
+pixi run ctl joint-delta --joint 7 --delta 0.05 --duration 2.0
 
 # 7. 停用全部运动控制器 / 碰撞反射后错误恢复
-./panda ctl mode idle
-./panda ctl recover
+pixi run ctl mode idle
+pixi run ctl recover
 ```
 
 ### 6.3 只读记录一次模式切换
@@ -176,7 +176,7 @@ export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ```bash
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-./panda ctl record-switch --expect cartesian-impedance
+pixi run ctl record-switch --expect cartesian-impedance
 ```
 
 等到出现“基线已记录”后，再由操作人员在原控制终端按实验计划执行一次切换。

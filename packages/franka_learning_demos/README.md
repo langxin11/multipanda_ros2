@@ -6,12 +6,12 @@
 
 ## 仿真运行
 
-按[安装与环境配置指南](../../docs/guides/installation.md)完成 `pixi run setup`（或原生 `./panda setup`）后，在仓库根目录运行以下任一命令（`pixi shell` 中可直接使用 `./panda`，或改用 `pixi run demo`）：
+按[安装与环境配置（Pixi）](../../docs/guides/installation.md)完成 `pixi run setup` 后，在仓库根目录运行以下任一命令：
 
 ```bash
-./panda demo circle             # 打开 MuJoCo 和 RViz，画完后按 Ctrl+C 退出
-./panda demo circle --gpu       # 要求 MuJoCo 窗口使用 GPU，启动前检查渲染器
-./panda demo circle --headless  # 无界面运行，完成后自动退出
+pixi run demo             # 打开 MuJoCo 和 RViz，画完后按 Ctrl+C 退出
+pixi run demo --gpu       # 要求 MuJoCo 窗口使用 GPU，启动前检查渲染器
+pixi run demo --headless  # 无界面运行，完成后自动退出
 ```
 
 仿真先规划关节空间准备运动，并从预计到位姿态预检查整圈。两段规划都通过才开始移动。
@@ -24,7 +24,7 @@
 ### MuJoCo 坐标系与轨迹
 
 编辑 [circle_sim.yaml](config/circle_sim.yaml) 顶层的 `visualization`，保存并重新运行
-`./panda demo circle`。总开关 `enabled: false` 或 `--headless` 会跳过可视化插件。
+`pixi run demo`。总开关 `enabled: false` 或 `--headless` 会跳过可视化插件。
 旧配置缺少这一节时也会跳过。各项可独立设置 `enabled`，不影响 RViz、运动规划或记录。
 
 | 配置项 | 默认 | 显示内容 |
@@ -46,12 +46,12 @@ MuJoCo 每条轨迹最多绘制 160 段。重合时可以从橙色虚线的空�
 数值分析使用完整 CSV。要单独观察跟踪结果，可关闭 `target.enabled`。
 
 已安装旧版 Jazzy 工作区的用户，首次更新后在仓库根目录执行一次
-`./tools/env/prepare_jazzy && ./panda build franka_learning_demos`，以应用渲染补丁并构建插件。
-全新安装时 `./panda setup` 已包含这两步。
+`./tools/env/prepare_jazzy && pixi run build franka_learning_demos`，以应用渲染补丁并构建插件。
+全新安装时 `pixi run setup` 已包含这两步。
 
 ### 修改仿真参数
 
-直接编辑 [config/circle_sim.yaml](config/circle_sim.yaml)，保存后重新运行 `./panda demo circle` 即可。
+直接编辑 [config/circle_sim.yaml](config/circle_sim.yaml)，保存后重新运行 `pixi run demo` 即可。
 这个命令每次都读取源码目录里的 YAML，无须重新编译。
 
 | 参数 | 默认值 | 作用 |
@@ -66,7 +66,7 @@ MuJoCo 每条轨迹最多绘制 160 段。重合时可以从橙色虚线的空�
 要只规划两段轨迹并检查可行性，可在仓库根目录运行以下命令。仿真会启动，机械臂保持原位。
 
 ```bash
-./panda ros2 launch franka_learning_demos circle.launch.py plan_only:=true \
+pixi run ros2 launch franka_learning_demos circle.launch.py plan_only:=true \
   config_file:="$PWD/packages/franka_learning_demos/config/circle_sim.yaml"
 ```
 
@@ -77,7 +77,7 @@ MuJoCo 每条轨迹最多绘制 160 段。重合时可以从橙色虚线的空�
 同一 ROS 域中不要再启动另一套 bringup 或 MoveIt。可以从另一个终端查看本次会话。
 
 ```bash
-ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ./panda ros2 topic list
+ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run ros2 topic list
 ```
 
 每次运行的结果保存在源码仓库的 `experiments/circle/sim/日期-时间-微秒/`，
@@ -90,11 +90,11 @@ ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ./panda ros2 topic lis
 真机入口面向单臂 Panda，沿用[真机 MoveIt 会话](../../docs/guides/real-robot.md#2-真机-moveit-控制入口推荐)（也支持已加载夹爪/工具的真机 MoveIt 会话，如 `tactile_panda_moveit.launch.py`）。
 请确保 MoveIt 模型及 Franka Desk 末端负载配置与现场实物一致；圆轨迹与记录仍以法兰 `panda_link8` 为观察点，MoveIt 会按当前完整模型做碰撞检查。它通过 FCI 会话已有的 ROS 接口工作。
 
-在仓库根目录的 `pixi shell`、`./panda shell` 或 Docker 容器终端中构建并运行；若真机 MoveIt 已在另一终端启动，使用相同的 ROS 域和发现范围（以下以域 `172` 为例）。
+在仓库根目录的 `pixi shell` 中构建并运行；若真机 MoveIt 已在另一终端启动，使用相同的 ROS 域和发现范围（以下以域 `172` 为例）。
 实验参数集中在 [config/circle_real.yaml](config/circle_real.yaml)，每项包含中文注释、单位和范围。
 
 ```bash
-./panda build franka_learning_demos
+pixi run build franka_learning_demos
 export ROS_DOMAIN_ID=172
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 run franka_learning_demos circle_real --ros-args \
@@ -216,13 +216,13 @@ MoveIt 2.12.4 的笛卡尔路径服务执行时间参数化。本例还检查返
 这两项指标都基于关节反馈和机器人模型，外部测得的绝对定位精度需要独立测量。
 
 记录结束自动保存数据、指标和数值报告；论文绘图在离线阶段进行。
-在宿主机仓库根目录统一分析并生成图表：
+在仓库根目录统一分析并生成图表：
 
 ```bash
-./panda analyze circle experiments/circle/real/你的结果目录
+pixi run analyze circle experiments/circle/real/<你的结果目录>
 ```
 
-只计算指标可添加 `--no-plots`（或使用 `pixi run report <实验目录>`）。输入也可以是旧版平铺日志或新版 `data/` 目录。
+只计算指标不绘图可使用 `pixi run report experiments/circle/real/<你的结果目录>`。输入也可以是旧版平铺日志或新版 `data/` 目录。
 分析不会改写原始数据。依赖安装、目录规范和 Git 管理方式见[实验记录说明](../../docs/guides/experiments.md)。
 
 ## 你接下来亲自做的三个实验
@@ -250,8 +250,8 @@ RMSE、最大误差和你对差异的解释，即可作为第一次学习成果�
 ## 开发检查
 
 ```bash
-./panda run -m pytest -q packages/franka_learning_demos/test tools/tests
-./panda verify circle
+pixi run test-ros
+pixi run verify circle
 ```
 
 仿真集成检查覆盖关节准备运动、从实际到位姿态画圆、只规划、碰撞阻断拒绝执行、无效半径和非仿真时间拒绝。
@@ -260,7 +260,7 @@ RMSE、最大误差和你对差异的解释，即可作为第一次学习成果�
 
 ```bash
 xvfb-run -a -s '-screen 0 1600x1000x24' env LIBGL_ALWAYS_SOFTWARE=1 \
-  ./panda verify circle --gui --screenshot --circle-only
+  pixi run verify circle --gui --screenshot --circle-only
 ```
 
 参考：[MoveIt 接口教程](https://moveit.picknik.ai/main/doc/examples/move_group_interface/move_group_interface_tutorial.html)、

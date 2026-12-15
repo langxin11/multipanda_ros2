@@ -83,10 +83,11 @@ nav:
       - English Overview: en.md
       - 变更日志: changelog.md
   - 实操指南:
-      - 安装、多环境与排障: guides/installation.md
+      - 安装与环境配置（Pixi）: guides/installation.md
       - 真机单臂操作与安全: guides/real-robot.md
       - 触觉夹爪 + D435i 实操: guides/real-tactile-panda.md
       - 实验记录、分析与绘图: guides/experiments.md
+      - 备选环境（原生 / Docker）: guides/fallback-environments.md
   - 开发教程:
       - 圆轨迹规划与分析: tutorials/circle-demo.md
       - 自定义控制器: tutorials/custom-controllers.md

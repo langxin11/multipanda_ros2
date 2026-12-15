@@ -36,6 +36,7 @@ PAGE_MAP: dict[str, str] = {
     "docs/guides/real-robot.md": "guides/real-robot.md",
     "docs/guides/real-tactile-panda.md": "guides/real-tactile-panda.md",
     "docs/guides/experiments.md": "guides/experiments.md",
+    "docs/guides/fallback-environments.md": "guides/fallback-environments.md",
     "packages/franka_learning_demos/README.md": "tutorials/circle-demo.md",
     "packages/franka_example_controllers/README.md": "tutorials/custom-controllers.md",
     "packages/franka_multi_mode_controller/panda_motion_generators/README.md": (

@@ -81,6 +81,8 @@ demo = { cmd = "./panda demo circle", description = "Run the MuJoCo circle demo"
 verify = { cmd = "./panda verify", description = "Run mock or MuJoCo integration tests" }
 test-tactile = { cmd = "./tools/verify/tactile_offline --check", description = "Check the tactile setup with mock hardware in an isolated network" }
 analyze = { cmd = "./panda analyze", description = "Analyze a circle or switch experiment" }
+status = { cmd = "./panda status", description = "Show single-arm controller, controllet, and robot state" }
+ctl = { cmd = "./panda ctl", description = "Switch single-arm modes, tune stiffness, or record switches" }
 
 [tasks.test-ros]
 description = "Test the tools and circle demo in the built Jazzy workspace"
@@ -115,6 +117,14 @@ cmd = [
 [feature.offline.tasks.report]
 description = "Recompute a numerical circle report without ROS or plotting libraries"
 cmd = "python -m franka_learning_demos.report --no-plots"
+
+[feature.offline.tasks.docs]
+description = "Build and serve the documentation site with live reload"
+cmd = "python tools/docs/build_site.py serve"
+
+[feature.offline.tasks.docs-build]
+description = "Build the static documentation site in strict mode"
+cmd = "python tools/docs/build_site.py build --strict"
 
 [environments]
 offline = { features = ["offline"], no-default-feature = true }

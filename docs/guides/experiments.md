@@ -29,12 +29,10 @@ experiments/circle/{sim,real}/日期-时间-微秒/
 `output_dir` 指定的是本次实验的根目录，必须尚不存在；其下自动创建 `data/`。
 
 记录结束立即保存原始数据、数值分析和报告。生成论文图使用同一个离线入口，
-无需启动 ROS、MoveIt 或机械臂。在**宿主机仓库根目录**执行：
+无需启动 ROS、MoveIt 或机械臂。在**仓库根目录**执行：
 
 ```bash
 pixi run analyze circle experiments/circle/sim/<实验目录>
-# 或在原生环境中：
-./panda analyze circle experiments/circle/sim/<实验目录>
 ```
 
 需要 `~/Workspace/tools/maniplot`（或 `~/maniplot`）中的 maniplot 库，以及宋体或 `fonts-arphic-uming`。
@@ -42,12 +40,10 @@ pixi run analyze circle experiments/circle/sim/<实验目录>
 
 ```bash
 pixi run report experiments/circle/sim/<实验目录>
-# 或：
-./panda analyze circle experiments/circle/sim/<实验目录> --no-plots
 ```
 
-ROS 入口 `ros2 run franka_learning_demos analyze_circle 实验目录` 使用同一实现。
-ROS 入口绘图时也需要上述绘图库、字体及兼容的 Matplotlib；推荐使用宿主机 `./panda analyze circle` 入口。
+ROS 入口 `pixi run ros2 run franka_learning_demos analyze_circle <实验目录>` 使用同一实现，
+推荐使用上述 `pixi run analyze circle` / `pixi run report` 入口。
 旧版平铺的 `log/panda-circle*/日期-时间/` 可以直接作为输入，分析结果写到该目录的
 `analysis/`、`figures/` 和 `report.md`，不会改写旧 CSV 或 `summary.json`。
 也可传入新版的 `data/` 目录，输出会自动回到其所属实验目录。
@@ -64,7 +60,7 @@ ROS 入口绘图时也需要上述绘图库、字体及兼容的 Matplotlib；�
 ## 单臂模式切换
 
 [只读记录流程](real-tactile-panda.md#63-只读记录一次模式切换)使用
-`./panda ctl record-switch` 观察单次外部切换。每次运行在
+`pixi run ctl record-switch` 观察单次外部切换。每次运行在
 `experiments/mode_switch/时间戳/` 下生成以下文件。
 
 | 文件 | 内容 |
@@ -74,10 +70,10 @@ ROS 入口绘图时也需要上述绘图库、字体及兼容的 Matplotlib；�
 | `analysis/metrics.json` | 模式序列、时间区间、采样质量、复核原因、分阶段峰值及七轴明细 |
 | `report.md` | 中文报告，关节指标取七轴中最大的绝对值 |
 
-在宿主机仓库根目录用 Python 3.10 及以上版本重算，只需要标准库。将时间戳替换为记录目录名。
+在仓库根目录重算报告（将时间戳替换为记录目录名）：
 
 ```bash
-./panda analyze switch experiments/mode_switch/时间戳
+pixi run analyze switch experiments/mode_switch/时间戳
 ```
 
 记录器每 0.2 秒查询一次控制器，在多模式控制器激活时再查询 Panda 当前的阻抗模式。

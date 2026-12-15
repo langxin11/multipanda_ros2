@@ -2,13 +2,13 @@
 
 这些 C++ 例程通过 ROS action 生成关节或笛卡尔运动，配合
 [多模式控制器](../../../docs/chapters/franka_multi_mode_controller.md)使用。
-环境和完整构建步骤见[安装与环境配置指南](../../../docs/guides/installation.md)。
-下列命令默认在仓库根目录的 `pixi shell`（或 `./panda shell`）中运行，所有终端使用相同 `ROS_DOMAIN_ID`。
+环境和完整构建步骤见[安装与环境配置（Pixi）](../../../docs/guides/installation.md)。
+下列命令默认在仓库根目录进入 `pixi shell` 后运行，所有终端使用相同 `ROS_DOMAIN_ID`。
 
 ## 构建与接口
 
 ```bash
-./panda build panda_motion_generator_msgs panda_motion_generators
+pixi run build panda_motion_generator_msgs panda_motion_generators
 ros2 pkg executables panda_motion_generators
 ```
 

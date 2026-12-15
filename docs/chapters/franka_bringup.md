@@ -1,9 +1,9 @@
 # franka_bringup
 
 This chapter describes the Ubuntu 24.04 / ROS 2 Jazzy branch. Complete the
-[installation guide](../guides/installation.md) first. Commands below assume an
-activated workspace shell (`pixi shell`, `./panda shell`, or Docker with
-`source install/setup.bash`).
+[Pixi installation guide](../guides/installation.md) first. Commands below assume an
+activated `pixi shell` workspace (see [fallback environments](../guides/fallback-environments.md)
+if using native Jazzy or Docker).
 
 ## Launch files and controller configurations
 

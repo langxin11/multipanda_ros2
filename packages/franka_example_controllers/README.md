@@ -1,10 +1,9 @@
 # 自定义 Franka 控制器（ROS 2 Jazzy）
 
-先按[安装与环境配置指南](../../docs/guides/installation.md)完成 Ubuntu 24.04 / Jazzy 环境和工作区构建。
-以下命令默认在仓库根目录的 `pixi shell`（或 `./panda shell`）中执行。
+先按[安装与环境配置（Pixi）](../../docs/guides/installation.md)完成工作区构建。
+以下命令默认在仓库根目录进入 `pixi shell` 后执行。
 
-Pixi 默认环境与 Docker 镜像均已包含 `rqt_controller_manager`；原生 Jazzy 环境如缺少该工具，可安装
-`ros-jazzy-rqt-controller-manager`。查看当前控制器也可以使用：
+Pixi 默认环境已包含 `rqt_controller_manager`。查看当前控制器也可以使用：
 
 ```bash
 ros2 control list_controllers
@@ -82,11 +81,11 @@ my_controller:
 5. 构建并重新加载工作区。修改启动配置后也需要重新构建 `franka_bringup`：
 
 ```bash
-./panda build franka_example_controllers franka_bringup
-ros2 launch franka_bringup franka_sim.launch.py unpause:=true
+pixi run build franka_example_controllers franka_bringup
+pixi run ros2 launch franka_bringup franka_sim.launch.py unpause:=true
 ```
 
-在第二个已激活工作区的终端（新开 `pixi shell` 或 `./panda shell`）中，先把新控制器加载为 inactive：
+在第二个终端运行 `pixi shell`，先把新控制器加载为 inactive：
 
 ```bash
 ros2 run controller_manager spawner my_controller --inactive \

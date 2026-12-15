@@ -36,6 +36,18 @@ NON_DOCKER_BANNED_PATTERNS = (
     "./src/tools/env/build_jazzy",
 )
 
+PRIMARY_DOC_LEGACY_CLI_PATTERNS = (
+    "./panda setup",
+    "./panda build",
+    "./panda sim",
+    "./panda demo",
+    "./panda shell",
+    "./panda status",
+    "./panda ctl",
+    "./panda analyze",
+    "./panda ros2",
+)
+
 
 def repo_markdown_files() -> list[Path]:
     """收集主仓库维护的所有 Markdown 文档（不含子模块和构建产物）。"""
@@ -94,6 +106,7 @@ class DocsIntegrityTests(unittest.TestCase):
             "CHANGELOG.md",
             "docs/main.md",
             "docs/guides/installation.md",
+            "docs/guides/fallback-environments.md",
             "docs/guides/real-robot.md",
             "docs/guides/real-tactile-panda.md",
             "docs/guides/experiments.md",
@@ -154,10 +167,14 @@ class DocsIntegrityTests(unittest.TestCase):
             for pattern in ALWAYS_BANNED_PATTERNS:
                 if pattern in text:
                     violations.append(f"{rel}: 包含已废弃路径/名称 {pattern!r}")
-            if rel != "docs/guides/installation.md":
+            if rel != "docs/guides/fallback-environments.md":
                 for pattern in NON_DOCKER_BANNED_PATTERNS:
                     if pattern in text:
                         violations.append(f"{rel}: 包含仅限旧 Docker 环境的命令/路径 {pattern!r}")
+            if rel not in ("docs/guides/fallback-environments.md", "docs/validation/README.md"):
+                for pattern in PRIMARY_DOC_LEGACY_CLI_PATTERNS:
+                    if pattern in text:
+                        violations.append(f"{rel}: 主文档应统一使用 pixi run / pixi shell，勿写 {pattern!r}")
         self.assertEqual(violations, [], "\n".join(violations))
 
     def test_all_packages_indexed_in_docs_main(self) -> None:

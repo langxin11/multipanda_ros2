@@ -12,7 +12,8 @@ Primary capabilities:
 
 ## Task guides (zh-CN)
 
-- **Setup, Pixi/Native/Docker, GPU & patches**: [docs/guides/installation.md](guides/installation.md)
+- **Pixi setup, GPU, patches & docs preview**: [docs/guides/installation.md](guides/installation.md)
+- **Fallback environments (native Ubuntu / Docker)**: [docs/guides/fallback-environments.md](guides/fallback-environments.md)
 - **Real Panda safety & control SOP**: [docs/guides/real-robot.md](guides/real-robot.md) · [tactile gripper + D435i](guides/real-tactile-panda.md)
 - **Experiments, metrics & plotting**: [docs/guides/experiments.md](guides/experiments.md)
 - **Jazzy validation baseline & history**: [docs/validation/README.md](validation/README.md)

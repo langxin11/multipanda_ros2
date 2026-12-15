@@ -6,11 +6,11 @@
 
 ## 当前基线与自动验证入口
 
-当前分支默认面向 **Ubuntu 24.04 x86_64 / ROS 2 Jazzy（Pixi + RoboStack，Python 3.12）**，锁定 `libfranka 0.9.2`、`MuJoCo 4.1.0`、`ros2_control 4.49.0` 与 `ros2_controllers 4.43.0`（完整依赖表见[安装与环境配置指南](../guides/installation.md#51-核心依赖与版本)）。
+当前分支默认面向 **Ubuntu 24.04 x86_64 / ROS 2 Jazzy（Pixi + RoboStack，Python 3.12）**，锁定 `libfranka 0.9.2`、`MuJoCo 4.1.0`、`ros2_control 4.49.0` 与 `ros2_controllers 4.43.0`（完整依赖表见[安装与环境配置（Pixi）](../guides/installation.md#41-核心依赖与版本)）。
 
 自动验证脚本会自行启动 mock 硬件或 MuJoCo，使用独立 ROS 域与本机发现范围（不连接真实 Panda）：
 
-| 检查项 | Pixi 命令（推荐） | 说明 |
+| 检查项 | 命令 | 说明 |
 |---|---|---|
 | 离线工具、运动学、记录与文档检查 | `pixi run test` | 无需 ROS 工作区，使用 `offline` 环境 |
 | 工具与画圆演示 pytest | `pixi run test-ros` | 运行 `packages/franka_learning_demos/test` 与 `tools/tests` |
@@ -19,15 +19,16 @@
 | 单双臂 mock / MuJoCo / MoveIt 回归 | `pixi run verify --strict-shutdown` | 可用 `--scenario single` / `moveit_dual` 等单独复测 |
 | 画圆、规划与异常场景回归 | `pixi run verify circle` | 覆盖准备运动、碰撞阻断、无效半径与非仿真时间拒绝 |
 
-- 原生工作区可在仓库根目录使用对应的 `./panda verify`、`./panda verify --scenario single` 和 `./panda verify circle`；URDF 测试可在 `./panda shell` 中进入 `.jazzy_ws` 后运行 `colcon test --packages-select franka_description --ctest-args -R urdf_tests && colcon test-result --verbose`。
 - 验证报告与完整启动日志默认写入工作区或运行目录下的 `log/jazzy-verification/`。
 - 结果 JSON 中 `passed` 表示功能检查结果，`shutdown_clean` 单独记录关闭状态；开启 `--strict-shutdown` 时，子节点关闭异常也会使验证返回失败。
 - 无显示器环境下如需检查图形窗口，可在支持软件渲染的环境中执行：
 
 ```bash
 xvfb-run -a -s '-screen 0 1600x1200x24' env LIBGL_ALWAYS_SOFTWARE=1 \
-  ./panda verify --scenario single --gui --output log/jazzy-gui-verification
+  pixi run verify --scenario single --gui --output log/jazzy-gui-verification
 ```
+
+> 如需在备选的原生 Jazzy 或 Docker 环境中运行验证，见[备选环境说明](../guides/fallback-environments.md)。
 
 ---
 
