@@ -126,7 +126,7 @@ def generate_launch_description():
         ('waypoints', '', 'Number of circle segments, 20 to 720'),
         ('velocity_scale', '', 'Joint velocity scaling, 0.01 to 0.3'),
         ('acceleration_scale', '', 'Joint acceleration scaling, 0.01 to 0.3'),
-        ('domain_id', '181', 'Dedicated ROS domain for this simulation session'),
+        ('domain_id', '81', 'Dedicated ROS domain for this simulation session'),
         ('output_dir', str(default_run_directory()),
          'New output directory; an existing directory is never overwritten'),
     ]

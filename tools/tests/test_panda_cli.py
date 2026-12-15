@@ -41,7 +41,7 @@ class PandaCLI(unittest.TestCase):
             for moveit in (False, True):
                 flags = (['--dual'] if dual else []) + (['--moveit'] if moveit else [])
                 result = self.cli('sim', '--headless', *flags)
-                self.assertIn('ROS_DOMAIN_ID=181', result[0])
+                self.assertIn('ROS_DOMAIN_ID=81', result[0])
                 prefix = 'dual_' if dual else ''
                 self.assertIn(f'sim_{prefix}moveit.launch.py' if moveit
                               else f'{prefix}franka_sim.launch.py', result)

@@ -153,7 +153,7 @@ rclpy.shutdown()
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[2] / 'experiments/validation/circle' / datetime.now().strftime('%Y%m%d-%H%M%S'))
-    parser.add_argument('--domain-id', type=int, default=183)
+    parser.add_argument('--domain-id', type=int, default=93)
     parser.add_argument('--gui', action='store_true')
     parser.add_argument('--circle-only', action='store_true', help='Run only the motion/display check')
     parser.add_argument('--screenshot', action='store_true', help='Capture the test display; use with Xvfb and --gui')

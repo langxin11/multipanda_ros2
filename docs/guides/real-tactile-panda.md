@@ -2,7 +2,7 @@
 
 本指南面向装配了 **DM4310 曲柄滑块自适应触觉夹爪**（双侧 `pts_2_0`）与**机载眼在手上 RealSense D435i** 的真实 Franka Panda 机械臂（ROS 2 Jazzy / `libfranka 0.9.2`）。通用前置条件与安全规范见[真机操作与安全指南](real-robot.md)。
 
-> 以下命令默认在仓库根目录进入 `pixi shell` 后执行（也可在仓库根目录直接使用 `pixi run status`、`pixi run ctl ...`）；同一会话的所有终端使用相同的 `ROS_DOMAIN_ID`（下文以 `172` 为例）和 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`。
+> 以下命令默认在仓库根目录进入 `pixi shell` 后执行（也可在仓库根目录直接使用 `pixi run status`、`pixi run ctl ...`）；同一会话的所有终端使用相同的 `ROS_DOMAIN_ID`（下文以 `72` 为例，位于跨平台安全的 `0–101` 区间）和 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`。
 
 ---
 
@@ -11,7 +11,7 @@
 在连接真机执行运动前，先用只读入口核对 URDF 中的夹爪开合方向与 D435i 安装方向是否与实物一致（默认 `gripper_yaw = +π/4 = +45°` 绕 `panda_link8` Z 轴）：
 
 ```bash
-export ROS_DOMAIN_ID=172
+export ROS_DOMAIN_ID=72
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch franka_bringup franka_read_only.launch.py \
   robot_ip:=172.16.1.2 gripper_type:=adaptive_tactile
@@ -60,7 +60,7 @@ ros2 launch franka_bringup panda_d435i_rviz.launch.py robot_ip:=172.16.1.2
 ### 3.1 启动 MoveIt（默认安全态：控制器 `inactive`，保留 Desk 参数）
 
 ```bash
-export ROS_DOMAIN_ID=172
+export ROS_DOMAIN_ID=72
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch franka_moveit_config tactile_panda_moveit.launch.py robot_ip:=172.16.1.2
 ```
@@ -73,7 +73,7 @@ ros2 launch franka_moveit_config tactile_panda_moveit.launch.py robot_ip:=172.16
 确认工作空间清空、物理急停按钮在手边可立即拍下后，在同域另一终端激活轨迹控制器：
 
 ```bash
-export ROS_DOMAIN_ID=172
+export ROS_DOMAIN_ID=72
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 control set_controller_state panda_arm_controller active
 ```
@@ -92,7 +92,7 @@ ros2 control set_controller_state panda_arm_controller inactive
 建议在单独终端启动 RealSense D435i 驱动，避免重启 MoveIt 时反复重启相机；使用相同的 `ROS_DOMAIN_ID` 即可在 RViz 中勾选开启 `D435i PointCloud2` / `D435i Color Image`：
 
 ```bash
-export ROS_DOMAIN_ID=172
+export ROS_DOMAIN_ID=72
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch franka_bringup d435i.launch.py
 ```
@@ -141,7 +141,7 @@ ros2 run franka_moveit_config publish_workspace_scene.py --clear
 在保持同 `ROS_DOMAIN_ID` 下使用 `pixi run status` 与 `pixi run ctl`（实现见 [panda_ctl.py](../../tools/ctl/panda_ctl.py)）：
 
 ```bash
-export ROS_DOMAIN_ID=172
+export ROS_DOMAIN_ID=72
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 
 # 1. 查看当前控制器、活跃 controllet、关节角、O_T_EE 与错误状态
@@ -174,7 +174,7 @@ pixi run ctl recover
 在已经启动上述单臂 MoveIt 会话、两个运动控制器均已加载且状态广播正常时，在另一个终端运行：
 
 ```bash
-export ROS_DOMAIN_ID=172
+export ROS_DOMAIN_ID=72
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 pixi run ctl record-switch --expect cartesian-impedance
 ```

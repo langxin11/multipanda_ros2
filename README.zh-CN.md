@@ -49,8 +49,8 @@ pixi run demo --headless
 | 状态查看与单臂模式切换 | `pixi run status` · `pixi run ctl --help` |
 | 本地文档网站预览（热重载） | `pixi run docs` |
 
-> `sim` 与 `demo` 默认使用 `ROS_DOMAIN_ID=181` 和 `LOCALHOST` 发现范围（每次只运行一个，可用 `PANDA_SIM_DOMAIN_ID` 覆盖）。从另一终端访问仿真会话时需显式指定相同环境变量，例如：
-> `ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run ros2 topic list`。
+> `sim` 与 `demo` 默认使用 `ROS_DOMAIN_ID=81` 和 `LOCALHOST` 发现范围（每次只运行一个，可用 `PANDA_SIM_DOMAIN_ID` 覆盖）。从另一终端访问仿真会话时需显式指定相同环境变量，例如：
+> `ROS_DOMAIN_ID=81 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run ros2 topic list`。
 
 ---
 

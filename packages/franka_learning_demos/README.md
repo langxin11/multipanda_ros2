@@ -73,11 +73,11 @@ pixi run ros2 launch franka_learning_demos circle.launch.py plan_only:=true \
 直接使用 `ros2 launch` 时，省略 `config_file` 会读取安装目录的 YAML。显式传入的
 `radius`、`waypoints`、`velocity_scale` 和 `acceleration_scale` 会覆盖该次运行的 YAML 值。
 
-默认使用独立的 `ROS_DOMAIN_ID=181` 和 `LOCALHOST` 发现范围。
+默认使用独立的 `ROS_DOMAIN_ID=81` 和 `LOCALHOST` 发现范围。
 同一 ROS 域中不要再启动另一套 bringup 或 MoveIt。可以从另一个终端查看本次会话。
 
 ```bash
-ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run ros2 topic list
+ROS_DOMAIN_ID=81 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run ros2 topic list
 ```
 
 每次运行的结果保存在源码仓库的 `experiments/circle/sim/日期-时间-微秒/`，
@@ -90,12 +90,12 @@ ROS_DOMAIN_ID=181 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run ros2 topic li
 真机入口面向单臂 Panda，沿用[真机 MoveIt 会话](../../docs/guides/real-robot.md#2-真机-moveit-控制入口推荐)（也支持已加载夹爪/工具的真机 MoveIt 会话，如 `tactile_panda_moveit.launch.py`）。
 请确保 MoveIt 模型及 Franka Desk 末端负载配置与现场实物一致；圆轨迹与记录仍以法兰 `panda_link8` 为观察点，MoveIt 会按当前完整模型做碰撞检查。它通过 FCI 会话已有的 ROS 接口工作。
 
-在仓库根目录的 `pixi shell` 中构建并运行；若真机 MoveIt 已在另一终端启动，使用相同的 ROS 域和发现范围（以下以域 `172` 为例）。
+在仓库根目录的 `pixi shell` 中构建并运行；若真机 MoveIt 已在另一终端启动，使用相同的 ROS 域和发现范围（以下以域 `72` 为例）。
 实验参数集中在 [config/circle_real.yaml](config/circle_real.yaml)，每项包含中文注释、单位和范围。
 
 ```bash
 pixi run build franka_learning_demos
-export ROS_DOMAIN_ID=172
+export ROS_DOMAIN_ID=72
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 run franka_learning_demos circle_real --ros-args \
   --params-file packages/franka_learning_demos/config/circle_real.yaml

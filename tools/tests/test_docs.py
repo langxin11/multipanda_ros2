@@ -20,6 +20,7 @@ def _load_build_site_module():
 INLINE_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 REF_DEF_RE = re.compile(r"^\[([^\]]+)\]:\s*(\S+)", re.MULTILINE)
 CODE_SPAN_RE = re.compile(r"`[^`]*`")
+DOMAIN_ID_RE = re.compile(r"ROS_DOMAIN_ID=(\d+)")
 
 ALWAYS_BANNED_PATTERNS = (
     "/home/developer/multipanda_ws",
@@ -175,6 +176,12 @@ class DocsIntegrityTests(unittest.TestCase):
                 for pattern in PRIMARY_DOC_LEGACY_CLI_PATTERNS:
                     if pattern in text:
                         violations.append(f"{rel}: 主文档应统一使用 pixi run / pixi shell，勿写 {pattern!r}")
+                for match in DOMAIN_ID_RE.finditer(text):
+                    domain = int(match.group(1))
+                    if 102 <= domain <= 214:
+                        violations.append(
+                            f"{rel}: ROS_DOMAIN_ID={domain} 落入 Linux 临时端口区间，请改用 0-101"
+                        )
         self.assertEqual(violations, [], "\n".join(violations))
 
     def test_all_packages_indexed_in_docs_main(self) -> None:

@@ -18,12 +18,12 @@
 首次连接真机建议先使用只读入口。它以约 30 Hz 读取 FCI 状态，发布七关节 `/joint_states` 并由 `robot_state_publisher` 生成 TF，在 RViz 中显示无夹爪模型。它不加载 `controller_manager`、运动控制器或夹爪节点，也不写入阻抗、碰撞阈值或负载参数。
 
 ```bash
-export ROS_DOMAIN_ID=172
+export ROS_DOMAIN_ID=72
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch franka_bringup franka_read_only.launch.py robot_ip:=172.16.1.2
 ```
 
-- 按实际设备替换 `robot_ip`。示例使用 `ROS_DOMAIN_ID=172` 与默认仿真域（181）隔离；无桌面环境可加 `use_rviz:=false`。
+- 按实际设备替换 `robot_ip`。示例使用 `ROS_DOMAIN_ID=72`（位于跨平台安全的 `0–101` 区间）与默认仿真域（`81`）隔离；无桌面环境可加 `use_rviz:=false`。
 - 在同域另一终端检查关节反馈：
 
 ```bash
@@ -40,7 +40,7 @@ ros2 topic echo /joint_states --once
 先关闭上面的只读会话，再启动单臂无夹爪 MoveIt：
 
 ```bash
-export ROS_DOMAIN_ID=172
+export ROS_DOMAIN_ID=72
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch franka_moveit_config moveit.launch.py \
   robot_ip:=172.16.1.2 load_gripper:=false
@@ -54,7 +54,7 @@ ros2 launch franka_moveit_config moveit.launch.py \
 2. 在同域另一终端激活轨迹控制器（激活即进入姿态保持控制）：
 
 ```bash
-export ROS_DOMAIN_ID=172
+export ROS_DOMAIN_ID=72
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 control set_controller_state panda_arm_controller active
 ```

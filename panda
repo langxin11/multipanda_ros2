@@ -13,7 +13,7 @@ usage() {
   doctor                          检查依赖和已安装的启动、画圆代码，不启动节点
   build [包名 ...]                全量增量编译或编译指定包及依赖
   sim [--gpu] [--dual] [--moveit] [--headless] [--verbose]  启动独立 MuJoCo 仿真
-  demo circle [--gpu] [--headless] [--verbose]    单臂仿真画圆，默认在 ROS 域 181
+  demo circle [--gpu] [--headless] [--verbose]    单臂仿真画圆，默认在 ROS 域 81
                                   --gpu 要求原生硬件渲染，--verbose 显示 MuJoCo 调试日志
   verify [circle] [验证参数 ...]  mock / MuJoCo 回归测试（circle 验证画圆演示）
   analyze <circle|switch> <参数>  离线分析画圆或模式切换记录，不依赖 ROS 工作区
@@ -203,7 +203,7 @@ case "$action" in
                 --headless) opts+=(headless:=true no_render:=true use_rviz:=false) ;;
             esac
         done
-        export ROS_DOMAIN_ID="${PANDA_SIM_DOMAIN_ID:-181}" ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+        export ROS_DOMAIN_ID="${PANDA_SIM_DOMAIN_ID:-81}" ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
         echo "MuJoCo 仿真 | ROS_DOMAIN_ID=$ROS_DOMAIN_ID | LOCALHOST"
         if $moveit; then
             exec ros2 launch "${launch_opts[@]}" franka_moveit_config "sim_${dual}moveit.launch.py" "${opts[@]}"

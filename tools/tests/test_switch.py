@@ -187,7 +187,7 @@ def test_ros_read_only_capture(tmp_path, monkeypatch, scenario):
     from multi_mode_control_msgs.srv import GetControllers
 
     monkeypatch.setenv('ROS_AUTOMATIC_DISCOVERY_RANGE', 'OFF')
-    monkeypatch.setenv('ROS_DOMAIN_ID', '216')
+    monkeypatch.setenv('ROS_DOMAIN_ID', '97')
     monkeypatch.setattr(
         record_switch, '__file__', str(tmp_path / 'tools' / 'ctl' / 'record_switch.py')
     )

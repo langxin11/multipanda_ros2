@@ -343,7 +343,7 @@ def main():
     parser.add_argument('--scenario', choices=['fake', 'fake_dual', 'single', 'dual', 'moveit', 'moveit_dual', 'all'], default='all')
     parser.add_argument('--gui', action='store_true', help='在当前 DISPLAY 中打开 MuJoCo/RViz 窗口')
     parser.add_argument('--output', default='log/jazzy-verification')
-    parser.add_argument('--domain-id', type=int, default=171)
+    parser.add_argument('--domain-id', type=int, default=91)
     parser.add_argument('--strict-shutdown', action='store_true',
                         help='子节点退出异常也视为测试失败')
     args = parser.parse_args()
