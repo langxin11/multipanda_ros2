@@ -23,7 +23,7 @@ pixi run demo --headless
 
 - `pixi run setup` prepares submodules, verifies pinned MuJoCo 4.1.0 and DQ Robotics archives, builds the workspace under `.pixi_ws/`, and runs `doctor`. `packages/garmi_packages` is excluded from default Pixi builds.
 - Use `pixi run build` after source changes, `pixi shell` for an interactive workspace shell (`ros2`), `pixi run status` / `pixi run ctl` for single-arm mode control, and `pixi run docs` for live local documentation preview. Keep other ROS installations out of `pixi shell`.
-- Regression checks: `pixi run test` (offline), `pixi run test-ros`, `pixi run test-colcon`, `pixi run test-tactile`, `pixi run verify --strict-shutdown`, and `pixi run verify circle`.
+- Automated checks: `pixi run test` (offline), `pixi run test-ros`, `pixi run test-colcon`, `pixi run test-tactile`, `pixi run verify --strict-shutdown`, and `pixi run verify circle`.
 
 Fallback **native Ubuntu 24.04** and **Docker** workflows remain available in [docs/guides/fallback-environments.md](docs/guides/fallback-environments.md).
 

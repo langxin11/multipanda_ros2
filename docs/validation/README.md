@@ -16,8 +16,8 @@
 | 工具与画圆演示 pytest | `pixi run test-ros` | 运行 `packages/franka_learning_demos/test` 与 `tools/tests` |
 | 模型、控制器工厂与规划场景测试 | `pixi run test-colcon` | 覆盖 URDF/SRDF、关节读取、控制工厂与仿真/工作台场景 |
 | 触觉夹爪虚拟硬件检查 | `pixi run test-tactile` | 隔离网络命名空间下的 mock 硬件与配置检查 |
-| 单双臂 mock / MuJoCo / MoveIt 回归 | `pixi run verify --strict-shutdown` | 可用 `--scenario single` / `moveit_dual` 等单独复测 |
-| 画圆、规划与异常场景回归 | `pixi run verify circle` | 覆盖准备运动、碰撞阻断、无效半径与非仿真时间拒绝 |
+| 单双臂 mock / MuJoCo / MoveIt 自动验证 | `pixi run verify --strict-shutdown` | 可用 `--scenario single` / `moveit_dual` 等单独复测 |
+| 画圆、规划与异常场景自动验证 | `pixi run verify circle` | 覆盖准备运动、碰撞阻断、无效半径与非仿真时间拒绝 |
 
 - 验证报告与完整启动日志默认写入工作区或运行目录下的 `log/jazzy-verification/`。
 - 结果 JSON 中 `passed` 表示功能检查结果，`shutdown_clean` 单独记录关闭状态；开启 `--strict-shutdown` 时，子节点关闭异常也会使验证返回失败。
@@ -61,7 +61,7 @@ xvfb-run -a -s '-screen 0 1600x1200x24' env LIBGL_ALWAYS_SOFTWARE=1 \
 
 ---
 
-### 初轮 Jazzy 迁移与容器回归（2026-11-04）
+### 初轮 Jazzy 迁移与容器自动验证（2026-11-04）
 
 基于原 `humble` 分支 `44076f1` 在 x86_64 Docker 容器中完成迁移验证。
 
@@ -97,20 +97,20 @@ xvfb-run -a -s '-screen 0 1600x1200x24' env LIBGL_ALWAYS_SOFTWARE=1 \
 
 #### 关闭状态与已知问题
 
-初轮功能检查通过但存在子节点关闭异常；提交前回归的 6 个场景均功能通过且正常关闭：
+初轮功能检查通过但存在子节点关闭异常；提交前复测的 6 个场景均功能通过且正常关闭：
 
 - 已修复本项目 MuJoCo 控制器资源释放顺序、`RobotSim` 缺失析构函数以及仿真模型数组释放方式，MuJoCo 服务器可正常退出。
 - 实测 MoveIt 2.12.4 在关闭时发生 `TrajectoryExecutionManager` / `CallbackGroup` 析构崩溃；本分支在 `move_group` 进程保留 Simple Controller Manager 插件至退出以规避该崩溃（上游相似报告：[MoveIt #1597](https://github.com/moveit/moveit2/issues/1597)、[MoveIt #3721](https://github.com/moveit/moveit2/issues/3721)）。
 - 发行版提供的 `joint_state_publisher`、`rosapi_node` 在收到关闭信号时仍偶发 rclpy 异常并以 1 退出，未修改系统 ROS 包掩盖该问题。
 
-#### 提交前回归（2026-11-04）
+#### 提交前自动验证（2026-11-04）
 
 在独立验证容器中针对提交前代码复测（未连接真机）：
 
 - 全工作区 28 个包构建通过（约 1 分 15 秒）；URDF 测试汇总 7 项全部通过。
 - mock 单/双臂、MuJoCo 单/双臂、MoveIt 单/双臂 6 个场景全部通过且 `shutdown_clean` 均为 `true`。
 - 干净导出的 MuJoCo 子模块应用补丁后与修改文件逐字节一致，反向补丁检查通过。
-- 机器可读结果：[提交前回归](./jazzy-precommit-results.json)。
+- 机器可读结果：[提交前自动验证](./jazzy-precommit-results.json)。
 
 ### 真机只读补充验证（2026-11-04）
 

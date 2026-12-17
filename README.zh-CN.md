@@ -40,8 +40,8 @@ pixi run demo --headless
 | 编译全量或指定包 | `pixi run build [包名]` |
 | 单臂仿真 / 双臂 MoveIt | `pixi run sim` · `pixi run sim --dual --moveit` |
 | 画圆演示（含/无界面） | `pixi run demo` · `pixi run demo --headless` |
-| 单双臂 mock / MuJoCo / MoveIt 回归 | `pixi run verify --strict-shutdown` |
-| 画圆场景回归 | `pixi run verify circle` |
+| 单双臂 mock / MuJoCo / MoveIt 自动验证 | `pixi run verify --strict-shutdown` |
+| 画圆全场景自动验证 | `pixi run verify circle` |
 | 触觉夹爪虚拟硬件检查 | `pixi run test-tactile` |
 | 工具与模型单元测试 | `pixi run test-ros` · `pixi run test-colcon` |
 | 无 ROS 离线测试 / 数值报告 | `pixi run test` · `pixi run report <实验目录>` |
