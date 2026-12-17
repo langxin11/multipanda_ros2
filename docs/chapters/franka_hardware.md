@@ -86,6 +86,16 @@ This is where you can change the gain values for the various actuators if you de
 
 The rest of the functions remain largely the same.
 
+## Choosing a command interface for new controllers
+
+> [!TIP]
+> For new controllers intended to run on both MuJoCo and real hardware, **prefer claiming the joint `effort` (torque) command interface** and implementing your control law (joint/Cartesian impedance, trajectory PD, null-space, or multi-arm coupling) on top of it.
+
+- **Best sim-to-real parity**: Both MuJoCo (with `gravcomp="1"` on Panda links) and real FCI compensate link gravity internally, so controllers send net joint torques in both environments.
+- **Avoid servo mismatch**: In simulation, joint `position` and `velocity` modes drive fixed-gain MuJoCo actuators (`kp = 100`, `kv = 10`), whereas the real robot runs `libfranka` 1 kHz position-domain smoothing and cosine braking ramps in `robot.cpp`.
+- **Cartesian control in simulation**: Direct Cartesian hardware command interfaces (`*_ee_cartesian_position` / `*_ee_cartesian_velocity`) are real-robot only. Use torque-output Cartesian impedance controllers for sim-to-real portability.
+- **Bumpless mode switching**: Switching `ros2_control` hardware command modes on real hardware requires braking and restarting the `libfranka` control loop. Keeping the hardware in `effort` mode via `MultiModeController` allows switching control laws online without stopping the robot (see [franka_multi_mode_controller](./franka_multi_mode_controller.md)).
+
 ## Other chapters
 - [Back to main](../main.md)
 - [franka_bringup](./franka_bringup.md)

@@ -30,6 +30,24 @@ ros2 control list_hardware_interfaces
   [源码模板](src/subscriber/custom_controller_template.cpp)：包含待实现的 TODO。
   模板未加入当前 `add_library`，XML 中的 `CustomController` 条目不代表已有可运行实现。
 
+## 接口选型与开发建议
+
+> [!TIP]
+> **新控制器默认推荐基于 `effort`（关节力矩）接口封装上层控制律**（例如关节阻抗、笛卡尔阻抗、轨迹 PD、零空间控制或双臂耦合控制）。仓库内的主力控制器（`JointImpedanceController`、`CartesianImpedanceController`、`MultiModeController` 及其全部子控制律，以及 MoveIt 使用的 `joint_trajectory_controller`）均采用这一模式。
+
+### 命令接口对比
+
+| 硬件命令接口 | MuJoCo 仿真 | 真机（`libfranka`） | 选型说明 |
+|---|---|---|---|
+| `joint1..7/effort`（关节力矩） | 支持 | 支持 | **推荐首选**。仿真模型连杆已开启 `gravcomp="1"`，与真机 FCI 内部重力补偿语义一致，控制器输出去除重力后的净力矩即可；Sim-to-Real 行为最接近，且支持柔顺/阻抗、力控与多臂耦合。 |
+| `joint1..7/position`、`velocity` | 支持 | 支持 | 仅适合简单位置/速度测试。仿真中由固定增益伺服执行器驱动（`kp=100` / `kv=10`），真机则由 `libfranka` 1 kHz 线程做位置域参考平滑与停机余弦刹车，二者动态响应差异较大。 |
+| 末端笛卡尔位姿 / 速度硬件接口 | **不支持** | 支持 | 仅真机可用（仿真切换会直接报错）。需要仿真与真机通用的笛卡尔控制，请写**输出关节力矩的笛卡尔阻抗控制器**。 |
+
+### 独立控制器还是 `MultiModeController` 子控制器？
+
+- **独立 `ros2_control` 控制器（本包）**：适合单一控制律、快速原型验证或独立的任务实验；参考 [joint_impedance_controller.cpp](src/subscriber/joint_impedance_controller.cpp) 或 [cartesian_impedance_controller.cpp](src/subscriber/cartesian_impedance_controller.cpp)。
+- **`MultiModeController` 子控制器**：适合需要在运行中**无停机热切换**多种控制律（如关节阻抗 ↔ 笛卡尔阻抗 ↔ 双臂耦合）的场景。因为真机切换底层硬件接口类型前必须先刹车停机，而 `MultiModeController` 始终保持在 `effort` 模式，只在内部切换力矩计算函数。开发方式见[多模式控制器文档](../../docs/chapters/franka_multi_mode_controller.md)。
+
 ## 创建控制器
 
 1. 在 `include/franka_example_controllers/subscriber/` 和 `src/subscriber/`
