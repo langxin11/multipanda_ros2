@@ -66,7 +66,9 @@ ros2 launch franka_moveit_config tactile_panda_moveit.launch.py robot_ip:=172.16
 ```
 
 - RViz 默认以 **`panda_manipulator`** 作为规划组，末端交互球位于 **`panda_gripper_tcp`**（法兰前方 `145.55 mm`），默认速度/加速度缩放为 **`0.05`**。
-- 若未同时启动 `tactile_grasp` 的夹爪状态发布节点（`panda_gripper/joint_states`），夹爪关节默认保持在 `0.0`（全开最大包络位置，保证 MoveIt 避障安全）。
+- 触觉夹爪、相机及支架的碰撞几何默认外扩 **5 mm**（`gripper_safety_distance:=0.005`，单位为米）。沿开合轴只向指背扩展，PTS 触点球保持原尺寸。MoveIt、只读显示和 D435i 预览使用相同默认值。
+- 该参数只改变 URDF 碰撞几何。切换到阻抗控制后，受力偏移可能超过 5 mm。近桌操作前请核对[工作台场景](#5-可配置工作台避障场景moveit-planning-scene)、实际指尖位置和受力偏移。
+- 未启动 `tactile_grasp` 的夹爪状态发布节点（`panda_gripper/joint_states`）时，夹爪模型默认为全开。此时模型无法反映实际指间距离。
 
 ### 3.2 现场确认与激活控制器
 
@@ -104,7 +106,9 @@ ros2 launch franka_bringup d435i.launch.py
 
 ## 5. 可配置工作台避障场景（MoveIt Planning Scene）
 
-启动 MoveIt 时可加载[单层工作台](../../packages/franka_moveit_config/config/workspace_scene.yaml)。示例桌板为 1200 × 1000 × 50 mm，顶面与 `panda_link0` 的 Z=0 对齐，底座中心距后缘 250 mm。四个共面碰撞盒在底座周围留出 300 × 200 mm 的安装区，该区域没有桌板碰撞检测。旧版下层平面 `base_floor` 默认停用。
+默认 `load_workspace_scene:=false`，启动时不会自动加入[示例工作台](../../packages/franka_moveit_config/config/workspace_scene.yaml)。示例桌板为 1200 × 1000 × 50 mm，顶面与 `panda_link0` 的 Z=0 对齐，底座中心距后缘 250 mm。四个共面碰撞盒在底座周围留出 300 × 200 mm 的安装区，该区域没有桌板碰撞检测。旧版下层平面 `base_floor` 默认停用。
+
+双侧 PTS 2.0 竖直朝下时，指体的名义碰撞盒比 `panda_gripper_tcp` 低约 14.3 mm。加上默认 5 mm 外扩，TCP 在水平桌面上方约 19.3 mm 时碰撞盒与桌面相切。该值仅适用于上述模型和姿态，真机还需考虑标定误差和受力偏移。
 
 ```bash
 ros2 launch franka_moveit_config tactile_panda_moveit.launch.py \

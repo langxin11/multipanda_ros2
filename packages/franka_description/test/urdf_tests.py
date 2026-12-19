@@ -12,8 +12,10 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 
+import xml.etree.ElementTree as ET
 from os import path
 
+import pytest
 import xacro
 from ament_index_python.packages import get_package_share_directory
 
@@ -76,6 +78,28 @@ def test_load_with_adaptive_tactile_gripper():
     assert urdf.find('panda_gripper_left_sensor_link') != -1
     assert urdf.find('panda_finger_joint') == -1
     assert urdf.find('panda_gripper_d435i_color_optical_frame') == -1
+
+
+@pytest.mark.parametrize('override, padding', [(None, 0.005), ('0.0', 0.0), ('0.003', 0.003)])
+def test_adaptive_gripper_padding(override, padding):
+    mappings = {'gripper_type': 'adaptive_tactile'}
+    if override is not None:
+        mappings['gripper_safety_distance'] = override
+    robot = ET.fromstring(xacro.process_file(panda_xacro_file_name, mappings=mappings).toxml())
+    bridge = robot.find(".//collision[@name='panda_gripper_rail_bridge_collision']/geometry/box")
+    assert [float(x) for x in bridge.get('size').split()] == pytest.approx(
+        [size + 2 * padding for size in (0.158, 0.076, 0.028)]
+    )
+    for side in ('left', 'right'):
+        sensor = robot.find(f"link[@name='panda_gripper_{side}_sensor_link']")
+        housing = sensor.find(f"collision[@name='panda_gripper_{side}_sensor_housing_collision']")
+        center = float(housing.find('origin').get('xyz').split()[2])
+        depth = float(housing.find('geometry/box').get('size').split()[2])
+        # Local +Z faces the object. Only the back of the housing expands along this axis.
+        assert center + depth / 2 == pytest.approx(0.0028)
+        assert center - depth / 2 == pytest.approx(-0.0058 - padding)
+        spheres = sensor.findall('collision/geometry/sphere')
+        assert [float(s.get('radius')) for s in spheres] == pytest.approx([0.0028] * 9)
 
 
 def test_load_with_adaptive_tactile_nominal_extrinsics():

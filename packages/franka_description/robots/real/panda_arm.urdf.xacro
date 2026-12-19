@@ -8,7 +8,7 @@
   <xacro:arg name="with_camera" default="true"/>
   <xacro:arg name="use_nominal_extrinsics" default="false"/>
   <xacro:arg name="gripper_yaw" default="${pi/4}"/>
-  <xacro:arg name="gripper_safety_distance" default="0.02"/>
+  <xacro:arg name="gripper_safety_distance" default="0.005"/>
   <xacro:arg name="robot_ip" default=""/> <!-- IP address or hostname of the robot" -->
   <xacro:arg name="use_fake_hardware" default="false"/>
   <xacro:arg name="fake_sensor_commands" default="false"/>

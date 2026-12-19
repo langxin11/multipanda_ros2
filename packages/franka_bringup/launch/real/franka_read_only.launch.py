@@ -91,6 +91,9 @@ def generate_launch_description():
         DeclareLaunchArgument('with_camera', default_value='true'),
         DeclareLaunchArgument('use_nominal_extrinsics', default_value='false'),
         DeclareLaunchArgument('gripper_yaw', default_value='0.7853981633974483'),
-        DeclareLaunchArgument('gripper_safety_distance', default_value='0.02'),
+        DeclareLaunchArgument(
+            'gripper_safety_distance', default_value='0.005',
+            description='Adaptive tactile gripper collision padding in metres',
+        ),
         OpaqueFunction(function=_launch_setup),
     ])
