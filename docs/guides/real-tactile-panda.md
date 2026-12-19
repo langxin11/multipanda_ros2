@@ -68,7 +68,19 @@ ros2 launch franka_moveit_config tactile_panda_moveit.launch.py robot_ip:=172.16
 - RViz 默认以 **`panda_manipulator`** 作为规划组，末端交互球位于 **`panda_gripper_tcp`**（法兰前方 `145.55 mm`），默认速度/加速度缩放为 **`0.05`**。
 - 触觉夹爪、相机及支架的碰撞几何默认外扩 **5 mm**（`gripper_safety_distance:=0.005`，单位为米）。沿开合轴只向指背扩展，PTS 触点球保持原尺寸。MoveIt、只读显示和 D435i 预览使用相同默认值。
 - 该参数只改变 URDF 碰撞几何。切换到阻抗控制后，受力偏移可能超过 5 mm。近桌操作前请核对[工作台场景](#5-可配置工作台避障场景moveit-planning-scene)、实际指尖位置和受力偏移。
-- 未启动 `tactile_grasp` 的夹爪状态发布节点（`panda_gripper/joint_states`）时，夹爪模型默认为全开。此时模型无法反映实际指间距离。
+
+#### 核对夹爪开度
+
+同机运行时，`tactile_grasp` 和 Panda 各自在独立终端加载自己的环境，使用相同的通信域和发现范围。真机和仿真分域运行。`tactile_grasp` 的 `force_tracking` 自动启动只读同步节点。若只启动了独立电机驱动，可在 `tactile_grasp` 根目录单独运行一次以下命令。
+
+```bash
+source scripts/env.bash
+export ROS_DOMAIN_ID=72 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+python -B -m tactile_grasp.ros.gripper_joint_states
+```
+
+- 在 Panda 终端用 `ros2 topic echo /panda_gripper/joint_states --once` 查看下一帧。驱动角和两个销轴角以弧度表示，`panda_gripper_left_finger_slide` 为单指闭合位移（米），右滑块由 URDF 自动跟随。
+- 该节点只转换有效电机反馈。未收到首帧时模型默认全开，失能后反馈可能过期，断流后 MoveIt 会保留上次开度。请直接检查夹爪话题是否更新，合并后的 `/joint_states` 仍会随机械臂持续发布。
 
 ### 3.2 现场确认与激活控制器
 
