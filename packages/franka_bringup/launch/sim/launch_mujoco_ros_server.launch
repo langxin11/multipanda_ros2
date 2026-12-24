@@ -16,6 +16,7 @@
   <arg name="valgrind_args"        default=""      description="arguments for valgrind" />
   <arg name="wait_for_xml"         default="false" description="Whether mujoco_ros should wait for an xml in the parameter server." />
   <arg name="realtime"             default="1.0"   description="Fraction of desired realtime (0,1]. -1 to run as fast as possible." />
+  <arg name="sync_sim_time"        default="false" description="Wait for in-process ROS /clock updates on each simulation step." />
   <arg name="profile"              default="false" description="Whether mujoco_ros should be profiled." />
   <arg name="num_sim_steps"        default="-1" />
   <arg name="mujoco_plugin_config" default="$(find-pkg-share mujoco_ros)/config/ros2_plugins_dummy.yaml"      description="Optionally provide the path to a yaml with plugin configurations to load." />
@@ -50,6 +51,7 @@
         <param name="modelfile"            value="$(var modelfile)" />
         <param name="wait_for_xml"         value="$(var wait_for_xml)" />
         <param name="realtime"             value="$(var realtime)" />
+        <param name="sync_sim_time"        value="$(var sync_sim_time)" />
         <param name="num_mj_threads"       value="$(var mujoco_threads)" />
         <param name="log_level"            value="$(var log_level)" />
         <param from="$(var initial_joint_states)" />
@@ -69,6 +71,7 @@
         <param name="modelfile"            value="$(var modelfile)" />
         <param name="wait_for_xml"         value="$(var wait_for_xml)" />
         <param name="realtime"             value="$(var realtime)" />
+        <param name="sync_sim_time"        value="$(var sync_sim_time)" />
         <param name="num_mj_threads"       value="$(var mujoco_threads)" />
         <param name="log_level"            value="$(var log_level)" />
         <param from="$(var initial_joint_states)" />
@@ -91,6 +94,7 @@
         <param name="modelfile"            value="$(var modelfile)" />
         <param name="wait_for_xml"         value="$(var wait_for_xml)" />
         <param name="realtime"             value="$(var realtime)" />
+        <param name="sync_sim_time"        value="$(var sync_sim_time)" />
         <param name="num_mj_threads"       value="$(var mujoco_threads)" />
         <param name="log_level"            value="$(var log_level)" />
         <param from="$(var initial_joint_states)" />
@@ -114,6 +118,7 @@
         <param name="modelfile"            value="$(var modelfile)" />
         <param name="wait_for_xml"         value="$(var wait_for_xml)" />
         <param name="realtime"             value="$(var realtime)" />
+        <param name="sync_sim_time"        value="$(var sync_sim_time)" />
         <param name="num_mj_threads"       value="$(var mujoco_threads)" />
         <param from="$(var initial_joint_states)" />
         <param from="$(var mujoco_plugin_config)" />

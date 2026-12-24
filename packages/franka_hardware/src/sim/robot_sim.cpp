@@ -1,4 +1,5 @@
 #include "franka_hardware/sim/robot_sim.hpp"
+#include <cmath>
 #include <cstring>
 #include <Eigen/Dense>
 
@@ -135,6 +136,7 @@ franka::RobotState RobotSim::populateFrankaState(){
   */
   const mjModel* m = franka_hardware_model_->getMjModel();
   mjData* d = franka_hardware_model_->getMjData();
+  current_state_.time = franka::Duration(static_cast<uint64_t>(std::llround(d->time * 1e3)));
   double tau_ext_hat_filtered[7] = {0};
 
   // Cartesian forces in xfrc_applied (e.g. the perturbation dragged in the MuJoCo GUI with

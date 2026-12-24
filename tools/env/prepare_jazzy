@@ -23,12 +23,17 @@ fi
 if [[ ! -f "$SUBMODULE/.git" && ! -d "$SUBMODULE/.git" ]]; then
     git -C "$REPO_PATH" submodule update --init --recursive
 fi
-if [[ $(git -C "$SUBMODULE" rev-parse HEAD) != "$EXPECTED_REV" ]]; then
-    echo "错误：MuJoCo 子模块版本与 Jazzy 补丁不匹配。请先保留自己的修改，再切换到 $EXPECTED_REV。" >&2
-    exit 1
-fi
 if [[ ! -f "$SUBMODULE/mujoco_ros2_sensors/package.xml" ]]; then
     echo "错误：缺少 mujoco_ros_pkgs/mujoco_ros2_sensors/package.xml。请检查子模块改动，传感器包应与 mujoco_ros2_dummy_plugin 同级。" >&2
+    exit 1
+fi
+CURRENT_REV=$(git -C "$SUBMODULE" rev-parse HEAD)
+if [[ "$CURRENT_REV" != "$EXPECTED_REV" ]]; then
+    if git -C "$SUBMODULE" merge-base --is-ancestor "$EXPECTED_REV" "$CURRENT_REV" 2>/dev/null; then
+        echo "MuJoCo fork 已包含 Jazzy 补丁（$CURRENT_REV）。"
+        exit 0
+    fi
+    echo "错误：MuJoCo 子模块版本与 Jazzy 补丁不匹配。请先保留自己的修改，或切换到兼容分支。" >&2
     exit 1
 fi
 # Check overlapping patches in order. Existing workspaces may already have a prefix.
