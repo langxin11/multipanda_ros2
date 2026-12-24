@@ -86,6 +86,28 @@ pixi run analyze switch experiments/mode_switch/时间戳
 等待超时或收到 Ctrl+C 时保留已采集的数据。原始帧数量、数值或变换矩阵校验失败时不更新分析结果。
 即使退出码为零，60 Hz 状态广播与 5 Hz 轮询仍可能漏掉短暂变化，不能据此推算精确切换耗时或 1 kHz 控制峰值。
 
+## 可选的 FCI 力矩回调记录
+
+`franka_hardware` 默认关闭回调记录。需要分析力矩命令复用、时延或动态辨识跳拍时，给启动真机硬件的进程传入 `PANDA_FCI_TRACE_DIR`。外部关节力矩回调将状态和命令快照推入每臂独立的预分配 SPSC 队列。只读、关节位置、速度、笛卡尔控制和 MuJoCo 不产生该记录。原有 ROS 2 话题、轨迹参考和 MCAP 继续保留。
+
+在仓库根目录完成 `pixi run build franka_hardware`。以下命令只做离线测试和目录准备。
+
+```bash
+pixi run ctest --test-dir .pixi_ws/build/franka_hardware -R '^fci_trace_offline$' --no-tests=error --output-on-failure
+trace_dir="$(mktemp -d "$HOME/panda-fci.XXXXXXXX")"
+printf '%s\n' "$trace_dir"
+```
+
+把 `PANDA_FCI_TRACE_DIR="$trace_dir"` 放在**原有真机启动命令**前，仅该进程及其子进程继承。若使用会清空环境变量的包装器，须在清空环境之后传入。保持现有控制器切换和安全核验流程。启动日志应有 `FCI trace enabled` 与实际路径。未设置或空值关闭采集，目录不可用时报警并停用记录。只给录包进程设置变量无效。
+
+- 使用已有、可写、支持硬链接的本机绝对路径。每臂 8192 帧，满时计数并丢弃新帧，不阻塞控制。每帧 616 B，1 kHz 约 2.22 GB/h。文件名包含机械臂地址。
+- 每个 Robot 实例一个文件，力矩模式重启时递增 `epoch`。停止录包不会封存文件。按现场规程正常停止控制并退出驱动，Robot 析构后后台线程排空、同步并生成 `.bin`。无力矩回调时不生成数据文件。`.part` 表示尚未封存或写入失败。
+- 在新终端将 `TRACE_FILE` 指向实际 `.bin` 文件。运行 `pixi run ros2 run franka_hardware check_fci_trace "$TRACE_FILE" --npz "$TRACE_FILE.npz"`。省略 `--npz` 只检查，已有输出拒绝覆盖。缺帧时仍保留所有已保存的行。
+
+验收每个 `epoch` 的首拍 `period_ms=0`，其余拍 `period_ms=1` 且 `robot_ms` 逐毫秒递增。检查 `seq` 连续和 `dropped=0`。返回码 0 表示时间与记录连续，1 表示有断点或帧数不足，2 表示文件或参数错误。另核对模式、接触、故障、末帧 `finished`、命令成功率和实时性能。连续性通过不代表轨迹可直接用于辨识。
+
+`write_seq` 在硬件写入时递增。相邻完整回调读到相同序号表示命令复用，跨过序号表示中间写入未被这两拍取到。`write_ns` 与 `entry_ns` 同属主机单调时钟，不能直接减 ROS 消息时间戳。`u_callback` 为回调返回的力矩，libfranka 0.9.2 随后仍执行限速。`tau_j_d` 来自当前输入状态，`tau_j` 为实测值。保留原 MCAP 和实验参数，单独校验回显延迟及跨时钟对齐。
+
 ## log 目录的用途
 
 `experiments/` 保存用于实验分析的数据与图表；`log/` 保留工程运行日志和旧版记录。

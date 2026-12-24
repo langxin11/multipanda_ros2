@@ -43,6 +43,7 @@
 
 
 namespace franka_hardware {
+class FciTrace;
 
 // data measurement
 struct tau_measurement{
@@ -344,6 +345,8 @@ class Robot {
   franka::RobotState current_state_;
   ControlMode control_mode_;
   std::array<double, 7> tau_command_;
+  std::unique_ptr<FciTrace> fci_trace_;
+  uint64_t trace_epoch_{0}, write_seq_{0}, write_ns_{0};
   std::array<double, 7> joint_position_command_ = {0,-0.785398163397,0,-2.35619449019,0,1.57079632679,0.785398163397};
   // Finite difference of successive joint position commands, drives the joint position loop
   std::array<double, 7> joint_position_velocity_{};

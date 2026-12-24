@@ -13,6 +13,7 @@
 // limitations under the License.
 
 #include <franka_hardware/real/robot.hpp>
+#include "fci_trace.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -113,6 +114,7 @@ Robot::Robot(const std::string& robot_ip, const rclcpp::Logger& logger,
   cartesian_velocity_command_.fill({});
   model_ = std::make_unique<franka::Model>(robot_->loadModel());
   franka_hardware_model_ = std::make_unique<ModelFranka>(model_.get());
+  fci_trace_ = FciTrace::open(robot_ip_);
 }
 
 Robot::~Robot() {
@@ -127,6 +129,10 @@ void Robot::write(const std::array<double, 7>& efforts,
                   double period) {
   std::lock_guard<std::mutex> lock(write_mutex_);
   tau_command_ = efforts;
+  if (fci_trace_) {
+    ++write_seq_;
+    write_ns_ = trace_detail::now_ns();
+  }
   // The first command after a (re)start is not differenced, and without a valid period the previous
   // velocity is kept, since a velocity dip would reach the robot as a jerk
   if(!joint_position_velocity_valid_){
@@ -208,31 +214,31 @@ void Robot::initializeTorqueControl() {
   std::cout << "Initializing joint torque control" << std::endl;
   logged_ = false;
   cycle_count_ = 0;
+  ++trace_epoch_;
   const auto kTorqueControl = [this]() {
     try{
       robot_->control(
-        [this](const franka::RobotState& state, const franka::Duration& /*period*/) {
+        [this](const franka::RobotState& state, const franka::Duration& period) {
+          const auto entry_ns = fci_trace_ ? trace_detail::now_ns() : 0;
           {
             std::lock_guard<std::mutex> lock(read_mutex_);
             current_state_ = state;
           }
-          std::lock_guard<std::mutex> lock(write_mutex_);
+          if (!fci_trace_) {
+            std::lock_guard<std::mutex> lock(write_mutex_);
+            franka::Torques out(tau_command_);
+            out.motion_finished = finish_;
+            return out;
+          }
+          // Copy command and provenance in the SAME existing critical section.
+          std::unique_lock<std::mutex> lock(write_mutex_);
           franka::Torques out(tau_command_);
-          /* Uncomment for logging */
-          // if(cycle_count_ < max_count_){
-          //   double time = this->get_wall_time();
-          //   this->measureTau(tau_command_, time);
-          //   this->increaseCounter();
-          // }
-          // else{
-          //   if(!logged_){
-          //     std::cout << "Writing franka file" << std::endl;
-          //     this->write_tau_to_file("franka_" + robot_ip_);
-          //     logged_ = true;
-          //   }
-          // }
-          /* Uncomment for logging */
+          const auto seq = write_seq_;
+          const auto stamp = write_ns_;
           out.motion_finished = finish_;
+          lock.unlock();
+          fci_trace_->sample(state, period, entry_ns, trace_epoch_, seq, stamp,
+                             out.tau_J, out.motion_finished);
           return out;
         },
         true, franka::kMaxCutoffFrequency);

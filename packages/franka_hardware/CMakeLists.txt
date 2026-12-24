@@ -36,6 +36,7 @@ find_package(franka_msgs REQUIRED)
 find_package(hardware_interface REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(Franka REQUIRED) # Franka_DIR will provide the path to the libfranka installation
+find_package(Threads REQUIRED)
 find_package(Boost COMPONENTS thread chrono REQUIRED)
 
 # Mujoco dependencies
@@ -50,6 +51,7 @@ add_library(franka_hardware
         SHARED
         src/real/franka_multi_hardware_interface.cpp
         src/real/robot.cpp
+        src/real/fci_trace.cpp
         src/real/franka_param_service_server.cpp
         src/real/franka_error_recovery_service_server.cpp
         src/common/franka_executor.cpp
@@ -80,6 +82,7 @@ target_link_libraries(
         franka_hardware
         Eigen3::Eigen
         Boost::thread
+        Threads::Threads
         Boost::chrono
         ${YAML_CPP_LIBRARIES}
 )
@@ -139,7 +142,20 @@ install(
         DESTINATION include
 )
 
+install(PROGRAMS scripts/check_fci_trace.py
+        DESTINATION lib/${PROJECT_NAME}
+        RENAME check_fci_trace)
+
 if(BUILD_TESTING)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_executable(test_fci_trace test/test_fci_trace.cpp src/real/fci_trace.cpp)
+    target_include_directories(test_fci_trace PRIVATE src/real)
+    target_link_libraries(test_fci_trace PRIVATE Franka::Franka Threads::Threads)
+    add_test(NAME fci_trace_offline
+             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/verify_trace.py"
+                     "$<TARGET_FILE:test_fci_trace>")
+    set_tests_properties(fci_trace_offline PROPERTIES TIMEOUT 45)
+
     find_package(ament_cmake_clang_format REQUIRED)
     find_package(ament_cmake_copyright REQUIRED)
     find_package(ament_cmake_cppcheck REQUIRED)

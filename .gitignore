@@ -1,5 +1,6 @@
 .idea
 .vscode
+*.code-workspace
 *.pyc
 COLCON_IGNORE
 AMENT_IGNORE
