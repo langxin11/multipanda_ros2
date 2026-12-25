@@ -65,11 +65,13 @@ add_library(multi_mode_controller SHARED
   src/controller_factory.cpp
   src/redundancy_resolution.cpp
   src/comless_panda_cartesian_impedance_controller.cpp
+  src/comless_panda_compliant_osc_controller.cpp
   src/comless_dual_cartesian_impedance_controller.cpp
   src/comless_coupled_dual_cartesian_impedance_controller.cpp
   src/comless_panda_joint_impedance_controller.cpp
   src/comless_dual_joint_impedance_controller.cpp
   src/panda_cartesian_impedance_controller.cpp
+  src/panda_compliant_osc_controller.cpp
   src/dual_cartesian_impedance_controller.cpp
   src/twin_cartesian_impedance_controller.cpp
   src/des_coupled_dual_cartesian_impedance_controller.cpp
@@ -120,6 +122,10 @@ if(BUILD_TESTING)
   ament_add_gtest(test_controller_factory test/test_controller_factory.cpp)
   target_include_directories(test_controller_factory PRIVATE include)
   target_link_libraries(test_controller_factory multi_mode_controller)
+
+  ament_add_gtest(test_compliant_osc test/test_compliant_osc.cpp)
+  target_include_directories(test_compliant_osc PRIVATE include)
+  target_link_libraries(test_compliant_osc multi_mode_controller)
 
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights
