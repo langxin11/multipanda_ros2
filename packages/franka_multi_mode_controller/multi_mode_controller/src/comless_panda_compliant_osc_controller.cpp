@@ -456,7 +456,8 @@ bool ComlessPandaCompliantOscController::initImpl(
     return true;
   }
 
-  Params initial = defaultParameters();
+  const Params defaults = defaultParameters();
+  Params initial = defaults;
 
   auto init_param = [&](const std::string& short_name, const auto& default_val) -> bool {
     const std::string full_name = param_prefix_ + short_name;
@@ -505,28 +506,49 @@ bool ComlessPandaCompliantOscController::initImpl(
     return true;
   };
 
+  const auto vec3_param = [](const Vector3d& v) {
+    return std::vector<double>{v[0], v[1], v[2]};
+  };
+  const std::vector<double> default_quat_wxyz{
+      defaults.tcp_offset_quat.w(),
+      defaults.tcp_offset_quat.x(),
+      defaults.tcp_offset_quat.y(),
+      defaults.tcp_offset_quat.z()};
+  const std::vector<double> default_k_xyz{
+      defaults.stiffness(0, 0),
+      defaults.stiffness(1, 1),
+      defaults.stiffness(2, 2)};
+  const std::vector<double> default_k_rpy{
+      defaults.stiffness(3, 3),
+      defaults.stiffness(4, 4),
+      defaults.stiffness(5, 5)};
+  const std::vector<double> default_damping_ratio{
+      defaults.damping_ratio[0], defaults.damping_ratio[1],
+      defaults.damping_ratio[2], defaults.damping_ratio[3],
+      defaults.damping_ratio[4], defaults.damping_ratio[5]};
+
   const bool ok =
-      init_param("tcp_offset_xyz", std::vector<double>{0.0, 0.0, 0.0}) &&
-      init_param("tcp_offset_quat_wxyz", std::vector<double>{1.0, 0.0, 0.0, 0.0}) &&
-      init_param("filter_alpha_pos", initial.filter_alpha_pos) &&
-      init_param("filter_alpha_rot", initial.filter_alpha_rot) &&
-      init_param("error_clip_pos", std::vector<double>{0.015, 0.015, 0.015}) &&
-      init_param("error_clip_rot", std::vector<double>{0.15, 0.15, 0.15}) &&
-      init_param("enable_integral", initial.enable_integral) &&
-      init_param("ki_pos", std::vector<double>{200.0, 200.0, 200.0}) &&
-      init_param("ki_rot", std::vector<double>{10.0, 10.0, 10.0}) &&
-      init_param("i_clamp_force", initial.i_clamp_force) &&
-      init_param("i_clamp_torque", initial.i_clamp_torque) &&
-      init_param("contact_force_threshold", initial.contact_force_threshold) &&
-      init_param("contact_torque_threshold", initial.contact_torque_threshold) &&
-      init_param("integral_decay_rate", initial.integral_decay_rate) &&
+      init_param("tcp_offset_xyz", vec3_param(defaults.tcp_offset_pos)) &&
+      init_param("tcp_offset_quat_wxyz", default_quat_wxyz) &&
+      init_param("filter_alpha_pos", defaults.filter_alpha_pos) &&
+      init_param("filter_alpha_rot", defaults.filter_alpha_rot) &&
+      init_param("error_clip_pos", vec3_param(defaults.error_clip_pos)) &&
+      init_param("error_clip_rot", vec3_param(defaults.error_clip_rot)) &&
+      init_param("enable_integral", defaults.enable_integral) &&
+      init_param("ki_pos", vec3_param(defaults.ki_pos)) &&
+      init_param("ki_rot", vec3_param(defaults.ki_rot)) &&
+      init_param("i_clamp_force", defaults.i_clamp_force) &&
+      init_param("i_clamp_torque", defaults.i_clamp_torque) &&
+      init_param("contact_force_threshold", defaults.contact_force_threshold) &&
+      init_param("contact_torque_threshold", defaults.contact_torque_threshold) &&
+      init_param("integral_decay_rate", defaults.integral_decay_rate) &&
       init_param("reset_integral", false) &&
-      init_param("k_xyz", std::vector<double>{1200.0, 1200.0, 1200.0}) &&
-      init_param("k_rpy", std::vector<double>{60.0, 60.0, 60.0}) &&
-      init_param("damping_ratio", std::vector<double>{0.85, 0.85, 0.85, 0.85, 0.85, 0.85}) &&
-      init_param("nullspace_stiffness", initial.nullspace_stiffness) &&
-      init_param("operational_inertia_reg", initial.operational_inertia_reg) &&
-      init_param("max_torque_rate_nm_per_step", initial.max_torque_rate_nm_per_step);
+      init_param("k_xyz", default_k_xyz) &&
+      init_param("k_rpy", default_k_rpy) &&
+      init_param("damping_ratio", default_damping_ratio) &&
+      init_param("nullspace_stiffness", defaults.nullspace_stiffness) &&
+      init_param("operational_inertia_reg", defaults.operational_inertia_reg) &&
+      init_param("max_torque_rate_nm_per_step", defaults.max_torque_rate_nm_per_step);
 
   if (!ok) {
     return false;

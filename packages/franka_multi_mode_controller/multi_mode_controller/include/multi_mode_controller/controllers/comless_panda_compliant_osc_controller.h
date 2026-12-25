@@ -61,8 +61,8 @@ struct PandaCompliantOscControllerParams {
   static PandaCompliantOscControllerParams defaults() {
     PandaCompliantOscControllerParams p = uninitialized();
     p.stiffness.setZero();
-    p.stiffness.topLeftCorner<3, 3>() = 1200.0 * Eigen::Matrix3d::Identity();
-    p.stiffness.bottomRightCorner<3, 3>() = 60.0 * Eigen::Matrix3d::Identity();
+    p.stiffness.topLeftCorner<3, 3>() = 2000.0 * Eigen::Matrix3d::Identity();
+    p.stiffness.bottomRightCorner<3, 3>() = 150.0 * Eigen::Matrix3d::Identity();
     p.damping_ratio = Eigen::Matrix<double, 6, 1>::Constant(0.85);
     p.nullspace_stiffness = 10.0;
     p.operational_inertia_reg = 1e-4;
@@ -73,16 +73,16 @@ struct PandaCompliantOscControllerParams {
     p.filter_alpha_pos = 0.02;
     p.filter_alpha_rot = 0.02;
 
-    p.error_clip_pos = Eigen::Vector3d::Constant(0.015);
-    p.error_clip_rot = Eigen::Vector3d::Constant(0.15);
+    p.error_clip_pos = Eigen::Vector3d::Constant(0.010);
+    p.error_clip_rot = Eigen::Vector3d::Constant(0.12);
 
     p.enable_integral = true;
-    p.ki_pos = Eigen::Vector3d::Constant(200.0);
-    p.ki_rot = Eigen::Vector3d::Constant(10.0);
-    p.i_clamp_force = 8.0;
-    p.i_clamp_torque = 1.5;
-    p.contact_force_threshold = 6.0;
-    p.contact_torque_threshold = 1.2;
+    p.ki_pos = Eigen::Vector3d::Constant(600.0);
+    p.ki_rot = Eigen::Vector3d::Constant(35.0);
+    p.i_clamp_force = 12.0;
+    p.i_clamp_torque = 2.5;
+    p.contact_force_threshold = 8.0;
+    p.contact_torque_threshold = 3.5;
     p.integral_decay_rate = 2.0;
 
     p.max_torque_rate_nm_per_step = 0.8;

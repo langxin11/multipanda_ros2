@@ -55,9 +55,9 @@ Matrix7d makeSpdMassMatrix() {
 TEST(CompliantOscMathTest, DefaultParametersMatchDesignSpec) {
   const auto p = PandaCompliantOscControllerParams::defaults();
   EXPECT_TRUE((p.stiffness.topLeftCorner<3, 3>().isApprox(
-      1200.0 * Matrix3d::Identity())));
+      2000.0 * Matrix3d::Identity())));
   EXPECT_TRUE((p.stiffness.bottomRightCorner<3, 3>().isApprox(
-      60.0 * Matrix3d::Identity())));
+      150.0 * Matrix3d::Identity())));
   EXPECT_TRUE(p.damping_ratio.isApprox(Vector6d::Constant(0.85)));
   EXPECT_DOUBLE_EQ(p.nullspace_stiffness, 10.0);
   EXPECT_DOUBLE_EQ(p.operational_inertia_reg, 1e-4);
@@ -65,15 +65,15 @@ TEST(CompliantOscMathTest, DefaultParametersMatchDesignSpec) {
   EXPECT_NEAR(p.tcp_offset_quat.angularDistance(Quaterniond::Identity()), 0.0, 1e-12);
   EXPECT_DOUBLE_EQ(p.filter_alpha_pos, 0.02);
   EXPECT_DOUBLE_EQ(p.filter_alpha_rot, 0.02);
-  EXPECT_TRUE(p.error_clip_pos.isApprox(Vector3d::Constant(0.015)));
-  EXPECT_TRUE(p.error_clip_rot.isApprox(Vector3d::Constant(0.15)));
+  EXPECT_TRUE(p.error_clip_pos.isApprox(Vector3d::Constant(0.010)));
+  EXPECT_TRUE(p.error_clip_rot.isApprox(Vector3d::Constant(0.12)));
   EXPECT_TRUE(p.enable_integral);
-  EXPECT_TRUE(p.ki_pos.isApprox(Vector3d::Constant(200.0)));
-  EXPECT_TRUE(p.ki_rot.isApprox(Vector3d::Constant(10.0)));
-  EXPECT_DOUBLE_EQ(p.i_clamp_force, 8.0);
-  EXPECT_DOUBLE_EQ(p.i_clamp_torque, 1.5);
-  EXPECT_DOUBLE_EQ(p.contact_force_threshold, 6.0);
-  EXPECT_DOUBLE_EQ(p.contact_torque_threshold, 1.2);
+  EXPECT_TRUE(p.ki_pos.isApprox(Vector3d::Constant(600.0)));
+  EXPECT_TRUE(p.ki_rot.isApprox(Vector3d::Constant(35.0)));
+  EXPECT_DOUBLE_EQ(p.i_clamp_force, 12.0);
+  EXPECT_DOUBLE_EQ(p.i_clamp_torque, 2.5);
+  EXPECT_DOUBLE_EQ(p.contact_force_threshold, 8.0);
+  EXPECT_DOUBLE_EQ(p.contact_torque_threshold, 3.5);
   EXPECT_DOUBLE_EQ(p.integral_decay_rate, 2.0);
   EXPECT_DOUBLE_EQ(p.max_torque_rate_nm_per_step, 0.8);
   Vector7d expected_tau_max;
@@ -189,27 +189,28 @@ TEST(CompliantOscMathTest, PoseErrorAndSerlPerAxisErrorClipping) {
   EXPECT_NEAR(err_tiny[3], 1e-14, 1e-20);
 
   // SERL per-axis clipping bounds large error while preserving unclipped axes.
+  const auto defaults = PandaCompliantOscControllerParams::defaults();
   const auto clipped = compliant_osc::clipPoseError(
-      err_pos_sign, Vector3d::Constant(0.015), Vector3d::Constant(0.15));
+      err_pos_sign, defaults.error_clip_pos, defaults.error_clip_rot);
   EXPECT_TRUE(clipped.any_clipped);
-  EXPECT_DOUBLE_EQ(clipped.error_clipped[0], 0.015);
+  EXPECT_DOUBLE_EQ(clipped.error_clipped[0], 0.010);
   EXPECT_NEAR(clipped.error_clipped[1], -0.005, 1e-12);
-  EXPECT_DOUBLE_EQ(clipped.error_clipped[2], -0.015);
+  EXPECT_DOUBLE_EQ(clipped.error_clipped[2], -0.010);
   EXPECT_DOUBLE_EQ(clipped.error_clipped[3], 0.0);
   EXPECT_DOUBLE_EQ(clipped.error_clipped[4], 0.0);
-  EXPECT_DOUBLE_EQ(clipped.error_clipped[5], 0.15);
+  EXPECT_DOUBLE_EQ(clipped.error_clipped[5], 0.12);
 
-  // Default K_xyz=1200 * e_max=0.015 caps per-axis spring force at 18 N.
-  const auto defaults = PandaCompliantOscControllerParams::defaults();
+  // Default K_xyz=2000 * e_max=0.010 caps per-axis spring force at 20 N,
+  // and K_rpy=150 * e_max=0.12 caps per-axis rotational torque at 18 Nm.
   const Vector6d spring_wrench = -defaults.stiffness * clipped.error_clipped;
-  EXPECT_LE(spring_wrench.head<3>().cwiseAbs().maxCoeff(), 18.0 + 1e-9);
-  EXPECT_LE(spring_wrench.tail<3>().cwiseAbs().maxCoeff(), 9.0 + 1e-9);
+  EXPECT_NEAR(spring_wrench.head<3>().cwiseAbs().maxCoeff(), 20.0, 1e-9);
+  EXPECT_NEAR(spring_wrench.tail<3>().cwiseAbs().maxCoeff(), 18.0, 1e-9);
 
   // Small unclipped error sets any_clipped=false.
   Vector6d small_err;
   small_err << 0.002, -0.003, 0.001, 0.01, -0.02, 0.03;
   const auto unclipped = compliant_osc::clipPoseError(
-      small_err, Vector3d::Constant(0.015), Vector3d::Constant(0.15));
+      small_err, defaults.error_clip_pos, defaults.error_clip_rot);
   EXPECT_FALSE(unclipped.any_clipped);
   EXPECT_TRUE(unclipped.error_clipped.isApprox(small_err, 1e-12));
 }
@@ -227,20 +228,20 @@ TEST(CompliantOscMathTest, ContactGatedIntegralAccumulatesFreezesAndDecays) {
       integral, small_err, false, free_space_wrench, params, 0.001);
   EXPECT_TRUE(res1.integrating);
   EXPECT_FALSE(res1.in_contact);
-  EXPECT_NEAR(integral[0], 200.0 * 0.005 * 0.001, 1e-12);
-  EXPECT_NEAR(integral[3], 10.0 * 0.05 * 0.001, 1e-12);
+  EXPECT_NEAR(integral[0], 600.0 * 0.005 * 0.001, 1e-12);
+  EXPECT_NEAR(integral[3], 35.0 * 0.05 * 0.001, 1e-12);
 
-  // 2. Clamps cleanly at i_clamp_force=8.0 N and i_clamp_torque=1.5 Nm.
+  // 2. Clamps cleanly at i_clamp_force=12.0 N and i_clamp_torque=2.5 Nm.
   for (int i = 0; i < 20000; ++i) {
     compliant_osc::updateContactGatedIntegral(
         integral, small_err, false, free_space_wrench, params, 0.001);
   }
-  EXPECT_NEAR(integral.head<3>().norm(), 8.0, 1e-9);
-  EXPECT_NEAR(integral.tail<3>().norm(), 1.5, 1e-9);
+  EXPECT_NEAR(integral.head<3>().norm(), 12.0, 1e-9);
+  EXPECT_NEAR(integral.tail<3>().norm(), 2.5, 1e-9);
 
-  // 3. Contact force > 6.0 N immediately freezes integration and decays smoothly.
+  // 3. Contact force > 8.0 N immediately freezes integration and decays smoothly.
   Vector6d contact_force_wrench;
-  contact_force_wrench << 0.0, 0.0, 7.5, 0.0, 0.0, 0.0;
+  contact_force_wrench << 0.0, 0.0, 9.0, 0.0, 0.0, 0.0;
   const double before_f = integral[0];
   const double before_m = integral[3];
   const auto res_contact_f = compliant_osc::updateContactGatedIntegral(
@@ -251,9 +252,9 @@ TEST(CompliantOscMathTest, ContactGatedIntegralAccumulatesFreezesAndDecays) {
   EXPECT_NEAR(integral[0], before_f * expected_factor, 1e-12);
   EXPECT_NEAR(integral[3], before_m * expected_factor, 1e-12);
 
-  // 4. Contact torque > 1.2 Nm also freezes and decays.
+  // 4. Contact torque > 3.5 Nm also freezes and decays.
   Vector6d contact_torque_wrench;
-  contact_torque_wrench << 0.5, 0.0, 0.0, 0.0, 1.4, 0.0;
+  contact_torque_wrench << 0.5, 0.0, 0.0, 0.0, 4.0, 0.0;
   const double before_f2 = integral[0];
   const auto res_contact_m = compliant_osc::updateContactGatedIntegral(
       integral, small_err, false, contact_torque_wrench, params, 0.001);
@@ -288,6 +289,79 @@ TEST(CompliantOscMathTest, ContactGatedIntegralAccumulatesFreezesAndDecays) {
   EXPECT_FALSE(res_nan.integrating);
   EXPECT_TRUE(res_nan.in_contact);
   EXPECT_LT(integral[0], 1.0);
+}
+
+TEST(CompliantOscMathTest, RealRobotFreeSpaceWrenchNoiseKeepsIntegralActiveWhileGenuineContactFreezes) {
+  const auto params = PandaCompliantOscControllerParams::defaults();
+  const double dt = compliant_osc::kDefaultDt;
+  const double decay_factor = 1.0 - params.integral_decay_rate * dt;
+
+  Vector6d integral = Vector6d::Zero();
+  Vector6d small_err;
+  small_err << -0.004, 0.002, -0.003, -0.03, 0.02, -0.01;
+
+  // Real-Panda free-space wrench noise baseline: |f|=4.5 N, |m|=2.2 Nm.
+  // Both are below default thresholds (8.0 N, 3.5 Nm), so integral stays active.
+  Vector6d free_space_noise;
+  free_space_noise.head<3>() = Vector3d(1.0, -2.0, 2.0).normalized() * 4.5;
+  free_space_noise.tail<3>() = Vector3d(-1.0, 0.5, 1.5).normalized() * 2.2;
+  ASSERT_NEAR(free_space_noise.head<3>().norm(), 4.5, 1e-12);
+  ASSERT_NEAR(free_space_noise.tail<3>().norm(), 2.2, 1e-12);
+
+  for (int i = 0; i < 200; ++i) {
+    const auto res = compliant_osc::updateContactGatedIntegral(
+        integral, small_err, false, free_space_noise, params, dt);
+    ASSERT_TRUE(res.integrating);
+    ASSERT_FALSE(res.in_contact);
+  }
+  const Vector3d expected_f = -params.ki_pos.cwiseProduct(small_err.head<3>()) * (200 * dt);
+  const Vector3d expected_m = -params.ki_rot.cwiseProduct(small_err.tail<3>()) * (200 * dt);
+  EXPECT_TRUE(integral.head<3>().isApprox(expected_f, 1e-12));
+  EXPECT_TRUE(integral.tail<3>().isApprox(expected_m, 1e-12));
+
+  // Genuine force contact: |f|=9.0 N (> 8.0 N) with free-space torque |m|=2.2 Nm.
+  // Integral must freeze and decay monotonically.
+  Vector6d genuine_force_contact = free_space_noise;
+  genuine_force_contact.head<3>() = Vector3d(0.0, 1.0, 2.0).normalized() * 9.0;
+  ASSERT_NEAR(genuine_force_contact.head<3>().norm(), 9.0, 1e-12);
+
+  const Vector6d before_force_contact = integral;
+  for (int i = 0; i < 50; ++i) {
+    const double prev_norm = integral.norm();
+    const auto res = compliant_osc::updateContactGatedIntegral(
+        integral, small_err, false, genuine_force_contact, params, dt);
+    ASSERT_FALSE(res.integrating);
+    ASSERT_TRUE(res.in_contact);
+    EXPECT_LT(integral.norm(), prev_norm);
+  }
+  EXPECT_TRUE(integral.isApprox(
+      before_force_contact * std::pow(decay_factor, 50), 1e-12));
+
+  // Returning to free-space wrench noise resumes integration cleanly.
+  const double norm_before_resume = integral.norm();
+  const auto res_resume = compliant_osc::updateContactGatedIntegral(
+      integral, small_err, false, free_space_noise, params, dt);
+  EXPECT_TRUE(res_resume.integrating);
+  EXPECT_FALSE(res_resume.in_contact);
+  EXPECT_GT(integral.norm(), norm_before_resume);
+
+  // Genuine torque contact: |m|=4.0 Nm (> 3.5 Nm) with free-space force |f|=4.5 N.
+  // Integral must again freeze and decay monotonically.
+  Vector6d genuine_torque_contact = free_space_noise;
+  genuine_torque_contact.tail<3>() = Vector3d(1.0, 1.0, -1.0).normalized() * 4.0;
+  ASSERT_NEAR(genuine_torque_contact.tail<3>().norm(), 4.0, 1e-12);
+
+  const Vector6d before_torque_contact = integral;
+  for (int i = 0; i < 50; ++i) {
+    const double prev_norm = integral.norm();
+    const auto res = compliant_osc::updateContactGatedIntegral(
+        integral, small_err, false, genuine_torque_contact, params, dt);
+    ASSERT_FALSE(res.integrating);
+    ASSERT_TRUE(res.in_contact);
+    EXPECT_LT(integral.norm(), prev_norm);
+  }
+  EXPECT_TRUE(integral.isApprox(
+      before_torque_contact * std::pow(decay_factor, 50), 1e-12));
 }
 
 TEST(CompliantOscMathTest, OperationalInertiaAndNullspaceProjection) {
@@ -446,7 +520,7 @@ TEST(CompliantOscMathTest, FullStepZeroJumpStartupTcpResyncAndResetIntegral) {
             params.max_torque_rate_nm_per_step + 1e-12);
 
   // Contact-gating end-to-end check: accumulate integral in free space, then apply
-  // a 7.5 N contact force and verify integral freezes and decays monotonically.
+  // a 9.0 N contact force (> 8.0 N threshold) and verify integral freezes and decays monotonically.
   in.desired_pos = out_reset.tcp_pose.position + Vector3d(0.0, 0.0, 0.005);
   in.O_F_ext_ee.setZero();
   compliant_osc::CompliantOscStepOutput out_free = out_reset;
@@ -458,7 +532,7 @@ TEST(CompliantOscMathTest, FullStepZeroJumpStartupTcpResyncAndResetIntegral) {
   const double integral_before_contact = out_free.integral_wrench.head<3>().norm();
   ASSERT_GT(integral_before_contact, 0.05);
 
-  in.O_F_ext_ee << 0.0, 0.0, 7.5, 0.0, 0.0, 0.0;
+  in.O_F_ext_ee << 0.0, 0.0, 9.0, 0.0, 0.0, 0.0;
   const auto out_contact = compliant_osc::computeCompliantOscStep(in, params, state);
   EXPECT_TRUE(out_contact.in_contact);
   EXPECT_FALSE(out_contact.integral_active);
@@ -617,20 +691,39 @@ TEST(CompliantOscRosParamsTest, DeclaresUpdatesAndValidatesRuntimeParameters) {
     ASSERT_TRUE(ctrl->init({}, node, "panda_compliant_osc_controller", "panda"));
     EXPECT_EQ(ctrl->paramPrefix(), "panda.panda_compliant_osc_controller.");
 
-    // Fallback YAML override must seed the initial parameter cleanly.
+    // Fallback YAML override must seed the initial parameter cleanly, while
+    // declared ROS parameter defaults match PandaCompliantOscControllerParams::defaults().
     auto p0 = ctrl->getParametersBuffered();
     EXPECT_DOUBLE_EQ(p0.filter_alpha_pos, 0.04);
     EXPECT_EQ(p0.tcp_offset_version, 0u);
     EXPECT_EQ(p0.reset_integral_seq, 0u);
 
     const std::string pfx = ctrl->paramPrefix();
+    EXPECT_EQ(node->get_parameter(pfx + "k_xyz").as_double_array(),
+              (std::vector<double>{2000.0, 2000.0, 2000.0}));
+    EXPECT_EQ(node->get_parameter(pfx + "k_rpy").as_double_array(),
+              (std::vector<double>{150.0, 150.0, 150.0}));
+    EXPECT_EQ(node->get_parameter(pfx + "error_clip_pos").as_double_array(),
+              (std::vector<double>{0.010, 0.010, 0.010}));
+    EXPECT_EQ(node->get_parameter(pfx + "error_clip_rot").as_double_array(),
+              (std::vector<double>{0.12, 0.12, 0.12}));
+    EXPECT_EQ(node->get_parameter(pfx + "ki_pos").as_double_array(),
+              (std::vector<double>{600.0, 600.0, 600.0}));
+    EXPECT_EQ(node->get_parameter(pfx + "ki_rot").as_double_array(),
+              (std::vector<double>{35.0, 35.0, 35.0}));
+    EXPECT_DOUBLE_EQ(node->get_parameter(pfx + "i_clamp_force").as_double(), 12.0);
+    EXPECT_DOUBLE_EQ(node->get_parameter(pfx + "i_clamp_torque").as_double(), 2.5);
+    EXPECT_DOUBLE_EQ(node->get_parameter(pfx + "contact_force_threshold").as_double(), 8.0);
+    EXPECT_DOUBLE_EQ(node->get_parameter(pfx + "contact_torque_threshold").as_double(), 3.5);
+    EXPECT_EQ(node->get_parameter(pfx + "damping_ratio").as_double_array(),
+              (std::vector<double>{0.85, 0.85, 0.85, 0.85, 0.85, 0.85}));
 
     // Update TCP offset, filter, clipping, integral, stiffness, scalar damping, and reset_integral.
     auto res_ok = node->set_parameters({
         rclcpp::Parameter(pfx + "tcp_offset_xyz", std::vector<double>{0.0, 0.0, 0.19}),
         rclcpp::Parameter(pfx + "tcp_offset_quat_wxyz", std::vector<double>{1.0, 0.0, 0.0, 0.0}),
         rclcpp::Parameter(pfx + "filter_alpha_rot", 0.05),
-        rclcpp::Parameter(pfx + "error_clip_pos", std::vector<double>{0.01, 0.01, 0.01}),
+        rclcpp::Parameter(pfx + "error_clip_pos", std::vector<double>{0.008, 0.008, 0.008}),
         rclcpp::Parameter(pfx + "enable_integral", false),
         rclcpp::Parameter(pfx + "ki_pos", std::vector<double>{150.0, 150.0, 50.0}),
         rclcpp::Parameter(pfx + "i_clamp_force", 6.5),
@@ -652,7 +745,7 @@ TEST(CompliantOscRosParamsTest, DeclaresUpdatesAndValidatesRuntimeParameters) {
     EXPECT_EQ(p1.tcp_offset_version, 1u);
     EXPECT_EQ(p1.reset_integral_seq, 1u);
     EXPECT_DOUBLE_EQ(p1.filter_alpha_rot, 0.05);
-    EXPECT_TRUE(p1.error_clip_pos.isApprox(Vector3d::Constant(0.01), 1e-12));
+    EXPECT_TRUE(p1.error_clip_pos.isApprox(Vector3d::Constant(0.008), 1e-12));
     EXPECT_FALSE(p1.enable_integral);
     EXPECT_TRUE(p1.ki_pos.isApprox(Vector3d(150.0, 150.0, 50.0), 1e-12));
     EXPECT_DOUBLE_EQ(p1.i_clamp_force, 6.5);
